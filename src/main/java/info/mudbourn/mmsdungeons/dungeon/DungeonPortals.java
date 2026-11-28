@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
+import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.guild.GuildPortals;
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -11,14 +12,20 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 // Moves players between a surface portal and its linked exit portal in the dungeon, building the exit on first use.
 public final class DungeonPortals {
+
+    private static final Logger LOG = LoggerFactory.getLogger(MmsDungeons.MOD_ID);
 
     // Blocks around an arrival searched for open floor.
     private static final int ARRIVAL_SEARCH = 32;
@@ -51,6 +58,11 @@ public final class DungeonPortals {
 
     // Players a portal is moving, so ForcedArrivals leaves that move alone.
     private static final Set<UUID> PORTAL_MOVES = new HashSet<>();
+
+    // Surface portals whose exit chunk is loading off the main thread.
+    private static final Set<GlobalPos> OPENING_EXITS = new HashSet<>();
+
+    private static final Component OPENING_MESSAGE = Component.literal("The portal is opening. Stay in it for a moment.");
 
     private DungeonPortals() {
     }
@@ -129,8 +141,11 @@ public final class DungeonPortals {
         GlobalPos surface = GlobalPos.of(level.dimension(), anchor);
         BlockPos exit = links.exitFor(surface);
         if (exit == null || !dungeon.getBlockState(exit).is(DungeonBlocks.DUNGEON_PORTAL)) {
-            exit = buildExit(dungeon, findExitSite(dungeon));
-            links.link(surface, exit);
+            if (OPENING_EXITS.add(surface)) {
+                openExit(dungeon, surface);
+            }
+            player.sendSystemMessage(OPENING_MESSAGE, true);
+            return null;
         }
         return transition(player, dungeon, Vec3.atBottomCenterOf(standingSpotNear(dungeon, exit)));
     }
@@ -187,9 +202,24 @@ public final class DungeonPortals {
         return anchor;
     }
 
-    // An open spot in the Sanctuary Region, outside labyrinth rock where a chunk allows, with room for an exit portal, or a spot to carve one when none is found.
-    private static BlockPos findExitSite(ServerLevel dungeon) {
-        RandomSource random = dungeon.getRandom();
+    // Loads the exit chunk and its neighbours off the main thread, then builds and links the exit portal on it.
+    private static void openExit(ServerLevel dungeon, GlobalPos surface) {
+        ChunkPos chunk = exitChunk(dungeon.getRandom());
+        dungeon.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, chunk, 1).whenCompleteAsync(
+            (loaded, error) -> {
+                OPENING_EXITS.remove(surface);
+                if (error != null) {
+                    LOG.warn("Could not load the dungeon exit chunk {}", chunk, error);
+                    return;
+                }
+                PortalLinks.get(dungeon.getServer()).link(surface, buildExit(dungeon, findExitSite(dungeon, chunk)));
+            },
+            dungeon.getServer()
+        );
+    }
+
+    // A random chunk in the Sanctuary Region, outside labyrinth rock where one turns up within CHUNK_ATTEMPTS.
+    private static ChunkPos exitChunk(RandomSource random) {
         int chunkX;
         int chunkZ;
         int tries = 0;
@@ -197,7 +227,14 @@ public final class DungeonPortals {
             chunkX = random.nextIntBetweenInclusive(-SITE_RADIUS, SITE_RADIUS) >> 4;
             chunkZ = random.nextIntBetweenInclusive(-SITE_RADIUS, SITE_RADIUS) >> 4;
         } while (LabyrinthCells.isSanctuaryColumn(chunkX << 4, chunkZ << 4) && ++tries < CHUNK_ATTEMPTS);
-        dungeon.getChunk(chunkX, chunkZ);
+        return new ChunkPos(chunkX, chunkZ);
+    }
+
+    // An open spot in the chunk with room for an exit portal, or a spot to carve one when none is found.
+    private static BlockPos findExitSite(ServerLevel dungeon, ChunkPos chunk) {
+        RandomSource random = dungeon.getRandom();
+        int chunkX = chunk.x();
+        int chunkZ = chunk.z();
         int minX = (chunkX << 4) + 1 + ROOM_MARGIN;
         int maxX = (chunkX << 4) + 15 - OPENING - ROOM_MARGIN;
         int minZ = (chunkZ << 4) + ROOM_MARGIN;
