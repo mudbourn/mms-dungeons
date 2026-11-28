@@ -3,14 +3,17 @@ package info.mudbourn.mmsdungeons.dungeon;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 
-// Fixes where a player lands when a command or another mod moves them between the overworld and the dungeon
-// without a dungeon portal: into the dungeon they land where an exit portal could stand in that column, and out
-// of it they go to their spawn point, never the same coordinates in the other world.
+// Lands a player moved between the overworld and the dungeon without a dungeon portal on open floor going in, and at their spawn point coming out.
 public final class ForcedArrivals {
+
+    // Chunk radius loaded around the column before the arrival search runs.
+    private static final int ARRIVAL_RADIUS = 2;
 
     private ForcedArrivals() {
     }
@@ -26,8 +29,17 @@ public final class ForcedArrivals {
         boolean entering = origin.dimension() == Level.OVERWORLD && DungeonDimension.isDungeon(destination);
         boolean leaving = DungeonDimension.isDungeon(origin) && destination.dimension() == Level.OVERWORLD;
         if (entering) {
-            Vec3 spot = DungeonPortals.arrivalSpot(destination, player.getBlockX(), player.getBlockZ());
-            player.teleportTo(spot.x, spot.y, spot.z);
+            int x = player.getBlockX();
+            int z = player.getBlockZ();
+            destination.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, new ChunkPos(x >> 4, z >> 4), ARRIVAL_RADIUS).whenCompleteAsync(
+                (loaded, error) -> {
+                    if (error == null && !player.hasDisconnected() && player.level() == destination) {
+                        Vec3 spot = DungeonPortals.arrivalSpot(destination, x, z);
+                        player.teleportTo(spot.x, spot.y, spot.z);
+                    }
+                },
+                destination.getServer()
+            );
         } else if (leaving) {
             TeleportTransition home = player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
             if (home.newLevel() == destination) {
