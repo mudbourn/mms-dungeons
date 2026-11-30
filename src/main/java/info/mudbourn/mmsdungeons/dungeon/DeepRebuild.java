@@ -186,7 +186,7 @@ public final class DeepRebuild {
 
     private static void rebuild(MinecraftServer server, ServerLevel dungeon, LongOpenHashSet stillLoaded) {
         DungeonGeneration.advance(server, stillLoaded);
-        LabyrinthCells.reset();
+        LabyrinthSites.reset();
         CavernGrid.reset();
         if (dungeon != null) {
             ((ClearableStructureCheck) ((ServerLevelStructureCheckAccessor) dungeon).mmsDungeons$structureCheck()).mmsDungeons$clear();

@@ -24,7 +24,7 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
-// A 3 wide, 4 tall stone corridor from a labyrinth doorway to the edge of its own cell or band, where the neighbour's half meets it.
+// A 3 wide, 4 tall stone corridor from a labyrinth doorway to a shaft at the edge of its own band, where the adjacent layer's half meets it.
 public final class LabyrinthCorridor extends StructurePiece {
 
     public static StructurePieceType TYPE;
@@ -174,7 +174,7 @@ public final class LabyrinthCorridor extends StructurePiece {
             }
             BlockPos lamp = center.above(HEIGHT - 1);
             if (writable(lamp, chunkBB, own, ruins) && level.getBlockState(lamp).isAir()) {
-                level.setBlock(lamp, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true), 2);
+                level.setBlock(lamp, material.apply(Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true)), 2);
             }
         }
     }

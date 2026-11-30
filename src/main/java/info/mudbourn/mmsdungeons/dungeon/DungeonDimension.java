@@ -28,6 +28,7 @@ public final class DungeonDimension {
         NearSpawns.register();
         DungeonGeneration.register();
         SanctuaryStash.register();
+        SanctuaryRestock.register();
         DeepEntities.register();
         DeepRebuild.register();
         DddEntranceTunnel.register();
@@ -35,7 +36,7 @@ public final class DungeonDimension {
         CavernDisc.register();
         CavernTunnels.register();
         CavernGrid.register();
-        LabyrinthCells.register();
+        LabyrinthSites.register();
         LabyrinthMask.register();
         LabyrinthPlacement.register();
         NetherInfectionCore.register();

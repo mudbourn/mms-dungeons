@@ -17,7 +17,9 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
@@ -27,6 +29,8 @@ public final class MobCorpses {
     private static final String TAG = "mms_dungeons_mob_corpse";
     private static final int SCAN_INTERVAL = 100;
     private static final long LIFETIME_TICKS = 12000L;
+    private static final double LATE_DROP_REACH = 1.5;
+    private static final List<Mannequin> FRESH = new ArrayList<>();
 
     private static AttachmentType<List<ItemStack>> LOOT;
     private static AttachmentType<Long> EXPIRES;
@@ -51,6 +55,7 @@ public final class MobCorpses {
             return InteractionResult.SUCCESS;
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            gatherLateDrops();
             if (server.getTickCount() % SCAN_INTERVAL == 0) {
                 server.getAllLevels().forEach(MobCorpses::sweep);
             }
@@ -80,6 +85,24 @@ public final class MobCorpses {
         body.setAttached(LOOT, items);
         body.setAttached(EXPIRES, level.getGameTime() + LIFETIME_TICKS);
         level.addFreshEntity(body);
+        FRESH.add(body);
+    }
+
+    // Moves items other mods drop for the death after the body was laid, such as on their own death events, into the body.
+    private static void gatherLateDrops() {
+        for (Mannequin body : FRESH) {
+            if (!body.isAlive() || !(body.level() instanceof ServerLevel level)) {
+                continue;
+            }
+            List<ItemStack> items = new ArrayList<>(body.getAttachedOrElse(LOOT, List.of()));
+            AABB around = body.getBoundingBox().inflate(LATE_DROP_REACH);
+            for (ItemEntity dropped : level.getEntitiesOfClass(ItemEntity.class, around, item -> item.tickCount <= 1 && item.getOwner() == null)) {
+                items.add(dropped.getItem().copy());
+                dropped.discard();
+            }
+            body.setAttached(LOOT, items);
+        }
+        FRESH.clear();
     }
 
     private static void loot(ServerPlayer player, Entity body) {

@@ -614,6 +614,7 @@ public class FactionCombatGoal extends Goal {
         }
         ItemStack weapon = mob.getMainHandItem();
         AbstractArrow arrow = ProjectileUtil.getMobArrow(mob, new ItemStack(Items.ARROW), power, weapon);
+        arrow.pickup = AbstractArrow.Pickup.ALLOWED;
         boolean crossbow = weapon.getItem() instanceof CrossbowItem;
         float velocity = crossbow ? CROSSBOW_VELOCITY : BOW_VELOCITY;
         // Leads a moving target by where it will be when the arrow arrives, as a practiced archer does.

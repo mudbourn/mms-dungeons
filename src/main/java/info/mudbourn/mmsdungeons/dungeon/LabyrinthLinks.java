@@ -12,23 +12,13 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
-// Corridors that join neighbouring labyrinths, and shafts that join a cell's upper and lower labyrinth, each half built by its own side; Sanctuary labyrinths have none.
+// Ladder shafts that join each pair of vertically adjacent layers of a site, each layer building its own half from its nearest doorway.
 public final class LabyrinthLinks {
 
-    private static final long BRIDGE_SALT = 0x62726964676573L;
     private static final long SHAFT_SALT = 0x7368616674L;
-    private static final int BRIDGE_PERCENT = 60;
-    private static final int SHAFT_PERCENT = 50;
     private static final int EDGE_MARGIN = 40;
-    private static final int FLAT_TAIL = 4;
-    private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-    // Bottom of the upper half's shaft and of the lower half's top shaft step, which meet at Y 0.
-    private static final int UPPER_HANDOFF = 0;
-    private static final int LOWER_HANDOFF = -4;
-    // Corridor meeting heights: the same span the labyrinth cores start in.
-    private static final int UPPER_MEET_MIN = 20;
-    private static final int LOWER_MEET_MIN = -100;
-    private static final int MEET_RANGE = 31;
+    // Blocks under its band's top where a lower layer's half ends.
+    private static final int TOP_STEP = 3;
 
     private LabyrinthLinks() {
     }
@@ -36,73 +26,57 @@ public final class LabyrinthLinks {
     private record Doorway(BlockPos pos, Direction facing) {
     }
 
-    public static List<StructurePiece> corridors(List<StructurePiece> kept, DddRuin ruin, long seed, StructureTemplateManager templates) {
+    // The shaft halves a layer's start builds, one toward each adjacent layer that exists.
+    public static List<StructurePiece> shafts(List<StructurePiece> kept, DddRuin ruin, long seed, StructureTemplateManager templates) {
         List<StructurePiece> out = new ArrayList<>();
-        if (kept.isEmpty() || ruin.sanctuary()) {
+        if (kept.isEmpty()) {
             return out;
         }
         BlockPos core = kept.get(0).getBoundingBox().getCenter();
-        int cellX = LabyrinthCells.cellOfBlock(core.getX());
-        int cellZ = LabyrinthCells.cellOfBlock(core.getZ());
-        if (!LabyrinthCells.isLabyrinth(seed, cellX, cellZ)) {
+        LabyrinthSites.Site site = LabyrinthSites.siteAt(seed, core.getX(), core.getZ());
+        if (site == null) {
             return out;
         }
-        int minX = cellX * LabyrinthCells.CELL_BLOCKS;
-        int minZ = cellZ * LabyrinthCells.CELL_BLOCKS;
-        int size = LabyrinthCells.CELL_BLOCKS;
-        BoundingBox territory = new BoundingBox(minX, ruin.minY(), minZ, minX + size - 1, ruin.maxY(), minZ + size - 1);
-        List<BoundingBox> ruins = kept.stream().map(StructurePiece::getBoundingBox).toList();
+        DddRuin.Level level = ruin.level();
+        DddRuin.Level above = level.above();
+        DddRuin.Level below = level.below();
+        boolean up = above != null && LabyrinthSites.present(site, above);
+        boolean down = below != null && LabyrinthSites.present(site, below);
+        if (!up && !down) {
+            return out;
+        }
         List<Doorway> doorways = doorways(kept, templates);
         if (doorways.isEmpty()) {
             return out;
         }
-        long band = ruin.deep() ? 1L : 0L;
-
-        for (int[] side : SIDES) {
-            int otherX = cellX + side[0];
-            int otherZ = cellZ + side[1];
-            if (!LabyrinthCells.isLabyrinth(seed, otherX, otherZ)) {
-                continue;
-            }
-            long roll = pairRoll(seed, cellX, cellZ, otherX, otherZ, band);
-            if (Math.floorMod(roll, 100L) >= BRIDGE_PERCENT) {
-                continue;
-            }
-            int along = EDGE_MARGIN + (int) Math.floorMod(roll >>> 8, (long) (size - 2 * EDGE_MARGIN));
-            int low = ruin.deep() ? LOWER_MEET_MIN : UPPER_MEET_MIN;
-            int y = low + (int) Math.floorMod(roll >>> 24, (long) MEET_RANGE);
-            BlockPos target;
-            Direction.Axis last;
-            if (side[0] != 0) {
-                target = new BlockPos(side[0] > 0 ? minX + size - 1 : minX, y, minZ + along);
-                last = Direction.Axis.X;
-            } else {
-                target = new BlockPos(minX + along, y, side[1] > 0 ? minZ + size - 1 : minZ);
-                last = Direction.Axis.Z;
-            }
-            Doorway from = nearest(doorways, target);
-            out.add(new LabyrinthCorridor(plan(from.pos().relative(from.facing()), target, last), territory, ruins));
+        BoundingBox territory = new BoundingBox(site.minX(), level.minY(), site.minZ(), site.maxX(), level.maxY(), site.maxZ());
+        List<BoundingBox> ruins = kept.stream().map(StructurePiece::getBoundingBox).toList();
+        if (up) {
+            out.add(half(site, above.ordinal(), level.maxY() - TOP_STEP, seed, doorways, territory, ruins));
         }
-
-        long shaft = LabyrinthCells.mix(seed ^ SHAFT_SALT ^ LabyrinthCells.mix(cellX * 31L + cellZ));
-        if (Math.floorMod(shaft, 100L) < SHAFT_PERCENT) {
-            int x = minX + EDGE_MARGIN + (int) Math.floorMod(shaft >>> 8, (long) (size - 2 * EDGE_MARGIN));
-            int z = minZ + EDGE_MARGIN + (int) Math.floorMod(shaft >>> 24, (long) (size - 2 * EDGE_MARGIN));
-            BlockPos target = new BlockPos(x, ruin.deep() ? LOWER_HANDOFF : UPPER_HANDOFF, z);
-            Doorway from = nearest(doorways, target);
-            out.add(new LabyrinthCorridor(plan(from.pos().relative(from.facing()), target, null), territory, ruins));
+        if (down) {
+            out.add(half(site, level.ordinal(), level.minY(), seed, doorways, territory, ruins));
         }
         return out;
     }
 
-    // Same value from both cells of a pair: the pair is ordered before hashing.
-    private static long pairRoll(long seed, int ax, int az, int bx, int bz, long band) {
-        boolean swap = ax > bx || (ax == bx && az > bz);
-        long h = seed ^ BRIDGE_SALT ^ band;
-        h = LabyrinthCells.mix(h + (swap ? bx : ax) * 0x9E3779B97F4A7C15L);
-        h = LabyrinthCells.mix(h + (swap ? bz : az) * 0xC2B2AE3D27D4EB4FL);
-        h = LabyrinthCells.mix(h + (swap ? ax : bx) * 0x165667B19E3779F9L);
-        return LabyrinthCells.mix(h + (swap ? az : bz) * 0x27D4EB2F165667C5L);
+    // One half of the shaft of the pair whose upper layer has the given ordinal, from the doorway nearest the pair's column to a height at the band's edge.
+    private static LabyrinthCorridor half(
+        LabyrinthSites.Site site,
+        int pair,
+        int y,
+        long seed,
+        List<Doorway> doorways,
+        BoundingBox territory,
+        List<BoundingBox> ruins
+    ) {
+        long shaft = LabyrinthSites.mix(seed ^ SHAFT_SALT ^ LabyrinthSites.mix(site.key() * 31L + pair));
+        int span = LabyrinthSites.FOOTPRINT_BLOCKS - 2 * EDGE_MARGIN;
+        int x = site.minX() + EDGE_MARGIN + (int) Math.floorMod(shaft >>> 8, (long) span);
+        int z = site.minZ() + EDGE_MARGIN + (int) Math.floorMod(shaft >>> 24, (long) span);
+        BlockPos target = new BlockPos(x, y, z);
+        Doorway from = nearest(doorways, target);
+        return new LabyrinthCorridor(plan(from.pos().relative(from.facing()), target), territory, ruins);
     }
 
     private static List<Doorway> doorways(List<StructurePiece> kept, StructureTemplateManager templates) {
@@ -133,36 +107,22 @@ public final class LabyrinthLinks {
         return best;
     }
 
-    // An L-shaped path that climbs one block per step; with an end axis it ends level on that axis, without one it ends in a shaft.
-    private static List<BlockPos> plan(BlockPos start, BlockPos target, Direction.Axis last) {
+    // An L-shaped path that climbs one block per step and ends in a shaft down or up to the target height.
+    private static List<BlockPos> plan(BlockPos start, BlockPos target) {
         List<BlockPos> path = new ArrayList<>();
         int x = start.getX();
         int y = start.getY();
         int z = start.getZ();
         path.add(new BlockPos(x, y, z));
-        int flat = last == null ? 0 : FLAT_TAIL;
-        int horizontal = Math.abs(target.getX() - x) + Math.abs(target.getZ() - z);
-        int excess = Math.abs(target.getY() - y) - Math.max(0, horizontal - flat);
-        if (last != null) {
-            for (int i = 0; i < excess; i++) {
-                y += Integer.signum(target.getY() - y);
-                path.add(new BlockPos(x, y, z));
-            }
+        while (x != target.getX()) {
+            x += Integer.signum(target.getX() - x);
+            y += Integer.signum(target.getY() - y);
+            path.add(new BlockPos(x, y, z));
         }
-        Direction.Axis first = last == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X;
-        for (Direction.Axis axis : new Direction.Axis[] {first, first == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X}) {
-            while (axis == Direction.Axis.X ? x != target.getX() : z != target.getZ()) {
-                if (axis == Direction.Axis.X) {
-                    x += Integer.signum(target.getX() - x);
-                } else {
-                    z += Integer.signum(target.getZ() - z);
-                }
-                int remaining = Math.abs(target.getX() - x) + Math.abs(target.getZ() - z);
-                if (y != target.getY() && remaining >= flat) {
-                    y += Integer.signum(target.getY() - y);
-                }
-                path.add(new BlockPos(x, y, z));
-            }
+        while (z != target.getZ()) {
+            z += Integer.signum(target.getZ() - z);
+            y += Integer.signum(target.getY() - y);
+            path.add(new BlockPos(x, y, z));
         }
         while (y != target.getY()) {
             y += Integer.signum(target.getY() - y);

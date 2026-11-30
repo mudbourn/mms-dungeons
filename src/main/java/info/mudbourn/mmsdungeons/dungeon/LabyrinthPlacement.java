@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
-import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import info.mudbourn.mmsdungeons.MmsDungeons;
@@ -14,19 +13,18 @@ import net.minecraft.world.level.levelgen.structure.placement.AbstractSpreadingS
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 
-// One start per labyrinth cell of the Deep or, when sanctuary is set, the Sanctuary Region, on a chunk near the cell's middle; other cells get none.
+// One start on the start chunk of every labyrinth site whose given layer exists.
 public final class LabyrinthPlacement extends RandomSpreadStructurePlacement {
 
     public static final MapCodec<LabyrinthPlacement> CODEC = RecordCodecBuilder.mapCodec(
         instance -> placementCodec(instance)
-            .and(Codec.BOOL.optionalFieldOf("sanctuary", false).forGetter(placement -> placement.sanctuary))
+            .and(DddRuin.Level.CODEC.fieldOf("layer").forGetter(placement -> placement.layer))
             .apply(instance, LabyrinthPlacement::new)
     );
 
-    private static final int JITTER = 4;
-    private static final int INSET = (LabyrinthCells.CELL_CHUNKS - JITTER) / 2;
+    private static final int SPACING_CHUNKS = LabyrinthSites.SPACING / 16;
 
-    private final boolean sanctuary;
+    private final DddRuin.Level layer;
 
     public LabyrinthPlacement(
         Vec3i locateOffset,
@@ -34,7 +32,7 @@ public final class LabyrinthPlacement extends RandomSpreadStructurePlacement {
         float frequency,
         int salt,
         Optional<AbstractSpreadingStructurePlacement.ExclusionZone> exclusionZone,
-        boolean sanctuary
+        DddRuin.Level layer
     ) {
         super(
             locateOffset,
@@ -42,11 +40,11 @@ public final class LabyrinthPlacement extends RandomSpreadStructurePlacement {
             frequency,
             salt,
             exclusionZone,
-            LabyrinthCells.CELL_CHUNKS,
-            LabyrinthCells.CELL_CHUNKS - JITTER,
+            SPACING_CHUNKS,
+            SPACING_CHUNKS - 1,
             RandomSpreadType.LINEAR
         );
-        this.sanctuary = sanctuary;
+        this.layer = layer;
     }
 
     public static void register() {
@@ -59,19 +57,17 @@ public final class LabyrinthPlacement extends RandomSpreadStructurePlacement {
         return (MapCodec<RandomSpreadStructurePlacement>) (MapCodec<?>) CODEC;
     }
 
+    // The center chunk of the site nearest the given chunk.
     @Override
     public ChunkPos getPotentialStructureChunk(long seed, int chunkX, int chunkZ) {
-        ChunkPos spread = super.getPotentialStructureChunk(seed, chunkX, chunkZ);
-        return new ChunkPos(spread.x() + INSET, spread.z() + INSET);
+        return LabyrinthSites.startChunk(seed, LabyrinthSites.nearest(seed, chunkX << 4, chunkZ << 4), layer);
     }
 
     @Override
     protected boolean isPlacementChunk(ChunkGeneratorStructureState state, int chunkX, int chunkZ) {
-        int cellX = LabyrinthCells.cellOfChunk(chunkX);
-        int cellZ = LabyrinthCells.cellOfChunk(chunkZ);
-        boolean cell = sanctuary
-            ? LabyrinthCells.isSanctuaryLabyrinth(state.getLevelSeed(), cellX, cellZ)
-            : LabyrinthCells.isLabyrinth(state.getLevelSeed(), cellX, cellZ);
-        return super.isPlacementChunk(state, chunkX, chunkZ) && cell;
+        LabyrinthSites.Site site = LabyrinthSites.siteAt(state.getLevelSeed(), chunkX << 4, chunkZ << 4);
+        return site != null
+            && LabyrinthSites.startChunk(state.getLevelSeed(), site, layer).equals(new ChunkPos(chunkX, chunkZ))
+            && LabyrinthSites.present(site, layer);
     }
 }

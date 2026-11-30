@@ -14,6 +14,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -145,10 +146,10 @@ public final class FactionGear {
         switch (type) {
             case KNIGHT, PALADIN -> {
                 main = lunarWeapon ? lunarWeapon(random) : lancer(mob) ? spear(faction) : meleeWeapon(type, faction, random);
-                if (lancer(mob)) {
+                if (lancer(mob) || FactionWeapons.heavy(main)) {
                     off = ItemStack.EMPTY;
                 } else if (random.nextFloat() < DUAL_WIELD_CHANCE) {
-                    off = meleeWeapon(type, faction, random);
+                    off = oneHanded(faction, random);
                 } else {
                     off = shield(type, faction);
                 }
@@ -178,12 +179,32 @@ public final class FactionGear {
         return stack("minecraft:" + upperMaterial(faction) + "_spear", "minecraft:iron_spear");
     }
 
+    // Paladins take a two-handed weapon of the faction's material, knights any weapon of it, from every mod in the pack.
     private static ItemStack meleeWeapon(FactionClass type, Faction faction, RandomSource random) {
         String material = upperMaterial(faction);
+        List<Item> arms = FactionWeapons.meleeArms(material);
         if (type == FactionClass.PALADIN) {
+            List<Item> heavy = arms.stream().filter(item -> FactionWeapons.heavy(new ItemStack(item))).toList();
+            if (!heavy.isEmpty()) {
+                return new ItemStack(heavy.get(random.nextInt(heavy.size())));
+            }
             String[] kinds = {"claymore", "great_hammer", "mace"};
             return stack("paladins:" + material + "_" + kinds[random.nextInt(kinds.length)], "minecraft:" + material + "_axe");
         }
+        if (!arms.isEmpty()) {
+            return new ItemStack(arms.get(random.nextInt(arms.size())));
+        }
+        return plainWeapon(material, random);
+    }
+
+    // A one-handed weapon of the faction's material for the off hand.
+    private static ItemStack oneHanded(Faction faction, RandomSource random) {
+        String material = upperMaterial(faction);
+        List<Item> light = FactionWeapons.meleeArms(material).stream().filter(item -> !FactionWeapons.heavy(new ItemStack(item))).toList();
+        return light.isEmpty() ? plainWeapon(material, random) : new ItemStack(light.get(random.nextInt(light.size())));
+    }
+
+    private static ItemStack plainWeapon(String material, RandomSource random) {
         String kind = random.nextInt(3) == 0 ? "axe" : "sword";
         return stack("minecraft:" + material + "_" + kind, "minecraft:iron_sword");
     }
@@ -208,14 +229,23 @@ public final class FactionGear {
         return new ItemStack(bows.get(random.nextInt(bows.size())));
     }
 
-    // The ranged weapon a fighter or healer keeps put away: bandits a bow, guildsmen a crossbow, mercenaries either.
+    // The ranged weapon a fighter or healer keeps put away, any gate_bows entry of its kind: bandits a bow, guildsmen a crossbow, mercenaries either.
     private static ItemStack sidearm(Faction faction, RandomSource random) {
         boolean crossbow = switch (faction) {
             case BANDIT -> false;
             case MERCENARY -> random.nextBoolean();
             case GUILDSMAN -> true;
         };
-        return new ItemStack(crossbow ? Items.CROSSBOW : Items.BOW);
+        List<Item> kind = new ArrayList<>();
+        BuiltInRegistries.ITEM.getTagOrEmpty(GATE_BOWS).forEach(holder -> {
+            if (holder.value() instanceof CrossbowItem == crossbow) {
+                kind.add(holder.value());
+            }
+        });
+        if (kind.isEmpty()) {
+            return new ItemStack(crossbow ? Items.CROSSBOW : Items.BOW);
+        }
+        return new ItemStack(kind.get(random.nextInt(kind.size())));
     }
 
     private static ItemStack mageWeapon(Faction faction, RandomSource random) {

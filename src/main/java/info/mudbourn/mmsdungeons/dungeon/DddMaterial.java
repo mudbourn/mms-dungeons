@@ -42,7 +42,7 @@ public final class DddMaterial implements StructureProcessor {
     }
 
     public static DddMaterial of(DddRuin ruin) {
-        return ruin.deep() ? DEEPSLATE : STONE;
+        return ruin.periculum() ? DEEPSLATE : STONE;
     }
 
     @Override

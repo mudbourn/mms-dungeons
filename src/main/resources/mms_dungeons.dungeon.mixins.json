@@ -21,6 +21,7 @@
     "EntityGenerationMixin",
     "ItemEntityPortalMixin",
     "LabyrinthCarverMixin",
+    "LabyrinthSpawnMixin",
     "LocateBiomeStepMixin",
     "MonsterRoomMixin",
     "OreDiscardMixin",

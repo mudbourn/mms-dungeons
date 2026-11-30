@@ -1,16 +1,24 @@
 package info.mudbourn.mmsdungeons.mobs.factions;
 
+import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.mobs.factions.entity.FactionMember;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import net.bettercombat.BetterCombatMod;
 import net.bettercombat.api.WeaponAttributes;
 import net.bettercombat.logic.PlayerAttackHelper;
 import net.bettercombat.logic.WeaponRegistry;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -20,12 +28,49 @@ public final class FactionWeapons {
     private static final boolean BETTER_COMBAT = FabricLoader.getInstance().isModLoaded("bettercombat");
     private static final double DEFAULT_REACH = 2.5;
     private static final double INTERACTION_RANGE = 3.0;
+    private static final TagKey<Item> EXCLUDED = TagKey.create(Registries.ITEM, MmsDungeons.id("faction_weapon_excluded"));
+    private static final Set<String> TOOL_CATEGORIES = Set.of("pickaxe", "shovel", "hoe");
+    private static final Map<String, List<Item>> ARMS = new ConcurrentHashMap<>();
 
     // One Better Combat attack: the attack itself, its reach, and the share of the swing that passes before the hit lands.
     public record Swing(WeaponAttributes.Attack attack, double range, float upswing, boolean twoHanded) {
     }
 
     private FactionWeapons() {
+    }
+
+    public static void register() {
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> ARMS.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> ARMS.clear());
+    }
+
+    // Every melee weapon in the pack made of the material, such as diamond_glaive or diamond_katana, that Better Combat can swing.
+    public static List<Item> meleeArms(String material) {
+        if (!BETTER_COMBAT) {
+            return List.of();
+        }
+        List<Item> cached = ARMS.get(material);
+        if (cached != null) {
+            return cached;
+        }
+        String prefix = material + "_";
+        List<Item> arms = new ArrayList<>();
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (!BuiltInRegistries.ITEM.getKey(item).getPath().startsWith(prefix)) {
+                continue;
+            }
+            ItemStack stack = new ItemStack(item);
+            WeaponAttributes attributes = WeaponRegistry.getAttributes(stack);
+            if (attributes != null && attributes.attacks() != null && attributes.attacks().length > 0
+                && !TOOL_CATEGORIES.contains(attributes.category()) && !stack.is(EXCLUDED)) {
+                arms.add(item);
+            }
+        }
+        List<Item> result = List.copyOf(arms);
+        if (!result.isEmpty()) {
+            ARMS.put(material, result);
+        }
+        return result;
     }
 
     // The Better Combat attack for this step of the combo with the weapon in the given hand, or null without one.

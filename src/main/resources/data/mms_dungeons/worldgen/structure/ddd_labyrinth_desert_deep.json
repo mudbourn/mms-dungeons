@@ -8,10 +8,10 @@
   "start_height": {
     "type": "minecraft:uniform",
     "min_inclusive": {
-      "absolute": -110
+      "absolute": -118
     },
     "max_inclusive": {
-      "absolute": -49
+      "absolute": -112
     }
   },
   "start_pool": "ddd:dungeon/desert/cores",

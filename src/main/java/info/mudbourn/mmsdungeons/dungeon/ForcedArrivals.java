@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
@@ -29,8 +30,9 @@ public final class ForcedArrivals {
         boolean entering = origin.dimension() == Level.OVERWORLD && DungeonDimension.isDungeon(destination);
         boolean leaving = DungeonDimension.isDungeon(origin) && destination.dimension() == Level.OVERWORLD;
         if (entering) {
-            int x = player.getBlockX();
-            int z = player.getBlockZ();
+            BlockPos column = DungeonPortals.arrivalColumn(player.getBlockX(), player.getBlockZ());
+            int x = column.getX();
+            int z = column.getZ();
             destination.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, new ChunkPos(x >> 4, z >> 4), ARRIVAL_RADIUS).whenCompleteAsync(
                 (loaded, error) -> {
                     if (error == null && !player.hasDisconnected() && player.level() == destination) {

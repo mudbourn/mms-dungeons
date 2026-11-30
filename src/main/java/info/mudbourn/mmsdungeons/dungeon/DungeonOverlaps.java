@@ -4,7 +4,7 @@ import info.mudbourn.mmsdungeons.MmsDungeons;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
-// Keeps the dungeon's other structures out of labyrinth cells.
+// Keeps the dungeon's other structures out of labyrinth sites.
 public final class DungeonOverlaps {
 
     // The way into Aerial Hell; it always stays.
@@ -14,6 +14,6 @@ public final class DungeonOverlaps {
     }
 
     public static boolean clashes(Identifier structure, BoundingBox box) {
-        return !structure.equals(ABANDONED_PORTAL) && LabyrinthCells.touchesLabyrinth(box);
+        return !structure.equals(ABANDONED_PORTAL) && LabyrinthSites.touchesLabyrinth(box);
     }
 }

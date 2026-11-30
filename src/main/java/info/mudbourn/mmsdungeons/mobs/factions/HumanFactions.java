@@ -73,6 +73,7 @@ public final class HumanFactions {
             FactionTemperature.register();
         }
         FactionSpawns.register();
+        FactionWeapons.register();
         FearAudit.register();
         FactionPeace.register();
         Identifier eggId = MmsDungeons.id("human_spawn_egg");

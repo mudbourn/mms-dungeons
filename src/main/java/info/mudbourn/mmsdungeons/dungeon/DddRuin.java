@@ -1,26 +1,109 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
+import com.mojang.serialization.Codec;
 import info.mudbourn.mmsdungeons.MmsDungeons;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.StringRepresentable;
 import org.jspecify.annotations.Nullable;
 
-// The kinds of labyrinth dungeon: a template theme for each of the upper, lower and Sanctuary labyrinths, with the Y band, tunnels and loot each uses.
+// The kinds of labyrinth dungeon: a template theme for each of the four stacked layers of a site, with the Y band, tunnels and loot each uses.
 public enum DddRuin {
-    LABYRINTH("ddd_labyrinth", Theme.PLAINS, Level.UPPER),
-    LABYRINTH_DESERT("ddd_labyrinth_desert", Theme.DESERT, Level.UPPER),
-    LABYRINTH_FROZEN("ddd_labyrinth_frozen", Theme.FROZEN, Level.UPPER),
-    LABYRINTH_DEEP("ddd_labyrinth_deep", Theme.PLAINS, Level.DEEP),
-    LABYRINTH_DESERT_DEEP("ddd_labyrinth_desert_deep", Theme.DESERT, Level.DEEP),
-    LABYRINTH_FROZEN_DEEP("ddd_labyrinth_frozen_deep", Theme.FROZEN, Level.DEEP),
+    LABYRINTH("ddd_labyrinth", Theme.PLAINS, Level.DEEP),
+    LABYRINTH_DESERT("ddd_labyrinth_desert", Theme.DESERT, Level.DEEP),
+    LABYRINTH_FROZEN("ddd_labyrinth_frozen", Theme.FROZEN, Level.DEEP),
+    LABYRINTH_PERICULUM("ddd_labyrinth_periculum", Theme.PLAINS, Level.UPPER_PERICULUM),
+    LABYRINTH_DESERT_PERICULUM("ddd_labyrinth_desert_periculum", Theme.DESERT, Level.UPPER_PERICULUM),
+    LABYRINTH_FROZEN_PERICULUM("ddd_labyrinth_frozen_periculum", Theme.FROZEN, Level.UPPER_PERICULUM),
+    LABYRINTH_DEEP("ddd_labyrinth_deep", Theme.PLAINS, Level.LOWER_PERICULUM),
+    LABYRINTH_DESERT_DEEP("ddd_labyrinth_desert_deep", Theme.DESERT, Level.LOWER_PERICULUM),
+    LABYRINTH_FROZEN_DEEP("ddd_labyrinth_frozen_deep", Theme.FROZEN, Level.LOWER_PERICULUM),
     LABYRINTH_SANCTUARY("ddd_labyrinth_sanctuary", Theme.PLAINS, Level.SANCTUARY),
     LABYRINTH_DESERT_SANCTUARY("ddd_labyrinth_desert_sanctuary", Theme.DESERT, Level.SANCTUARY),
     LABYRINTH_FROZEN_SANCTUARY("ddd_labyrinth_frozen_sanctuary", Theme.FROZEN, Level.SANCTUARY);
 
-    // Which labyrinth of a cell a kind is: the Deep Region's upper half, its lower half, or the Sanctuary Region's.
-    public enum Level {
-        UPPER,
-        DEEP,
-        SANCTUARY
+    // The four layers stacked in a site, top to bottom, each with its Y band, tunnel count, loot and the heights its biomes are read at.
+    public enum Level implements StringRepresentable {
+        SANCTUARY("sanctuary", DungeonDimension.SANCTUARY_BOTTOM, 156, 4, true, 110, new int[] {90, 120, 150}),
+        DEEP("deep", 0, DungeonDimension.SANCTUARY_BOTTOM - 1, 4, false, 30, new int[] {10, 30, 50, 70}),
+        UPPER_PERICULUM("upper_periculum", -64, DungeonDimension.PERICULUM_TOP, 6, true, -40, new int[] {-60, -40, -20, -5}),
+        LOWER_PERICULUM("lower_periculum", -128, -65, 6, true, -100, new int[] {-120, -100, -85, -70});
+
+        public static final Codec<Level> CODEC = StringRepresentable.fromEnum(Level::values);
+
+        private static final Level[] ALL = values();
+
+        private final String name;
+        private final int minY;
+        private final int maxY;
+        private final int maxTunnels;
+        private final boolean richLoot;
+        private final int sampleY;
+        private final int[] checkHeights;
+
+        Level(String name, int minY, int maxY, int maxTunnels, boolean richLoot, int sampleY, int[] checkHeights) {
+            this.name = name;
+            this.minY = minY;
+            this.maxY = maxY;
+            this.maxTunnels = maxTunnels;
+            this.richLoot = richLoot;
+            this.sampleY = sampleY;
+            this.checkHeights = checkHeights;
+        }
+
+        // The layer whose band holds a height, or null above the Sanctuary's roof or below the floor.
+        public static @Nullable Level at(int y) {
+            for (Level level : ALL) {
+                if (y >= level.minY && y <= level.maxY) {
+                    return level;
+                }
+            }
+            return null;
+        }
+
+        public int minY() {
+            return minY;
+        }
+
+        public int maxY() {
+            return maxY;
+        }
+
+        public int maxTunnels() {
+            return maxTunnels;
+        }
+
+        public boolean richLoot() {
+            return richLoot;
+        }
+
+        // The height a layer's preferred palette biome is read at.
+        public int sampleY() {
+            return sampleY;
+        }
+
+        // The heights a layer is checked for Alex's Caves biomes at.
+        public int[] checkHeights() {
+            return checkHeights;
+        }
+
+        // The layer directly over this one, or null for the Sanctuary.
+        public @Nullable Level above() {
+            return ordinal() == 0 ? null : ALL[ordinal() - 1];
+        }
+
+        // The layer directly under this one, or null for the lowest.
+        public @Nullable Level below() {
+            return ordinal() == ALL.length - 1 ? null : ALL[ordinal() + 1];
+        }
+
+        public boolean periculum() {
+            return this == UPPER_PERICULUM || this == LOWER_PERICULUM;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
     }
 
     // Which family of Deadly Deadly Dungeon templates a labyrinth is built from.
@@ -30,8 +113,6 @@ public enum DddRuin {
         FROZEN
     }
 
-    private static final int UPPER_TUNNELS = 4;
-    private static final int DEEP_TUNNELS = 6;
     private static final int TUNNEL_LENGTH = 160;
     private static final ThreadLocal<DddRuin> PLACING = new ThreadLocal<>();
     private static final ThreadLocal<DddMaterial> PLACING_MATERIAL = new ThreadLocal<>();
@@ -50,24 +131,20 @@ public enum DddRuin {
         return theme;
     }
 
+    public Level level() {
+        return level;
+    }
+
     public int minY() {
-        return switch (level) {
-            case UPPER -> 0;
-            case DEEP -> -128;
-            case SANCTUARY -> DungeonDimension.SANCTUARY_BOTTOM;
-        };
+        return level.minY();
     }
 
     public int maxY() {
-        return switch (level) {
-            case UPPER -> LabyrinthCells.TOP;
-            case DEEP -> DungeonDimension.PERICULUM_TOP;
-            case SANCTUARY -> LabyrinthCells.SANCTUARY_TOP;
-        };
+        return level.maxY();
     }
 
     public int maxTunnels() {
-        return level == Level.DEEP ? DEEP_TUNNELS : UPPER_TUNNELS;
+        return level.maxTunnels();
     }
 
     public int maxTunnelLength() {
@@ -75,11 +152,11 @@ public enum DddRuin {
     }
 
     public boolean richLoot() {
-        return level != Level.UPPER;
+        return level.richLoot();
     }
 
-    public boolean deep() {
-        return level == Level.DEEP;
+    public boolean periculum() {
+        return level.periculum();
     }
 
     public boolean sanctuary() {

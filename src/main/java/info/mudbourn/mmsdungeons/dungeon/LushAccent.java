@@ -140,11 +140,11 @@ public final class LushAccent implements StructureProcessor {
     }
 
     private static float lattice(int x, int y, int z) {
-        return unit(LabyrinthCells.mix(x * 0x9E3779B97F4A7C15L ^ y * 0xC2B2AE3D27D4EB4FL ^ z * 0x165667B19E3779F9L));
+        return unit(LabyrinthSites.mix(x * 0x9E3779B97F4A7C15L ^ y * 0xC2B2AE3D27D4EB4FL ^ z * 0x165667B19E3779F9L));
     }
 
     private static float roll(BlockPos pos, long salt) {
-        return unit(LabyrinthCells.mix(pos.asLong() * 0x9E3779B97F4A7C15L + salt));
+        return unit(LabyrinthSites.mix(pos.asLong() * 0x9E3779B97F4A7C15L + salt));
     }
 
     private static float unit(long hash) {

@@ -31,6 +31,8 @@ public final class DungeonPortals {
     private static final int ARRIVAL_SEARCH = 32;
     // Spacing of the columns checked in that search.
     private static final int ARRIVAL_STEP = 4;
+    // Blocks past a Sanctuary labyrinth's edge where a displaced arrival is searched from.
+    private static final int ARRIVAL_CLEARANCE = 2;
     // Flood fill cap when finding a portal's anchor block.
     private static final int MAX_PORTAL_BLOCKS = 256;
     // The roof's lowest bedrock layer.
@@ -47,7 +49,7 @@ public final class DungeonPortals {
     private static final int OPENING = 3;
     // How far from the dungeon's centre a new exit portal may be placed.
     private static final int SITE_RADIUS = 4096;
-    // Random chunks tried for one outside a Sanctuary labyrinth cell before taking the last.
+    // Random chunks tried for one outside a Sanctuary labyrinth before taking the last.
     private static final int CHUNK_ATTEMPTS = 16;
     // Columns tried inside the chosen chunk before carving a chamber at the last one.
     private static final int SITE_ATTEMPTS = 24;
@@ -77,12 +79,37 @@ public final class DungeonPortals {
         PORTAL_MOVES.add(player.getUUID());
     }
 
-    // Where a player forced into the dungeon at this column lands.
-    static Vec3 arrivalSpot(ServerLevel dungeon, int x, int z) {
+    // The column an arrival is searched from: the requested one, or the nearest point just outside the Sanctuary labyrinth that holds it.
+    static BlockPos arrivalColumn(int x, int z) {
+        LabyrinthSites.Site site = LabyrinthSites.siteAt(x, z);
+        if (site == null || !LabyrinthSites.present(site, DddRuin.Level.SANCTUARY)) {
+            return new BlockPos(x, 0, z);
+        }
+        int west = x - site.minX();
+        int east = site.maxX() - x;
+        int north = z - site.minZ();
+        int south = site.maxZ() - z;
+        int nearest = Math.min(Math.min(west, east), Math.min(north, south));
+        if (nearest == west) {
+            return new BlockPos(site.minX() - ARRIVAL_CLEARANCE, 0, z);
+        }
+        if (nearest == east) {
+            return new BlockPos(site.maxX() + ARRIVAL_CLEARANCE, 0, z);
+        }
+        return nearest == north
+            ? new BlockPos(x, 0, site.minZ() - ARRIVAL_CLEARANCE)
+            : new BlockPos(x, 0, site.maxZ() + ARRIVAL_CLEARANCE);
+    }
+
+    // Where a player forced into the dungeon at this column lands, never inside a Sanctuary labyrinth.
+    static Vec3 arrivalSpot(ServerLevel dungeon, int requestedX, int requestedZ) {
+        BlockPos column = arrivalColumn(requestedX, requestedZ);
+        int x = column.getX();
+        int z = column.getZ();
         for (int ring = 0; ring <= ARRIVAL_SEARCH; ring += ARRIVAL_STEP) {
             for (int dx = -ring; dx <= ring; dx += ARRIVAL_STEP) {
                 for (int dz = -ring; dz <= ring; dz += ARRIVAL_STEP) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring || LabyrinthSites.isSanctuaryColumn(x + dx, z + dz)) {
                         continue;
                     }
                     dungeon.getChunk((x + dx) >> 4, (z + dz) >> 4);
@@ -226,7 +253,7 @@ public final class DungeonPortals {
         do {
             chunkX = random.nextIntBetweenInclusive(-SITE_RADIUS, SITE_RADIUS) >> 4;
             chunkZ = random.nextIntBetweenInclusive(-SITE_RADIUS, SITE_RADIUS) >> 4;
-        } while (LabyrinthCells.isSanctuaryColumn(chunkX << 4, chunkZ << 4) && ++tries < CHUNK_ATTEMPTS);
+        } while (LabyrinthSites.isSanctuaryColumn(chunkX << 4, chunkZ << 4) && ++tries < CHUNK_ATTEMPTS);
         return new ChunkPos(chunkX, chunkZ);
     }
 

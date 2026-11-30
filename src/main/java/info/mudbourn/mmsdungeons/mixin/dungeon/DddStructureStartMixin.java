@@ -2,8 +2,8 @@ package info.mudbourn.mmsdungeons.mixin.dungeon;
 
 import info.mudbourn.mmsdungeons.dungeon.DddPlacement;
 import info.mudbourn.mmsdungeons.dungeon.DddRuin;
-import info.mudbourn.mmsdungeons.dungeon.LabyrinthCells;
 import info.mudbourn.mmsdungeons.dungeon.LabyrinthPalette;
+import info.mudbourn.mmsdungeons.dungeon.LabyrinthSites;
 import net.minecraft.core.BlockPos;
 import java.util.Optional;
 import net.minecraft.core.registries.Registries;
@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// Drops a labyrinth start outside a labyrinth cell or whose template theme is not its cell's, and any other Deadly Deadly Dungeon start near an Alex's Caves biome.
+// Drops a labyrinth start outside a site whose layer exists or whose template theme is not that layer's, and any other Deadly Deadly Dungeon start near an Alex's Caves biome.
 @Mixin(Structure.class)
 public abstract class DddStructureStartMixin {
 
@@ -35,18 +35,16 @@ public abstract class DddStructureStartMixin {
         DddRuin ruin = DddRuin.of(id);
         boolean drop = ruin == null
             ? DddPlacement.nearAlexsCaves(context, position)
-            : !fitsCell(context, position, ruin);
+            : !fitsSite(context, position, ruin);
         if (drop) {
             cir.setReturnValue(Optional.empty());
         }
     }
 
-    private static boolean fitsCell(Structure.GenerationContext context, BlockPos position, DddRuin ruin) {
-        int cellX = LabyrinthCells.cellOfBlock(position.getX());
-        int cellZ = LabyrinthCells.cellOfBlock(position.getZ());
-        boolean cell = ruin.sanctuary()
-            ? LabyrinthCells.isSanctuaryLabyrinth(context.seed(), cellX, cellZ)
-            : LabyrinthCells.isLabyrinth(context.seed(), cellX, cellZ);
-        return cell && LabyrinthPalette.theme(context.biomeResolver(), cellX, cellZ, ruin.sanctuary()) == ruin.theme();
+    private static boolean fitsSite(Structure.GenerationContext context, BlockPos position, DddRuin ruin) {
+        LabyrinthSites.Site site = LabyrinthSites.siteAt(context.seed(), position.getX(), position.getZ());
+        return site != null
+            && LabyrinthSites.present(site, ruin.level())
+            && LabyrinthPalette.theme(context.biomeResolver(), site, ruin.level()) == ruin.theme();
     }
 }

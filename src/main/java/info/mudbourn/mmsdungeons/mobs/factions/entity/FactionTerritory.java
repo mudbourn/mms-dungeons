@@ -9,8 +9,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-// How human groups treat one another by dungeon region: in the Deep they give other groups a wide berth, and in
-// the Periculum they hunt down groups of rival factions.
+// How human groups treat one another by dungeon region: a wide berth in the Deep, a hunt for rivals in sight in the Periculum.
 final class FactionTerritory {
 
     private static final double DEEP_BERTH = 32.0;
@@ -22,8 +21,8 @@ final class FactionTerritory {
     private FactionTerritory() {
     }
 
-    // The nearest living human of another crew around the mob, rivals only when asked, or null.
-    private static @Nullable FactionMember nearestOther(FactionMember mob, double range, boolean rivalsOnly) {
+    // The nearest living human of another crew around the mob, only rivals in sight when asked, or null.
+    private static @Nullable FactionMember nearestOther(FactionMember mob, double range, boolean rivalsInSight) {
         AABB around = mob.getBoundingBox().inflate(range);
         FactionMember nearest = null;
         double best = range * range;
@@ -31,7 +30,7 @@ final class FactionTerritory {
             boolean stranger = !other.crew().equals(mob.crew());
             boolean rival = other.faction() != mob.faction();
             double distance = mob.distanceToSqr(other);
-            if (stranger && (rival || !rivalsOnly) && distance < best) {
+            if (stranger && distance < best && (!rivalsInSight || rival && mob.getSensing().hasLineOfSight(other))) {
                 nearest = other;
                 best = distance;
             }
@@ -71,14 +70,14 @@ final class FactionTerritory {
         }
     }
 
-    // In the Periculum, picks the nearest human of a rival faction as its quarry, sight or not.
+    // In the Periculum, picks the nearest human of a rival faction it can see as its quarry.
     static final class HuntRivalsGoal extends TargetGoal {
 
         private final FactionMember hunter;
         private int check;
 
         HuntRivalsGoal(FactionMember mob) {
-            super(mob, false);
+            super(mob, true);
             this.hunter = mob;
         }
 

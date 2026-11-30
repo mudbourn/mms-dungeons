@@ -61,14 +61,13 @@ public final class DddPruning {
             return pieces;
         }
         BlockPos core = pieces.get(0).getBoundingBox().getCenter();
-        int cellX = LabyrinthCells.cellOfBlock(core.getX());
-        int cellZ = LabyrinthCells.cellOfBlock(core.getZ());
-        if (!allowed(pieces.get(0), ruin, cellX, cellZ)) {
+        LabyrinthSites.Site site = LabyrinthSites.siteAt(core.getX(), core.getZ());
+        if (site == null || !allowed(pieces.get(0), ruin, site)) {
             return List.of();
         }
         Kind[] kinds = new Kind[count];
         for (int i = 0; i < count; i++) {
-            kinds[i] = i == 0 ? Kind.START : allowed(pieces.get(i), ruin, cellX, cellZ) ? classify(pieces.get(i)) : Kind.REMOVED;
+            kinds[i] = i == 0 ? Kind.START : allowed(pieces.get(i), ruin, site) ? classify(pieces.get(i)) : Kind.REMOVED;
         }
         boolean[][] links = links(pieces);
         boolean[] alive = new boolean[count];
@@ -121,13 +120,13 @@ public final class DddPruning {
         }
     }
 
-    // Inside the labyrinth's Y band and its own cell.
-    private static boolean allowed(StructurePiece piece, DddRuin ruin, int cellX, int cellZ) {
+    // Inside the labyrinth's Y band and its own site's footprint.
+    private static boolean allowed(StructurePiece piece, DddRuin ruin, LabyrinthSites.Site site) {
         BoundingBox box = piece.getBoundingBox();
         if (box.minY() < ruin.minY() || box.maxY() > ruin.maxY()) {
             return false;
         }
-        return LabyrinthCells.insideCell(box, cellX, cellZ);
+        return LabyrinthSites.insideFootprint(box, site);
     }
 
     // Trims each reachable tower to the cave air it meets and drops the ones that never meet any.
@@ -349,7 +348,7 @@ public final class DddPruning {
         if (pos.getY() < heights.getMinY() || pos.getY() + 1 >= heights.getMaxY()) {
             return false;
         }
-        if (LabyrinthCells.isSolid(pos.getX(), pos.getY(), pos.getZ())) {
+        if (LabyrinthSites.isSolid(pos.getX(), pos.getY(), pos.getZ())) {
             return false;
         }
         DensityFunction density = TerrainAir.finalDensity(randomState);

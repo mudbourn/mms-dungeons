@@ -1399,7 +1399,12 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         if (this.consuming) {
             this.putAwaySupply();
         }
+        this.stowTool();
         this.holsterSidearm();
+        if (!this.sidearm.isEmpty()) {
+            this.supplies.add(this.sidearm);
+            this.sidearm = ItemStack.EMPTY;
+        }
         this.packSlots();
         this.supplies.addAll(this.powers.leftovers());
         super.dropCustomDeathLoot(level, source, killedByPlayer);

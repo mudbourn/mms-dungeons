@@ -85,7 +85,7 @@ public final class DungeonGeneration extends SavedData {
         if (generation == 0) {
             return worldSeed;
         }
-        return LabyrinthCells.mix(worldSeed ^ generation * SEED_SALT);
+        return LabyrinthSites.mix(worldSeed ^ generation * SEED_SALT);
     }
 
     // Whether a stored dungeon chunk predates the current generation and must be rebuilt below the Sanctuary.

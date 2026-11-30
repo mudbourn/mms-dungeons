@@ -1,6 +1,7 @@
 {
   "placement": {
     "type": "mms_dungeons:labyrinth_cell",
+    "layer": "lower_periculum",
     "salt": 611820432
   },
   "structures": [

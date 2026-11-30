@@ -12,7 +12,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.jspecify.annotations.Nullable;
 
-// Swaps the loot of chests, barrels, vaults and trial spawners in Deep and Sanctuary labyrinths for the tables of their tier.
+// Swaps the loot of chests, barrels, vaults and trial spawners in Periculum and Sanctuary labyrinths for the tables of their tier.
 public final class DddLoot implements StructureProcessor {
 
     public static final DddLoot DEEP = new DddLoot("ddd_deepslate");
