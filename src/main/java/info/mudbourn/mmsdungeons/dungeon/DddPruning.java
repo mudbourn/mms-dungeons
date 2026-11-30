@@ -1,5 +1,7 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -213,41 +215,59 @@ public final class DddPruning {
 
     private static boolean[][] links(List<StructurePiece> pieces) {
         int count = pieces.size();
+        boolean[][] links = new boolean[count][count];
+        BoundingBox[] reach = new BoundingBox[count];
+        Long2ObjectOpenHashMap<IntArrayList> columns = new Long2ObjectOpenHashMap<>();
         boolean anyJunctions = false;
-        for (StructurePiece piece : pieces) {
+        for (int i = 0; i < count; i++) {
+            StructurePiece piece = pieces.get(i);
+            reach[i] = piece.getBoundingBox().inflatedBy(1);
+            for (int cx = reach[i].minX() >> 4; cx <= reach[i].maxX() >> 4; cx++) {
+                for (int cz = reach[i].minZ() >> 4; cz <= reach[i].maxZ() >> 4; cz++) {
+                    columns.computeIfAbsent(column(cx, cz), k -> new IntArrayList()).add(i);
+                }
+            }
             if (piece instanceof PoolElementStructurePiece pool && !pool.getJunctions().isEmpty()) {
                 anyJunctions = true;
             }
         }
-        boolean[][] links = new boolean[count][count];
         for (int a = 0; a < count; a++) {
-            for (int b = a + 1; b < count; b++) {
-                boolean linked = touching(pieces.get(a), pieces.get(b))
-                    && (!anyJunctions || junctionPoints(pieces.get(a), pieces.get(b)) || junctionPoints(pieces.get(b), pieces.get(a)));
-                links[a][b] = linked;
-                links[b][a] = linked;
+            if (anyJunctions) {
+                if (!(pieces.get(a) instanceof PoolElementStructurePiece pool)) {
+                    continue;
+                }
+                for (JigsawJunction junction : pool.getJunctions()) {
+                    int x = junction.getSourceX();
+                    int z = junction.getSourceZ();
+                    IntArrayList near = columns.get(column(x >> 4, z >> 4));
+                    if (near == null) {
+                        continue;
+                    }
+                    for (int k = 0; k < near.size(); k++) {
+                        int b = near.getInt(k);
+                        if (b != a && !links[a][b]
+                            && x >= reach[b].minX() && x <= reach[b].maxX()
+                            && z >= reach[b].minZ() && z <= reach[b].maxZ()
+                            && reach[a].intersects(pieces.get(b).getBoundingBox())) {
+                            links[a][b] = true;
+                            links[b][a] = true;
+                        }
+                    }
+                }
+            } else {
+                for (int b = a + 1; b < count; b++) {
+                    if (reach[a].intersects(pieces.get(b).getBoundingBox())) {
+                        links[a][b] = true;
+                        links[b][a] = true;
+                    }
+                }
             }
         }
         return links;
     }
 
-    private static boolean touching(StructurePiece a, StructurePiece b) {
-        return a.getBoundingBox().inflatedBy(1).intersects(b.getBoundingBox());
-    }
-
-    private static boolean junctionPoints(StructurePiece from, StructurePiece to) {
-        if (!(from instanceof PoolElementStructurePiece pool)) {
-            return false;
-        }
-        BoundingBox box = to.getBoundingBox().inflatedBy(1);
-        for (JigsawJunction junction : pool.getJunctions()) {
-            boolean inside = junction.getSourceX() >= box.minX() && junction.getSourceX() <= box.maxX()
-                && junction.getSourceZ() >= box.minZ() && junction.getSourceZ() <= box.maxZ();
-            if (inside) {
-                return true;
-            }
-        }
-        return false;
+    private static long column(int cx, int cz) {
+        return ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
     }
 
     // Tunnels, a few per ruin, from doorways spread around the ruin out to cave air.
