@@ -9,6 +9,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -63,6 +64,9 @@ public final class DungeonPortals {
 
     // Surface portals whose exit chunk is loading off the main thread.
     private static final Set<GlobalPos> OPENING_EXITS = new HashSet<>();
+
+    // Portal arrivals whose chunks are loading off the main thread.
+    private static final Set<GlobalPos> LOADING_ARRIVALS = new HashSet<>();
 
     private static final Component OPENING_MESSAGE = Component.literal("The portal is opening. Stay in it for a moment.");
 
@@ -167,6 +171,10 @@ public final class DungeonPortals {
         PortalLinks links = PortalLinks.get(level.getServer());
         GlobalPos surface = GlobalPos.of(level.dimension(), anchor);
         BlockPos exit = links.exitFor(surface);
+        if (exit != null && !arrivalLoaded(dungeon, exit)) {
+            player.sendSystemMessage(OPENING_MESSAGE, true);
+            return null;
+        }
         if (exit == null || !dungeon.getBlockState(exit).is(DungeonBlocks.DUNGEON_PORTAL)) {
             if (OPENING_EXITS.add(surface)) {
                 openExit(dungeon, surface);
@@ -187,6 +195,10 @@ public final class DungeonPortals {
     private static TeleportTransition leaveDungeon(ServerPlayer player, BlockPos anchor) {
         GlobalPos surface = PortalLinks.get(player.level().getServer()).surfaceFor(anchor);
         ServerLevel target = surface == null ? null : player.level().getServer().getLevel(surface.dimension());
+        if (target != null && !arrivalLoaded(target, surface.pos())) {
+            player.sendSystemMessage(OPENING_MESSAGE, true);
+            return null;
+        }
         PORTAL_MOVES.add(player.getUUID());
         if (target == null) {
             return player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.PLAY_PORTAL_SOUND);
@@ -341,6 +353,33 @@ public final class DungeonPortals {
     }
 
     // The nearest open two-block space with a solid floor around the portal, so a player does not land inside it.
+    // Whether every chunk the arrival reads is loaded, starting an off-thread load when one is not.
+    private static boolean arrivalLoaded(ServerLevel level, BlockPos anchor) {
+        int minX = SectionPos.blockToSectionCoord(anchor.getX() - STAND_RADIUS);
+        int maxX = SectionPos.blockToSectionCoord(anchor.getX() + STAND_RADIUS);
+        int minZ = SectionPos.blockToSectionCoord(anchor.getZ() - STAND_RADIUS);
+        int maxZ = SectionPos.blockToSectionCoord(anchor.getZ() + STAND_RADIUS);
+        for (int cx = minX; cx <= maxX; cx++) {
+            for (int cz = minZ; cz <= maxZ; cz++) {
+                if (level.getChunkSource().getChunkNow(cx, cz) == null) {
+                    GlobalPos target = GlobalPos.of(level.dimension(), anchor);
+                    if (LOADING_ARRIVALS.add(target)) {
+                        ChunkPos center = new ChunkPos(
+                            SectionPos.blockToSectionCoord(anchor.getX()),
+                            SectionPos.blockToSectionCoord(anchor.getZ())
+                        );
+                        level.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, center, 1).whenCompleteAsync(
+                            (loaded, error) -> LOADING_ARRIVALS.remove(target),
+                            level.getServer()
+                        );
+                    }
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     private static BlockPos standingSpotNear(ServerLevel level, BlockPos anchor) {
         BlockPos best = anchor.above(OPENING + 1);
         double bestDistance = Double.MAX_VALUE;
