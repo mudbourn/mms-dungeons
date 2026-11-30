@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
 import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.dungeon.floors.FloorCommands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -39,6 +40,7 @@ public final class DungeonDimension {
         LabyrinthSites.register();
         LabyrinthMask.register();
         LabyrinthPlacement.register();
+        FloorCommands.register();
         NetherInfectionCore.register();
         HostOres.register();
     }
