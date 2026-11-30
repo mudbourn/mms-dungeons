@@ -1,4 +1,4 @@
-package info.mudbourn.mmsdungeons.dungeon.floors;
+package info.mudbourn.mmsdungeons.dungeon.rigs;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;

@@ -1,4 +1,4 @@
-package info.mudbourn.mmsdungeons.dungeon.floors;
+package info.mudbourn.mmsdungeons.dungeon.rigs;
 
 import java.util.List;
 import net.minecraft.core.BlockPos;

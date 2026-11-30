@@ -1,4 +1,4 @@
-package info.mudbourn.mmsdungeons.dungeon.floors;
+package info.mudbourn.mmsdungeons.dungeon.rigs;
 
 import com.mojang.datafixers.util.Pair;
 import java.util.ArrayList;
@@ -71,10 +71,6 @@ public final class FloorCatalog {
         this.checklist = all.stream().sorted().toList();
     }
 
-    public int tier() {
-        return tier;
-    }
-
     // Every template this tier may place.
     public List<Identifier> checklist() {
         return checklist;
@@ -99,10 +95,12 @@ public final class FloorCatalog {
     }
 
     public Variant variant(Identifier id, Rotation rotation) {
-        return variants.computeIfAbsent(id, key -> new EnumMap<>(Rotation.class)).computeIfAbsent(rotation, key -> {
-            StructureTemplate template = templates.get(id).orElseThrow();
-            return new Variant(id, rotation, template, template.getJigsaws(BlockPos.ZERO, rotation));
-        });
+        return variants
+            .computeIfAbsent(id, key -> new EnumMap<>(Rotation.class))
+            .computeIfAbsent(rotation, key -> {
+                StructureTemplate template = templates.get(id).orElseThrow();
+                return new Variant(id, rotation, template, template.getJigsaws(BlockPos.ZERO, rotation));
+            });
     }
 
     private List<Identifier> resolve(ResourceKey<StructureTemplatePool> key) {

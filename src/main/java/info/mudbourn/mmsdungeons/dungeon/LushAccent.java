@@ -125,7 +125,7 @@ public final class LushAccent implements StructureProcessor {
     }
 
     // Smooth value noise in 0 to 1 over a coarse lattice, so moss comes in clumps.
-    private static float clump(BlockPos pos) {
+    static float clump(BlockPos pos) {
         int cx = Math.floorDiv(pos.getX(), CLUMP);
         int cy = Math.floorDiv(pos.getY(), CLUMP);
         int cz = Math.floorDiv(pos.getZ(), CLUMP);
@@ -143,7 +143,7 @@ public final class LushAccent implements StructureProcessor {
         return unit(LabyrinthSites.mix(x * 0x9E3779B97F4A7C15L ^ y * 0xC2B2AE3D27D4EB4FL ^ z * 0x165667B19E3779F9L));
     }
 
-    private static float roll(BlockPos pos, long salt) {
+    static float roll(BlockPos pos, long salt) {
         return unit(LabyrinthSites.mix(pos.asLong() * 0x9E3779B97F4A7C15L + salt));
     }
 

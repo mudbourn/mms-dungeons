@@ -1,10 +1,13 @@
-package info.mudbourn.mmsdungeons.dungeon.floors;
+package info.mudbourn.mmsdungeons.dungeon.rigs;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -33,21 +36,36 @@ public final class FloorLayout {
     private final RandomSource random;
     private final Set<Identifier> covered;
     private final boolean top;
+    private final List<FloorSlots.Entry> entries;
+    private final boolean ground;
+    private final Archetype archetype;
+    private final Map<Identifier, Integer> scores = new HashMap<>();
     private final PieceGrid grid = new PieceGrid();
     private final List<FloorPiece> pieces = new ArrayList<>();
     private final Deque<Open> queue = new ArrayDeque<>();
 
-    public FloorLayout(FloorCatalog catalog, RandomSource random, Set<Identifier> covered, boolean top) {
+    public FloorLayout(
+        FloorCatalog catalog,
+        RandomSource random,
+        Set<Identifier> covered,
+        boolean top,
+        List<FloorSlots.Entry> entries,
+        boolean ground,
+        Archetype archetype
+    ) {
         this.catalog = catalog;
         this.random = random;
         this.covered = covered;
         this.top = top;
+        this.entries = entries;
+        this.ground = ground;
+        this.archetype = archetype;
     }
 
     // Every piece placed before dead ends are removed, parents before children.
     public List<FloorPiece> build() {
-        FloorSlots.reserved().forEach(grid::add);
-        for (FloorSlots.Entry entry : FloorSlots.entries()) {
+        FloorSlots.reserved(ground).forEach(grid::add);
+        for (FloorSlots.Entry entry : entries) {
             queue.add(new Open(entryJigsaw(entry), -1));
         }
         while (!queue.isEmpty()) {
@@ -152,7 +170,17 @@ public final class FloorLayout {
         }
         Collections.shuffle(fresh, new Random(random.nextLong()));
         Collections.shuffle(seen, new Random(random.nextLong()));
+        fresh.sort(byScore());
+        seen.sort(byScore());
         fresh.addAll(seen);
         return fresh;
+    }
+
+    private Comparator<Identifier> byScore() {
+        return Comparator.comparingInt(this::score).reversed();
+    }
+
+    private int score(Identifier id) {
+        return scores.computeIfAbsent(id, key -> archetype.score(catalog.variant(key, Rotation.NONE)));
     }
 }

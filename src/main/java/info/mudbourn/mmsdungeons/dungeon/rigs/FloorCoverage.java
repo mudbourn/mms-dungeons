@@ -1,4 +1,4 @@
-package info.mudbourn.mmsdungeons.dungeon.floors;
+package info.mudbourn.mmsdungeons.dungeon.rigs;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -15,11 +15,11 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import net.minecraft.resources.Identifier;
 
-// The persistent checklist of which floors hold each allowed template of one tier.
+// The persistent checklist of which rig floors hold each allowed template of one tier.
 public final class FloorCoverage {
 
     private final int tier;
-    private final Map<Identifier, Set<Integer>> floors = new TreeMap<>();
+    private final Map<Identifier, Set<String>> floors = new TreeMap<>();
 
     private FloorCoverage(int tier) {
         this.tier = tier;
@@ -32,11 +32,11 @@ public final class FloorCoverage {
             coverage.floors.put(id, new TreeSet<>());
         }
         if (Files.exists(file)) {
-            JsonObject saved = FloorFiles.readJson(file).getAsJsonObject().getAsJsonObject("templates");
+            JsonObject saved = RigFiles.readJson(file).getAsJsonObject().getAsJsonObject("templates");
             for (Map.Entry<String, JsonElement> entry : saved.entrySet()) {
-                Set<Integer> held = coverage.floors.get(Identifier.parse(entry.getKey()));
+                Set<String> held = coverage.floors.get(Identifier.parse(entry.getKey()));
                 if (held != null) {
-                    entry.getValue().getAsJsonArray().forEach(index -> held.add(index.getAsInt()));
+                    entry.getValue().getAsJsonArray().forEach(index -> held.add(index.getAsString()));
                 }
             }
         }
@@ -54,16 +54,20 @@ public final class FloorCoverage {
     }
 
     public List<Identifier> uncovered() {
-        return floors.entrySet().stream().filter(entry -> entry.getValue().isEmpty()).map(Map.Entry::getKey).toList();
+        return floors.entrySet()
+            .stream()
+            .filter(entry -> entry.getValue().isEmpty())
+            .map(Map.Entry::getKey)
+            .toList();
     }
 
-    public Map<Identifier, Set<Integer>> floors() {
+    public Map<Identifier, Set<String>> floors() {
         return floors;
     }
 
-    public void record(int floor, Collection<Identifier> ids) {
+    public void record(String floor, Collection<Identifier> ids) {
         for (Identifier id : ids) {
-            Set<Integer> held = floors.get(id);
+            Set<String> held = floors.get(id);
             if (held != null) {
                 held.add(floor);
             }
@@ -80,6 +84,6 @@ public final class FloorCoverage {
         JsonObject root = new JsonObject();
         root.addProperty("tier", tier);
         root.add("templates", templates);
-        FloorFiles.writeJson(file, root);
+        RigFiles.writeJson(file, root);
     }
 }

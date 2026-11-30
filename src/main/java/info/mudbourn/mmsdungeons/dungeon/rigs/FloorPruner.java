@@ -1,4 +1,4 @@
-package info.mudbourn.mmsdungeons.dungeon.floors;
+package info.mudbourn.mmsdungeons.dungeon.rigs;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -92,7 +92,7 @@ public final class FloorPruner {
         return joins;
     }
 
-    private static boolean isDoorway(JigsawBlockInfo jigsaw) {
+    static boolean isDoorway(JigsawBlockInfo jigsaw) {
         return JigsawBlock.getFrontFacing(jigsaw.state()).getAxis().isHorizontal()
             && jigsaw.pool().identifier().getPath().startsWith("dungeon/plains/");
     }

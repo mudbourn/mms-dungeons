@@ -11,6 +11,7 @@ import info.mudbourn.mmsdungeons.dungeon.DddTrialBoss;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.dungeon.OpenDoorways;
 import info.mudbourn.mmsdungeons.dungeon.RemovedBlocks;
+import info.mudbourn.mmsdungeons.dungeon.RuinWeathering;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
@@ -50,6 +51,7 @@ public abstract class DddPieceMixin {
                 if (used.accent() != null) {
                     settings.addProcessor(used.accent());
                 }
+                settings.addProcessor(RuinWeathering.of(ruin.level()));
                 if (ruin.richLoot()) {
                     settings.addProcessor(DddLoot.of(ruin));
                 }

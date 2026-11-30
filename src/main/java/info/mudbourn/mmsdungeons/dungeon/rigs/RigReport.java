@@ -1,4 +1,4 @@
-package info.mudbourn.mmsdungeons.dungeon.floors;
+package info.mudbourn.mmsdungeons.dungeon.rigs;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -10,20 +10,20 @@ import java.util.Set;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 
-// Writes which floors hold each allowed template and which templates no floor holds yet.
-public final class FloorReport {
+// Writes which rig floors hold each allowed template and which templates no floor holds yet.
+public final class RigReport {
 
     private static final int TIERS = 4;
 
-    private FloorReport() {
+    private RigReport() {
     }
 
     public static Path write(MinecraftServer server) throws IOException {
         List<String> lines = new ArrayList<>();
-        lines.add("# Floor coverage");
+        lines.add("# Rig coverage");
         for (int tier = 1; tier <= TIERS; tier++) {
             FloorCatalog catalog = new FloorCatalog(server, tier);
-            FloorCoverage coverage = FloorCoverage.load(FloorFiles.coverage(server, tier), tier, catalog.checklist());
+            FloorCoverage coverage = FloorCoverage.load(RigFiles.coverage(server, tier), tier, catalog.checklist());
             List<Identifier> missing = coverage.uncovered();
             lines.add("");
             lines.add("## Tier " + tier);
@@ -32,11 +32,10 @@ public final class FloorReport {
                 coverage.floors().size() - missing.size() + " of " + coverage.floors().size() + " templates covered."
             );
             lines.add("");
-            lines.add("| Template | Floors |");
+            lines.add("| Template | Rig floors |");
             lines.add("|---|---|");
-            for (Map.Entry<Identifier, Set<Integer>> entry : coverage.floors().entrySet()) {
-                List<String> labels = entry.getValue().stream().map(index -> "f" + index).toList();
-                lines.add("| " + entry.getKey() + " | " + labels + " |");
+            for (Map.Entry<Identifier, Set<String>> entry : coverage.floors().entrySet()) {
+                lines.add("| " + entry.getKey() + " | " + String.join(", ", entry.getValue()) + " |");
             }
             lines.add("");
             lines.add("### Not covered");
@@ -46,7 +45,7 @@ public final class FloorReport {
             }
             missing.forEach(id -> lines.add("- " + id));
         }
-        Path file = FloorFiles.report(server);
+        Path file = RigFiles.report(server);
         Files.createDirectories(file.getParent());
         Files.write(file, lines);
         return file;
