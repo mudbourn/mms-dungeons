@@ -667,5 +667,8 @@
   "mms_dungeons.warband_leader.dark_guildsman": "Dark Guildmaster",
   "mms_dungeons.warband.bandit": "The Bandit Chief's Warband",
   "mms_dungeons.warband.mercenary": "The Mercenary Captain's Warband",
-  "mms_dungeons.warband.dark_guildsman": "The Dark Guildmaster's Warband"
+  "mms_dungeons.warband.dark_guildsman": "The Dark Guildmaster's Warband",
+  "item.mms_dungeons.bandit_spawn_egg": "Bandit Spawn Egg",
+  "item.mms_dungeons.mercenary_spawn_egg": "Mercenary Spawn Egg",
+  "item.mms_dungeons.dark_guildsman_spawn_egg": "Dark Guildsman Spawn Egg"
 }

@@ -40,6 +40,7 @@ final class FactionDowned {
     private static final int HELD_TICKS = 5;
     private static final int URGE_TICKS = 600;
     private static final double PAUSE_RANGE = 48.0;
+    private static final int FIGHT_BACK_TICKS = 100;
 
     // AbsolutRevive lays a downed player still on its back, so members lie still beside it rather than crawl.
     private static final boolean LIE_STILL = FabricLoader.getInstance().isModLoaded("absolutrevive");
@@ -360,7 +361,7 @@ final class FactionDowned {
 
         @Override
         public boolean canUse() {
-            if (this.mob.downed() || --this.search > 0) {
+            if (this.mob.downed() || --this.search > 0 || this.attacker() != null) {
                 return false;
             }
             this.search = reducedTickDelay(SEARCH_TICKS);
@@ -382,7 +383,15 @@ final class FactionDowned {
         @Override
         public boolean canContinueToUse() {
             FactionMember patient = this.patient;
-            return patient != null && !this.mob.downed() && patient.isAlive() && patient.downed() && patient.downedState().helper() == this.mob;
+            return patient != null && !this.mob.downed() && patient.isAlive() && patient.downed() && patient.downedState().helper() == this.mob
+                && this.attacker() == null;
+        }
+
+        // Whoever struck it moments ago and is still alive: it leaves its patient to fight them off, and comes back once they are dealt with.
+        private @Nullable LivingEntity attacker() {
+            LivingEntity attacker = this.mob.getLastHurtByMob();
+            boolean recent = this.mob.tickCount - this.mob.getLastHurtByMobTimestamp() < FIGHT_BACK_TICKS;
+            return attacker != null && recent && attacker.isAlive() && this.mob.canAttack(attacker) ? attacker : null;
         }
 
         @Override
@@ -400,6 +409,10 @@ final class FactionDowned {
 
         @Override
         public void stop() {
+            LivingEntity attacker = this.attacker();
+            if (attacker != null) {
+                this.mob.setTarget(attacker);
+            }
             this.mob.setReviving(false);
             this.patient = null;
             this.mob.getNavigation().stop();

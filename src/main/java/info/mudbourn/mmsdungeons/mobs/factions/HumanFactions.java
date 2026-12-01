@@ -7,6 +7,7 @@ import info.mudbourn.mmsdungeons.mobs.factions.entity.FactionTemperature;
 import info.mudbourn.mmsdungeons.mobs.factions.entity.ThrownBuff;
 import info.mudbourn.mmsdungeons.mobs.factions.entity.ThrownWeapon;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.loader.api.FabricLoader;
@@ -77,19 +78,20 @@ public final class HumanFactions {
         FactionWeapons.register();
         FearAudit.register();
         FactionPeace.register();
-        Identifier eggId = MmsDungeons.id("human_spawn_egg");
-        HUMAN_SPAWN_EGG = Registry.register(
-            BuiltInRegistries.ITEM,
-            eggId,
-            new HumanSpawnEggItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, eggId)))
-        );
-        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(output -> output.accept(new ItemStack(HUMAN_SPAWN_EGG), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
+        HUMAN_SPAWN_EGG = egg("human_spawn_egg", null);
+        List<Item> eggs = List.of(HUMAN_SPAWN_EGG, egg("bandit_spawn_egg", Faction.BANDIT), egg("mercenary_spawn_egg", Faction.MERCENARY), egg("dark_guildsman_spawn_egg", Faction.GUILDSMAN));
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(output -> eggs.forEach(egg -> output.accept(new ItemStack(egg), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS)));
         EntityRelations.registerTeamMatcher("mms_dungeons_factions", (attacker, target) -> {
             if (attacker instanceof FactionMember one && target instanceof FactionMember two && one.faction() == two.faction()) {
                 return new EntityRelations.TeamRelation(true, false);
             }
             return null;
         });
+    }
+
+    private static Item egg(String name, @Nullable Faction faction) {
+        Identifier id = MmsDungeons.id(name);
+        return Registry.register(BuiltInRegistries.ITEM, id, new HumanSpawnEggItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)), faction));
     }
 
     public static List<EntityType<FactionMember>> types() {

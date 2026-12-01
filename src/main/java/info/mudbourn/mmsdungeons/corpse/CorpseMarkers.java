@@ -142,6 +142,7 @@ public final class CorpseMarkers {
         body.setYHeadRot(facing);
         body.setAttached(FACING, facing);
         body.setCustomName(name);
+        body.setPermanentlyInvulnerable(true);
         body.addTag(SIZE_IGNORE_TAG);
         return body;
     }

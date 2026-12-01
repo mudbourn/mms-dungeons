@@ -72,16 +72,16 @@ public final class FactionSupplies {
             }
         }
         supplies.addAll(climateKit(level, pos, random));
-        supplies.addAll(tools(faction, random, level.registryAccess()));
+        supplies.addAll(tools(faction, tier, random, level.registryAccess()));
         return supplies;
     }
 
-    // A pickaxe, shovel and axe for digging, by faction: bandits each stone or iron, mercenaries iron, dark guildsmen enchanted iron.
-    private static List<ItemStack> tools(Faction faction, RandomSource random, RegistryAccess access) {
+    // A pickaxe, shovel and axe for digging, by faction: bandits each stone or iron, mercenaries iron, dark guildsmen enchanted iron, and enchanted for any faction at the top gear tier.
+    private static List<ItemStack> tools(Faction faction, int tier, RandomSource random, RegistryAccess access) {
         List<ItemStack> tools = new ArrayList<>();
         for (Item[] kind : new Item[][] {{Items.STONE_PICKAXE, Items.IRON_PICKAXE}, {Items.STONE_SHOVEL, Items.IRON_SHOVEL}, {Items.STONE_AXE, Items.IRON_AXE}}) {
             ItemStack tool = new ItemStack(faction == Faction.BANDIT && random.nextBoolean() ? kind[0] : kind[1]);
-            tools.add(faction == Faction.GUILDSMAN ? FactionGear.enchant(tool, random, access) : tool);
+            tools.add(faction == Faction.GUILDSMAN || tier >= 3 ? FactionGear.enchant(tool, random, access) : tool);
         }
         return tools;
     }

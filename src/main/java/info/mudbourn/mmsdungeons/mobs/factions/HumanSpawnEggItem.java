@@ -12,12 +12,16 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.gameevent.GameEvent;
+import org.jspecify.annotations.Nullable;
 
-// One egg for every human: it hatches a bandit, a mercenary or a dark guildsman at random.
+// An egg for humans: one faction's, or with no faction a bandit, a mercenary or a dark guildsman at random.
 public class HumanSpawnEggItem extends Item {
 
-    public HumanSpawnEggItem(Item.Properties properties) {
+    private final @Nullable Faction faction;
+
+    public HumanSpawnEggItem(Item.Properties properties, @Nullable Faction faction) {
         super(properties);
+        this.faction = faction;
     }
 
     @Override
@@ -30,7 +34,7 @@ public class HumanSpawnEggItem extends Item {
         BlockPos pos = level.getBlockState(clicked).getCollisionShape(level, clicked).isEmpty() ? clicked : clicked.relative(face);
         ItemStack stack = context.getItemInHand();
         List<EntityType<FactionMember>> types = HumanFactions.types();
-        EntityType<FactionMember> type = types.get(level.getRandom().nextInt(types.size()));
+        EntityType<FactionMember> type = this.faction != null ? HumanFactions.typeOf(this.faction) : types.get(level.getRandom().nextInt(types.size()));
         boolean lift = !clicked.equals(pos) && face == Direction.UP;
         if (type.spawn(level, stack, context.getPlayer(), pos, EntitySpawnReason.SPAWN_ITEM_USE, true, lift) != null) {
             stack.consume(1, context.getPlayer());

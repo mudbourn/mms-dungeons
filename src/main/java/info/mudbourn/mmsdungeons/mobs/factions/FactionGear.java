@@ -18,7 +18,6 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 // Arms and armors a faction member for its faction, class and tier.
 public final class FactionGear {
@@ -161,11 +160,13 @@ public final class FactionGear {
         }
         if (enchant && !lunarWeapon) {
             main = enchant(main, random, access);
+            off = off.isEmpty() ? off : enchant(off, random, access);
         }
         mob.setItemSlot(EquipmentSlot.MAINHAND, main);
         mob.setItemSlot(EquipmentSlot.OFFHAND, off);
         if (type != FactionClass.ARCHER && type != FactionClass.MAGE && !lancer(mob)) {
-            mob.setSidearm(sidearm(faction, random));
+            ItemStack sidearm = sidearm(faction, random);
+            mob.setSidearm(enchant ? enchant(sidearm, random, access) : sidearm);
         }
     }
 
@@ -278,6 +279,6 @@ public final class FactionGear {
 
     static ItemStack enchant(ItemStack stack, RandomSource random, RegistryAccess access) {
         int level = ENCHANT_LEVEL_MIN + random.nextInt(ENCHANT_LEVEL_MAX - ENCHANT_LEVEL_MIN + 1);
-        return EnchantmentHelper.enchantItem(random, stack, level, access, Optional.empty());
+        return FactionEnchants.enchant(stack, random, access, level);
     }
 }
