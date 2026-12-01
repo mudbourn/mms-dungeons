@@ -4,21 +4,27 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import info.mudbourn.mmscombat.combatlog.CombatManager;
 import info.mudbourn.mmscombat.zone.Zone;
 import info.mudbourn.mmscombat.zone.ZoneStore;
 import info.mudbourn.mmsdungeons.MmsDungeons;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -74,6 +80,35 @@ public final class PericulumRules extends SavedData {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> onDisconnect(handler.player));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(handler.player));
         ServerTickEvents.END_SERVER_TICK.register(PericulumRules::tick);
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> registerCommand(dispatcher));
+    }
+
+    private static void registerCommand(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("periculum")
+            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            .then(Commands.literal("pardon")
+                .then(Commands.argument("players", EntityArgument.players())
+                    .executes(ctx -> pardon(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"))))));
+    }
+
+    // Lifts the Periculum ban of each given player.
+    private static int pardon(CommandSourceStack source, Collection<ServerPlayer> players) {
+        PericulumRules rules = get(source.getServer());
+        int lifted = 0;
+        for (ServerPlayer player : players) {
+            if (rules.bans.remove(player.getUUID()) != null) {
+                lifted++;
+                player.sendSystemMessage(Component.literal("You may enter the Periculum Region again."));
+            }
+        }
+        if (lifted == 0) {
+            source.sendFailure(Component.literal("None of those players is banned from the Periculum Region."));
+            return 0;
+        }
+        rules.setDirty();
+        int count = lifted;
+        source.sendSuccess(() -> Component.literal("Lifted the Periculum ban of " + count + " player(s)."), true);
+        return count;
     }
 
     // Creates the band zone that keeps PvP on below Y 0 in the dungeon, with natural spawns left on.
