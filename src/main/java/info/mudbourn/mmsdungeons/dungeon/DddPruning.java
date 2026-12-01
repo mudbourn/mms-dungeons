@@ -9,6 +9,7 @@ import java.util.Deque;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.JigsawBlock;
@@ -42,7 +43,8 @@ public final class DddPruning {
     private static final int ENCAPSULATE_REACH = 12;
     private static final int[] DROP_INTERVALS = {0, 3, 2};
 
-    private static final int CORE_HEADROOM = 8;
+    // Blocks the core keeps above its highest side doorway, which sits at its base.
+    public static final int CORE_HEADROOM = 8;
     private static final int TUNNEL_SPACING = 24;
     // Doorways farthest from the core that are tried as tunnel starts.
     private static final int MAX_DOORWAYS = 48;
@@ -108,6 +110,11 @@ public final class DddPruning {
         }
         kept.addAll(tunnels);
         return kept;
+    }
+
+    // Whether a template pool holds Deadly Deadly Dungeon cores.
+    public static boolean isCorePool(Identifier pool) {
+        return pool.getNamespace().equals("ddd") && pool.getPath().startsWith("dungeon/") && pool.getPath().endsWith("/cores");
     }
 
     // Cuts the core's spire off a few blocks above its highest side doorway.

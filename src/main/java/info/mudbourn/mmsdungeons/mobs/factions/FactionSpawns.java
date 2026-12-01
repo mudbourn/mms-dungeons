@@ -46,8 +46,8 @@ public final class FactionSpawns {
     private static final int CLAIM_CACHE_TICKS = 600;
     private static final int CLAIM_CACHE_MAX = 4096;
     private static final Map<ResourceKey<Level>, Map<Long, Long>> CLAIM_CACHE = new HashMap<>();
-    private static final int OVERWORLD_ODDS = 8;
-    private static final int NETHER_ODDS = 2;
+    private static final int OVERWORLD_ODDS = 32;
+    private static final int NETHER_ODDS = 8;
     private static final double CROWD_RANGE = 48.0;
     private static final int CROWD_LIMIT = 8;
     private static final double DEEP_SPACING = 64.0;
@@ -63,9 +63,9 @@ public final class FactionSpawns {
         addSpawn(outsideEnd, HumanFactions.BANDIT, 4);
         addSpawn(outsideEnd, HumanFactions.MERCENARY, 2);
         addSpawn(outsideEnd, HumanFactions.DARK_GUILDSMAN, 1);
-        addSpawn(dungeon, HumanFactions.BANDIT, 3);
-        addSpawn(dungeon, HumanFactions.MERCENARY, 3);
-        addSpawn(dungeon, HumanFactions.DARK_GUILDSMAN, 2);
+        addSpawn(dungeon, HumanFactions.BANDIT, 2);
+        addSpawn(dungeon, HumanFactions.MERCENARY, 1);
+        addSpawn(dungeon, HumanFactions.DARK_GUILDSMAN, 1);
         for (EntityType<FactionMember> type : HumanFactions.types()) {
             SpawnPlacements.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, FactionSpawns::checkSpawn);
         }

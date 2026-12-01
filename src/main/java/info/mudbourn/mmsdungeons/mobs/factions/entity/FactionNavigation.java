@@ -144,7 +144,7 @@ final class FactionNavigation extends GroundPathNavigation {
         return chunk != null && (chunk.getBlockState(pos).is(Blocks.COBWEB) || chunk.getBlockState(pos.above()).is(Blocks.COBWEB));
     }
 
-    // Walk pathing that prices a cobweb like sticky honey for any member it slows, so paths go around webs when a detour is short.
+    // Walk pathing for a member a cobweb slows: a web at feet or head height costs like sticky honey, and a spot beside one like the edge of something harmful, so paths keep a block clear of webs and never graze one cutting a corner when a detour is short.
     private static final class WebWaryEvaluator extends WalkNodeEvaluator {
 
         private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
@@ -155,7 +155,21 @@ final class FactionNavigation extends GroundPathNavigation {
             if (type != PathType.OPEN && type != PathType.WALKABLE || !(this.mob instanceof FactionMember member) || member.webproof()) {
                 return type;
             }
-            return context.getBlockState(this.cursor.set(x, y, z)).is(Blocks.COBWEB) ? PathType.STICKY_HONEY : type;
+            if (this.web(context, x, y, z)) {
+                return PathType.STICKY_HONEY;
+            }
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if ((dx != 0 || dz != 0) && this.web(context, x + dx, y, z + dz)) {
+                        return PathType.DAMAGING_IN_NEIGHBOR;
+                    }
+                }
+            }
+            return type;
+        }
+
+        private boolean web(PathfindingContext context, int x, int y, int z) {
+            return context.getBlockState(this.cursor.set(x, y, z)).is(Blocks.COBWEB) || context.getBlockState(this.cursor.set(x, y + 1, z)).is(Blocks.COBWEB);
         }
     }
 }

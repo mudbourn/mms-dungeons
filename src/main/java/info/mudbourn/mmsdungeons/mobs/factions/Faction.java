@@ -6,9 +6,9 @@ import java.util.stream.Stream;
 
 // The three human factions, weakest first, with the skins each draws from.
 public enum Faction {
-    BANDIT("bandit", skins("bandit", 9), 3, 2, 4, false),
-    MERCENARY("mercenary", concat(skins("bandit", 9), skins("dark_guildsman", 8)), 3, 3, 5, true),
-    GUILDSMAN("dark_guildsman", skins("dark_guildsman", 8), 3, 3, 5, true);
+    BANDIT("bandit", skins("bandit", 9), 3, 4, 6, false),
+    MERCENARY("mercenary", concat(skins("bandit", 9), skins("dark_guildsman", 8)), 3, 5, 7, true),
+    GUILDSMAN("dark_guildsman", skins("dark_guildsman", 8), 3, 5, 7, true);
 
     private final String id;
     private final List<String> skins;

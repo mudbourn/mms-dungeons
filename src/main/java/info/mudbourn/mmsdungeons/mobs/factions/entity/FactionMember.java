@@ -7,23 +7,27 @@ import info.mudbourn.mmsdungeons.corpse.MobCorpses;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.mobs.factions.Faction;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionClass;
+import info.mudbourn.mmsdungeons.mobs.factions.FactionCorpseLooks;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionCover;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionFear;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionGear;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionOrigin;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionSpawns;
+import info.mudbourn.mmsdungeons.mobs.factions.FactionWarbands;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionSupplies;
 import info.mudbourn.mmsdungeons.relations.FeudAware;
 import info.mudbourn.mmsdungeons.relations.FeudTargetGoal;
 import java.util.function.Predicate;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -57,11 +61,13 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
@@ -180,7 +186,16 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
     private ItemStack stowedMelee = ItemStack.EMPTY;
     private int tier = 1;
     private boolean classChosen;
+    private static final Identifier LEADER_HEALTH = MmsDungeons.id("warband_leader_health");
+
+    // Offsets within two blocks, nearest first, tried when pushing a stuck member out of a wall.
+    private static final List<BlockPos> UNSTICK_OFFSETS = BlockPos.betweenClosedStream(-2, -1, -2, 2, 2, 2)
+        .map(BlockPos::immutable)
+        .sorted(Comparator.comparingInt(pos -> pos.distManhattan(BlockPos.ZERO)))
+        .toList();
+
     private boolean leader;
+    private boolean warband;
     private @Nullable UUID leaderId;
     private @Nullable UUID provoker;
     private ItemStack thrownWeapon = ItemStack.EMPTY;
@@ -333,6 +348,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, fireproof ? 0.0f : 16.0f);
         this.setPathfindingMalus(PathType.LAVA, -1.0f);
         this.setPathfindingMalus(PathType.POWDER_SNOW, -1.0f);
+        this.setPathfindingMalus(PathType.STICKY_HONEY, 16.0f);
         this.setPathfindingMalus(PathType.WATER, waterHurts ? 32.0f : PathType.WATER.getMalus());
         this.setPathfindingMalus(PathType.WATER_BORDER, waterHurts ? 8.0f : PathType.WATER_BORDER.getMalus());
     }
@@ -643,7 +659,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
     // grass, flowers and other blocks a mob walks through all count as open. Leaves and other plants never make one. Collision is read as this mob meets it.
     private boolean lowGap(BlockPos pos) {
         BlockPos head = pos.above();
-        if (!this.level().hasChunkAt(pos) || !this.level().hasChunkAt(head)) {
+        if (this.getDimensions(Pose.STANDING).height() <= 1.0f || !this.level().hasChunkAt(pos) || !this.level().hasChunkAt(head)) {
             return false;
         }
         CollisionContext context = CollisionContext.of(this);
@@ -654,9 +670,30 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         return openFeet && solidHead;
     }
 
+    // Moves a member left inside blocks, as by a pearl landing against a wall, to the nearest spot where it fits standing, as a player is pushed out.
+    private void unstick(ServerLevel level) {
+        if (this.noPhysics || level.noCollision(this, this.getBoundingBox().deflate(1.0E-7))) {
+            return;
+        }
+        EntityDimensions standing = this.getDimensions(Pose.STANDING);
+        BlockPos origin = this.blockPosition();
+        for (BlockPos offset : UNSTICK_OFFSETS) {
+            BlockPos spot = origin.offset(offset);
+            if (level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(spot.getX()), SectionPos.blockToSectionCoord(spot.getZ())) == null) {
+                continue;
+            }
+            Vec3 feet = Vec3.atBottomCenterOf(spot);
+            if (level.noCollision(this, standing.makeBoundingBox(feet).deflate(1.0E-7))) {
+                this.teleportTo(feet.x, feet.y, feet.z);
+                this.setCrawling(false);
+                return;
+            }
+        }
+    }
+
     // Whether the mob would fit standing up where it is.
     public boolean roomToStand() {
-        EntityDimensions standing = this.getType().getDimensions();
+        EntityDimensions standing = this.getDimensions(Pose.STANDING);
         return this.level().noCollision(this, standing.makeBoundingBox(this.position()).deflate(1.0E-7));
     }
 
@@ -882,6 +919,9 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         if (this.downedState.goDown(source)) {
             return;
         }
+        if (this.inWarband() && !this.dead) {
+            FactionWarbands.fallen(this);
+        }
         super.die(source);
     }
 
@@ -895,6 +935,21 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
 
     public boolean isLeader() {
         return this.leader;
+    }
+
+    // Whether it fights in a warband, as its leader or under one.
+    public boolean inWarband() {
+        return this.warband;
+    }
+
+    // Makes the founder its warband's titled leader, with twice the health.
+    private void takeCommand() {
+        this.setCustomName(FactionWarbands.leaderTitle(this.faction));
+        AttributeInstance health = this.getAttribute(Attributes.MAX_HEALTH);
+        if (health != null) {
+            health.addOrReplacePermanentModifier(new AttributeModifier(LEADER_HEALTH, 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            this.setHealth(this.getMaxHealth());
+        }
     }
 
     // Neutral in the Overworld by day: it starts no fights then and only answers whoever attacks its crew. At night it hunts as it does in the dungeon.
@@ -1197,6 +1252,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         this.downedState.tick(level);
         this.powers.tickAlways(level);
         this.pressKeys();
+        this.unstick(level);
         if (!this.downed() && !this.crawling() && this.onGround() && !this.onClimbable() && !this.roomToStand()) {
             this.setCrawling(true);
         } else if (!this.downed() && !this.armless() && this.crawling() && this.roomToStand() && (this.getNavigation().getPath() == null || !this.lowGapAhead(this.getNavigation().getPath(), CRAWL_LOOKAHEAD))) {
@@ -1289,10 +1345,11 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         this.setOrigin(origin);
         this.powers.onSpawn();
         FactionSpawns.Crew crew = groupData instanceof FactionSpawns.Crew joined ? joined : null;
+        boolean founder = crew == null && FactionSpawns.formsCrew(reason);
         if (crew != null) {
             this.leaderId = crew.leader();
         } else {
-            this.leader = this.faction.led();
+            this.leader = founder || this.faction.led();
         }
         FactionGear.equip(this, random);
         this.supplies.addAll(FactionSupplies.roll(this.faction, this.tier, random, level, this.blockPosition()));
@@ -1311,8 +1368,14 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             this.setDropChance(slot, DROP_CHANCE[this.faction.ordinal()]);
         }
-        if (crew == null && FactionSpawns.formsCrew(reason)) {
+        this.warband = founder || crew != null && crew.leader() != null;
+        if (founder) {
+            this.takeCommand();
+            FactionWarbands.enlist(this);
             return FactionSpawns.formCrew(this, level, random);
+        }
+        if (this.inWarband()) {
+            FactionWarbands.enlist(this);
         }
         return data;
     }
@@ -1325,6 +1388,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         output.putInt("Tier", this.tier);
         output.putString("Origin", this.origin().id());
         output.putBoolean("Leader", this.leader);
+        output.putBoolean("Warband", this.warband);
         if (this.leaderId != null) {
             output.putString("LeaderId", this.leaderId.toString());
         }
@@ -1368,6 +1432,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         this.entityData.set(DATA_ORIGIN, input.getStringOr("Origin", FactionOrigin.NONE.id()));
         this.avoidHazards(this.origin());
         this.leader = input.getBooleanOr("Leader", false);
+        this.warband = input.getBooleanOr("Warband", false);
         this.leaderId = input.getString("LeaderId").map(UUID::fromString).orElse(null);
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             this.setCover(slot, FactionCover.upgrade(slot, input.read("Cover_" + slot.getName(), ItemStack.CODEC).orElse(ItemStack.EMPTY)));
@@ -1402,6 +1467,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
             super.dropAllDeathLoot(level, source);
             return;
         }
+        List<ItemStack> worn = CorpseMarkers.wornBy(slot -> this.cover(slot).isEmpty() ? super.getItemBySlot(slot) : this.cover(slot));
         List<ItemStack> loot = new ArrayList<>();
         this.lootSink = loot;
         for (EquipmentSlot slot : EquipmentSlot.values()) {
@@ -1422,8 +1488,10 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
                 loot.add(stack);
             }
         }
-        MobCorpses.leave(level, this.position(), this.yBodyRot, "mms_dungeons:entity/factions/" + this.skin(), this.getName(),
-            CorpseMarkers.wornBy(slot -> this.cover(slot).isEmpty() ? super.getItemBySlot(slot) : this.cover(slot)), this.getScale(), loot);
+        Mannequin body = MobCorpses.leave(level, this.position(), this.yBodyRot, "mms_dungeons:entity/factions/" + this.skin(), this.getName(), worn, this.getScale(), loot);
+        if (body != null && ORIGINS) {
+            FactionCorpseLooks.apply(body, this.origin(), this.getUUID());
+        }
     }
 
     @Override

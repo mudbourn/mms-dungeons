@@ -217,7 +217,7 @@ public final class FactionGear {
         if (type == FactionClass.PALADIN) {
             return stack("paladins:" + upperMaterial(faction) + "_kite_shield", "minecraft:shield");
         }
-        return new ItemStack(Items.SHIELD);
+        return stack("expanded_weaponry:" + upperMaterial(faction) + "_shield", "minecraft:shield");
     }
 
     private static ItemStack bow(RandomSource random) {
@@ -276,7 +276,7 @@ public final class FactionGear {
         return item.map(holder -> new ItemStack(holder.value())).orElseGet(() -> new ItemStack(Items.STICK));
     }
 
-    private static ItemStack enchant(ItemStack stack, RandomSource random, RegistryAccess access) {
+    static ItemStack enchant(ItemStack stack, RandomSource random, RegistryAccess access) {
         int level = ENCHANT_LEVEL_MIN + random.nextInt(ENCHANT_LEVEL_MAX - ENCHANT_LEVEL_MIN + 1);
         return EnchantmentHelper.enchantItem(random, stack, level, access, Optional.empty());
     }

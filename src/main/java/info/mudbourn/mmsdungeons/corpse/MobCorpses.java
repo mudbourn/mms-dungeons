@@ -22,6 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import org.jspecify.annotations.Nullable;
 
 // Lootable bodies of slain mobs: a downed mannequin holding the loot, open to anyone, gone once emptied or after a while.
 public final class MobCorpses {
@@ -67,7 +68,7 @@ public final class MobCorpses {
     }
 
     // Lays a body at the spot wearing the given skin texture and armor, head to feet, at the given size, holding the loot. Nothing is made when there is no loot.
-    public static void leave(ServerLevel level, Vec3 at, float facing, String texture, Component name, List<ItemStack> worn, float scale, List<ItemStack> loot) {
+    public static @Nullable Mannequin leave(ServerLevel level, Vec3 at, float facing, String texture, Component name, List<ItemStack> worn, float scale, List<ItemStack> loot) {
         List<ItemStack> items = new ArrayList<>();
         for (ItemStack stack : loot) {
             if (!stack.isEmpty()) {
@@ -75,7 +76,7 @@ public final class MobCorpses {
             }
         }
         if (items.isEmpty()) {
-            return;
+            return null;
         }
         CompoundTag profile = new CompoundTag();
         profile.putString("texture", texture);
@@ -86,6 +87,7 @@ public final class MobCorpses {
         body.setAttached(EXPIRES, level.getGameTime() + LIFETIME_TICKS);
         level.addFreshEntity(body);
         FRESH.add(body);
+        return body;
     }
 
     // Moves items other mods drop for the death after the body was laid, such as on their own death events, into the body.

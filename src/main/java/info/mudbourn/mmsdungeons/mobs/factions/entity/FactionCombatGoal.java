@@ -35,7 +35,6 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.TridentItem;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
@@ -448,6 +447,14 @@ public class FactionCombatGoal extends Goal {
             this.bowTicks = 0;
             return;
         }
+        if (!(this.mob.getMainHandItem().getItem() instanceof ProjectileWeaponItem)) {
+            this.mob.stowTool();
+        }
+        if (!(this.mob.getMainHandItem().getItem() instanceof ProjectileWeaponItem)) {
+            this.mob.stopUsingItem();
+            this.bowTicks = 0;
+            return;
+        }
         if (this.mob.getMainHandItem().getItem() instanceof CrossbowItem) {
             this.tickCrossbow(target);
             return;
@@ -613,7 +620,10 @@ public class FactionCombatGoal extends Goal {
             return;
         }
         ItemStack weapon = mob.getMainHandItem();
-        AbstractArrow arrow = ProjectileUtil.getMobArrow(mob, new ItemStack(Items.ARROW), power, weapon);
+        if (!(weapon.getItem() instanceof ProjectileWeaponItem)) {
+            return;
+        }
+        AbstractArrow arrow = ProjectileUtil.getMobArrow(mob, mob.getProjectile(weapon), power, weapon);
         arrow.pickup = AbstractArrow.Pickup.ALLOWED;
         boolean crossbow = weapon.getItem() instanceof CrossbowItem;
         float velocity = crossbow ? CROSSBOW_VELOCITY : BOW_VELOCITY;

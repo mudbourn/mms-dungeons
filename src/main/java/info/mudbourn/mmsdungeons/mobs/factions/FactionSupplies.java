@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -71,19 +72,18 @@ public final class FactionSupplies {
             }
         }
         supplies.addAll(climateKit(level, pos, random));
-        supplies.addAll(tools(tier));
+        supplies.addAll(tools(faction, random, level.registryAccess()));
         return supplies;
     }
 
-    // A pickaxe, shovel and axe for digging, stone at the lowest tier, iron in the middle and diamond above.
-    private static List<ItemStack> tools(int tier) {
-        if (tier <= 1) {
-            return List.of(new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_SHOVEL), new ItemStack(Items.STONE_AXE));
+    // A pickaxe, shovel and axe for digging, by faction: bandits each stone or iron, mercenaries iron, dark guildsmen enchanted iron.
+    private static List<ItemStack> tools(Faction faction, RandomSource random, RegistryAccess access) {
+        List<ItemStack> tools = new ArrayList<>();
+        for (Item[] kind : new Item[][] {{Items.STONE_PICKAXE, Items.IRON_PICKAXE}, {Items.STONE_SHOVEL, Items.IRON_SHOVEL}, {Items.STONE_AXE, Items.IRON_AXE}}) {
+            ItemStack tool = new ItemStack(faction == Faction.BANDIT && random.nextBoolean() ? kind[0] : kind[1]);
+            tools.add(faction == Faction.GUILDSMAN ? FactionGear.enchant(tool, random, access) : tool);
         }
-        if (tier == 2) {
-            return List.of(new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_SHOVEL), new ItemStack(Items.IRON_AXE));
-        }
-        return List.of(new ItemStack(Items.DIAMOND_PICKAXE), new ItemStack(Items.DIAMOND_SHOVEL), new ItemStack(Items.DIAMOND_AXE));
+        return tools;
     }
 
     // Gear for the place it spawns: skins and cauldron stock in the Nether, a skin and maybe a bucket in hot biomes, a lantern in cold ones.

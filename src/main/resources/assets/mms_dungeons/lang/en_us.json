@@ -661,5 +661,11 @@
   "subtitles.mms_dungeons.locator.connect": "Locator connects",
   "subtitles.mms_dungeons.locator.ping": "Locator pings",
   "subtitles.mms_dungeons.locator.toggle": "Locator clicks",
-  "subtitles.mms_dungeons.locator.static": "Locator hisses"
+  "subtitles.mms_dungeons.locator.static": "Locator hisses",
+  "mms_dungeons.warband_leader.bandit": "Bandit Chief",
+  "mms_dungeons.warband_leader.mercenary": "Mercenary Captain",
+  "mms_dungeons.warband_leader.dark_guildsman": "Dark Guildmaster",
+  "mms_dungeons.warband.bandit": "The Bandit Chief's Warband",
+  "mms_dungeons.warband.mercenary": "The Mercenary Captain's Warband",
+  "mms_dungeons.warband.dark_guildsman": "The Dark Guildmaster's Warband"
 }

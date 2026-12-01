@@ -73,6 +73,7 @@ public final class HumanFactions {
             FactionTemperature.register();
         }
         FactionSpawns.register();
+        FactionWarbands.register();
         FactionWeapons.register();
         FearAudit.register();
         FactionPeace.register();

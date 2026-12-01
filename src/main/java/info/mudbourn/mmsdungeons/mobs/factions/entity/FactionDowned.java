@@ -220,13 +220,20 @@ final class FactionDowned {
         }
     }
 
-    // Humans whose fight with it is paused turn on whoever tries to get it back up.
+    // Every foe of its crew nearby, its own hunters first among them, drops whatever it fought to go after whoever tries to get it back up; a stray blow that finishes it is fine.
     private void punishReviver(LivingEntity reviver) {
-        for (Mob hunter : this.paused) {
-            if (hunter instanceof FactionMember human && human.isAlive() && !human.downed() && human.level() == reviver.level()
-                && human.getTarget() != reviver && human.canAttack(reviver)
-                && !(reviver instanceof FactionMember member && member.crew().equals(human.crew()))) {
-                human.setTarget(reviver);
+        if (!(this.mob.level() instanceof ServerLevel level)) {
+            return;
+        }
+        List<Mob> foes = new ArrayList<>(this.paused);
+        foes.addAll(level.getEntitiesOfClass(Mob.class, this.mob.getBoundingBox().inflate(PAUSE_RANGE),
+            other -> other.getTarget() instanceof FactionMember member && member.crew().equals(this.mob.crew())));
+        for (Mob foe : foes) {
+            if (foe.isAlive() && foe != reviver && foe.level() == reviver.level() && foe.getTarget() != reviver
+                && !(foe instanceof FactionMember human && (human.downed() || human.crew().equals(this.mob.crew())))
+                && !(reviver instanceof FactionMember member && foe instanceof FactionMember human && member.crew().equals(human.crew()))
+                && foe.canAttack(reviver)) {
+                foe.setTarget(reviver);
             }
         }
     }

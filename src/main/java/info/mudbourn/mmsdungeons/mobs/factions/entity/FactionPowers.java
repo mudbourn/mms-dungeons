@@ -38,6 +38,8 @@ final class FactionPowers {
     static final Identifier SPORES_DRAWN = Identifier.fromNamespaceAndPath("mms_origins", "spore_shift_drawn");
     private static final int GESTURE_HOLD = 11;
     static final int LEAP_CHARGE = 15;
+    private static final int BACK_LEAP_WINDOW = 4;
+    private static final double BACK_LEAP_SPEED = 0.4;
     private static final int TOGGLE_GAP = 40;
     private static final int BULLET_GAP = 10;
     private static final int CHORD_GAP = 240;
@@ -65,6 +67,8 @@ final class FactionPowers {
     private @Nullable String keyA;
     private @Nullable String keyB;
     private int keyTicks;
+    // Ticks after a backward leap's release in which its forward launch is turned around.
+    private int backLeapTicks;
     private boolean keySneak;
     private boolean shellUp;
     private int toggleGap;
@@ -133,6 +137,7 @@ final class FactionPowers {
             this.mob.holdKey(FactionOriginPowers.SNEAK);
         }
         this.shellUp = false;
+        this.tickBackLeap();
         if (this.mob.origin() == FactionOrigin.FLORAN) {
             this.floran.tick(level);
         }
@@ -244,13 +249,9 @@ final class FactionPowers {
         }
         boolean leap = melee ? distance >= 4.0 && distance <= 10.0 : distance <= 3.0;
         if (leap && sees && this.mob.onGround() && !this.mob.isPassenger() && !this.holding()) {
-            Vec3 away = this.mob.position().multiply(2.0, 1.0, 2.0).subtract(target.position().multiply(1.0, 0.0, 1.0));
-            if (melee) {
-                this.aim(target.getEyePosition(), -10.0f);
-            } else {
-                this.aim(new Vec3(away.x, this.mob.getEyeY(), away.z), -15.0f);
-            }
+            this.aim(target.getEyePosition(), melee ? -10.0f : -15.0f);
             this.hold(FactionOriginPowers.PRIMARY, null, LEAP_CHARGE, false);
+            this.backLeapTicks = melee ? 0 : LEAP_CHARGE + BACK_LEAP_WINDOW;
         }
     }
 
@@ -387,6 +388,21 @@ final class FactionPowers {
             }
         }
         return landed;
+    }
+
+    // Turns an archer's leap, launched toward the target it keeps facing, into one away from it.
+    private void tickBackLeap() {
+        if (this.backLeapTicks <= 0) {
+            return;
+        }
+        this.backLeapTicks--;
+        Vec3 motion = this.mob.getDeltaMovement();
+        Vec3 look = this.mob.getLookAngle();
+        if (this.keyTicks == 0 && motion.horizontalDistance() > BACK_LEAP_SPEED && motion.x * look.x + motion.z * look.z > 0.0) {
+            this.mob.setDeltaMovement(-motion.x, motion.y, -motion.z);
+            this.mob.needsSync = true;
+            this.backLeapTicks = 0;
+        }
     }
 
     // Turns head and pitch toward a point, so powers that fire along the look go there.
