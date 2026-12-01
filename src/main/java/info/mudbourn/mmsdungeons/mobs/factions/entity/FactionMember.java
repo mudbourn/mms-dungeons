@@ -7,7 +7,6 @@ import info.mudbourn.mmsdungeons.corpse.MobCorpses;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.mobs.factions.Faction;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionClass;
-import info.mudbourn.mmsdungeons.mobs.factions.FactionAmbush;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionCorpseLooks;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionCover;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionFear;
@@ -40,7 +39,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.tags.DamageTypeTags;
@@ -199,7 +197,6 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
 
     private boolean leader;
     private boolean warband;
-    private boolean martyr;
     private @Nullable UUID leaderId;
     private @Nullable UUID provoker;
     private ItemStack thrownWeapon = ItemStack.EMPTY;
@@ -930,13 +927,6 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         if (this.inWarband() && !this.dead) {
             FactionWarbands.fallen(this, source.getEntity() instanceof Player || this.getKillCredit() instanceof Player);
         }
-        if (this.martyr && !this.dead) {
-            this.martyr = false;
-            ServerPlayer killer = source.getEntity() instanceof ServerPlayer player ? player : this.getKillCredit() instanceof ServerPlayer player ? player : null;
-            if (killer != null) {
-                FactionAmbush.begin(killer, this.faction);
-            }
-        }
         super.die(source);
     }
 
@@ -955,18 +945,6 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
     // Whether it fights in a warband, as its leader or under one.
     public boolean inWarband() {
         return this.warband;
-    }
-
-    // Whether it stands alone as bait: killing it brings its faction's warband down on the killer.
-    public boolean isMartyr() {
-        return this.martyr;
-    }
-
-    // Turns it on a player for good: it hunts the player by day too and never despawns.
-    public void turnOn(Player player) {
-        this.provoker = player.getUUID();
-        this.setTarget(player);
-        this.setPersistenceRequired();
     }
 
     // Makes the founder its warband's titled leader, with twice the health.
@@ -1372,12 +1350,11 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         this.setOrigin(origin);
         this.powers.onSpawn();
         FactionSpawns.Crew crew = groupData instanceof FactionSpawns.Crew joined ? joined : null;
-        boolean founder = groupData instanceof FactionSpawns.Founder;
-        this.martyr = crew == null && !founder && FactionSpawns.formsCrew(reason);
+        boolean founder = crew == null && FactionSpawns.formsCrew(reason);
         if (crew != null) {
             this.leaderId = crew.leader();
         } else {
-            this.leader = founder || !this.martyr && this.faction.led();
+            this.leader = founder || this.faction.led();
         }
         FactionGear.equip(this, random);
         this.supplies.addAll(FactionSupplies.roll(this.faction, this.tier, random, level, this.blockPosition()));
@@ -1400,7 +1377,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         if (founder) {
             this.takeCommand();
             FactionWarbands.enlist(this);
-            return new FactionSpawns.Crew(this.getUUID());
+            return FactionSpawns.formCrew(this, level, random);
         }
         if (this.inWarband()) {
             FactionWarbands.enlist(this);
@@ -1417,7 +1394,6 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         output.putString("Origin", this.origin().id());
         output.putBoolean("Leader", this.leader);
         output.putBoolean("Warband", this.warband);
-        output.putBoolean("Martyr", this.martyr);
         if (this.leaderId != null) {
             output.putString("LeaderId", this.leaderId.toString());
         }
@@ -1462,7 +1438,6 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         this.avoidHazards(this.origin());
         this.leader = input.getBooleanOr("Leader", false);
         this.warband = input.getBooleanOr("Warband", false);
-        this.martyr = input.getBooleanOr("Martyr", false);
         this.leaderId = input.getString("LeaderId").map(UUID::fromString).orElse(null);
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             this.setCover(slot, FactionCover.upgrade(slot, input.read("Cover_" + slot.getName(), ItemStack.CODEC).orElse(ItemStack.EMPTY)));

@@ -30,19 +30,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import xaero.pac.common.server.api.OpenPACServerAPI;
 import xaero.pac.common.server.claims.api.IServerClaimsManagerAPI;
 
-// Where the human factions spawn and how far they keep from claims.
+// Where the human factions spawn, how far they keep from claims, and how a spawned founder gathers its group.
 public final class FactionSpawns {
 
-    // The group a warband member spawns into, and its leader.
+    // The group a founder spawns with, and its leader when the faction has one.
     public record Crew(@Nullable UUID leader) implements SpawnGroupData {
-    }
-
-    // Marks the member that founds a warband as its leader.
-    public record Founder() implements SpawnGroupData {
     }
 
     private static final int CLAIM_CHUNKS = 15;
@@ -51,9 +48,13 @@ public final class FactionSpawns {
     private static final Map<ResourceKey<Level>, Map<Long, Long>> CLAIM_CACHE = new HashMap<>();
     private static final int OVERWORLD_ODDS = 32;
     private static final int NETHER_ODDS = 8;
+    // One dungeon spawn in this many is turned away, so humans are a little rarer there.
+    private static final int DUNGEON_SKIP_ODDS = 3;
     private static final double CROWD_RANGE = 48.0;
     private static final int CROWD_LIMIT = 8;
     private static final double DEEP_SPACING = 64.0;
+    private static final int PLACE_ATTEMPTS = 8;
+    private static final int PLACE_SPREAD = 3;
 
     private FactionSpawns() {
     }
@@ -103,11 +104,15 @@ public final class FactionSpawns {
         if (server.dimension() == Level.NETHER && random.nextInt(NETHER_ODDS) != 0) {
             return false;
         }
+        if (DungeonDimension.isDungeon(server) && random.nextInt(DUNGEON_SKIP_ODDS) == 0) {
+            return false;
+        }
         // In the Deep a new group starts well clear of every other.
         if (DungeonDimension.isDeep(server, pos) && !level.getEntitiesOfClass(FactionMember.class, new AABB(pos).inflate(DEEP_SPACING)).isEmpty()) {
             return false;
         }
-        if (level.getEntitiesOfClass(FactionMember.class, new AABB(pos).inflate(CROWD_RANGE)).size() >= CROWD_LIMIT) {
+        // Counts the whole group this would bring, not only its founder.
+        if (level.getEntitiesOfClass(FactionMember.class, new AABB(pos).inflate(CROWD_RANGE)).size() + HumanFactions.factionOf(type).maxGroup() > CROWD_LIMIT) {
             return false;
         }
         return !nearClaim(server, pos);
@@ -153,7 +158,49 @@ public final class FactionSpawns {
         return reason == EntitySpawnReason.NATURAL || reason == EntitySpawnReason.STRUCTURE;
     }
 
-    static boolean standable(ServerLevel level, BlockPos feet) {
+    // Spawns the rest of the founder's group on loaded ground around it and returns the group.
+    public static Crew formCrew(FactionMember founder, ServerLevelAccessor accessor, RandomSource random) {
+        Crew crew = new Crew(founder.isLeader() ? founder.getUUID() : null);
+        if (!(accessor instanceof ServerLevel level)) {
+            return crew;
+        }
+        Faction faction = founder.faction();
+        int others = faction.minGroup() - 1 + random.nextInt(faction.maxGroup() - faction.minGroup() + 1);
+        EntityType<FactionMember> type = HumanFactions.typeOf(faction);
+        for (int i = 0; i < others; i++) {
+            BlockPos spot = findSpot(level, founder.blockPosition(), random);
+            if (spot == null) {
+                continue;
+            }
+            FactionMember member = type.create(level, EntitySpawnReason.MOB_SUMMONED);
+            if (member == null) {
+                continue;
+            }
+            member.snapTo(Vec3.atBottomCenterOf(spot), random.nextFloat() * 360.0f, 0.0f);
+            member.finalizeSpawn(level, level.getCurrentDifficultyAt(spot), EntitySpawnReason.MOB_SUMMONED, crew);
+            level.addFreshEntityWithPassengers(member);
+        }
+        return crew;
+    }
+
+    private static @Nullable BlockPos findSpot(ServerLevel level, BlockPos origin, RandomSource random) {
+        for (int attempt = 0; attempt < PLACE_ATTEMPTS; attempt++) {
+            BlockPos base = origin.offset(
+                random.nextInt(PLACE_SPREAD * 2 + 1) - PLACE_SPREAD,
+                0,
+                random.nextInt(PLACE_SPREAD * 2 + 1) - PLACE_SPREAD
+            );
+            for (int dy = 2; dy >= -2; dy--) {
+                BlockPos feet = base.above(dy);
+                if (standable(level, feet)) {
+                    return feet;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean standable(ServerLevel level, BlockPos feet) {
         BlockState floor = stateNow(level, feet.below());
         return open(level, feet) && open(level, feet.above()) && floor != null && floor.isFaceSturdy(level, feet.below(), Direction.UP);
     }
@@ -164,7 +211,7 @@ public final class FactionSpawns {
     }
 
     // The block at pos, or null when its chunk is not loaded, so a spawn never waits on a chunk.
-    static @Nullable BlockState stateNow(ServerLevel level, BlockPos pos) {
+    private static @Nullable BlockState stateNow(ServerLevel level, BlockPos pos) {
         LevelChunk chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
         return chunk == null ? null : chunk.getBlockState(pos);
     }

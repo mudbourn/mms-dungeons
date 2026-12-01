@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -50,15 +51,27 @@ public final class MimicChests {
         if (chunk.hasAttached(SWAPPED)) {
             return;
         }
-        chunk.setAttached(SWAPPED, true);
-        chunk.markUnsaved();
         List<StructureStart> starts = new ArrayList<>();
-        for (Structure structure : chunk.getAllReferences().keySet()) {
-            Identifier key = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey(structure);
-            if (key != null && DddPlacement.isPlacedDdd(key)) {
-                starts.addAll(level.structureManager().startsForStructure(chunk.getPos().x(), chunk.getPos().z(), structure));
+        for (var entry : chunk.getAllReferences().entrySet()) {
+            Identifier key = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey(entry.getKey());
+            if (key == null || !DddPlacement.isPlacedDdd(key)) {
+                continue;
+            }
+            // A start lives in the chunk it began in. When that chunk is not loaded, the swap waits for this chunk's
+            // next load, so nothing waits on a chunk.
+            for (long packed : entry.getValue()) {
+                LevelChunk owner = level.getChunkSource().getChunkNow(ChunkPos.getX(packed), ChunkPos.getZ(packed));
+                if (owner == null) {
+                    return;
+                }
+                StructureStart start = owner.getStartForStructure(entry.getKey());
+                if (start != null && start.isValid()) {
+                    starts.add(start);
+                }
             }
         }
+        chunk.setAttached(SWAPPED, true);
+        chunk.markUnsaved();
         if (starts.isEmpty()) {
             return;
         }

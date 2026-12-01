@@ -75,7 +75,6 @@ public final class HumanFactions {
         }
         FactionSpawns.register();
         FactionWarbands.register();
-        FactionAmbush.register();
         FactionWeapons.register();
         FearAudit.register();
         FactionPeace.register();
