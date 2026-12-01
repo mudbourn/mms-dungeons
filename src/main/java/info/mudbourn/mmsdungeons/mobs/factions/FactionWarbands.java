@@ -29,7 +29,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
-// A human crew fought as a single-round raid: it ends, with a server-wide message, once its leader and every member are dead for good.
+// A human crew fought as a single-round raid: it ends once its leader and every member are dead for good, with a server-wide message when players killed any of them.
 public final class FactionWarbands extends SavedData {
 
     private static final int INTERVAL = 10;
@@ -104,10 +104,10 @@ public final class FactionWarbands extends SavedData {
         }
     }
 
-    // A member died for good; the last of the warband to fall ends it.
-    public static void fallen(FactionMember member) {
+    // A member died for good, by a player's hand or not; the last of the warband to fall ends it.
+    public static void fallen(FactionMember member, boolean byPlayer) {
         if (member.level() instanceof ServerLevel level) {
-            leave(level.getServer(), member.crew(), member.getUUID(), true);
+            leave(level.getServer(), member.crew(), member.getUUID(), byPlayer);
         }
     }
 
@@ -125,13 +125,13 @@ public final class FactionWarbands extends SavedData {
         }
     }
 
-    private static void leave(MinecraftServer server, UUID crew, UUID member, boolean killed) {
+    private static void leave(MinecraftServer server, UUID crew, UUID member, boolean byPlayer) {
         FactionWarbands data = get(server);
         Band band = data.bands.get(crew);
         if (band == null || !band.members().remove(member)) {
             return;
         }
-        Band now = new Band(band.faction(), band.members(), band.total(), band.bloodied() || killed);
+        Band now = new Band(band.faction(), band.members(), band.total(), band.bloodied() || byPlayer);
         data.bands.put(crew, now);
         data.setDirty();
         if (!now.members().isEmpty()) {

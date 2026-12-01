@@ -164,7 +164,10 @@ public final class FactionGear {
         }
         mob.setItemSlot(EquipmentSlot.MAINHAND, main);
         mob.setItemSlot(EquipmentSlot.OFFHAND, off);
-        if (type != FactionClass.ARCHER && type != FactionClass.MAGE && !lancer(mob)) {
+        if (type == FactionClass.ARCHER) {
+            ItemStack dagger = dagger(faction);
+            mob.setSidearm(enchant ? enchant(dagger, random, access) : dagger);
+        } else if (type != FactionClass.MAGE && !lancer(mob)) {
             ItemStack sidearm = sidearm(faction, random);
             mob.setSidearm(enchant ? enchant(sidearm, random, access) : sidearm);
         }
@@ -228,6 +231,12 @@ public final class FactionGear {
             return new ItemStack(Items.BOW);
         }
         return new ItemStack(bows.get(random.nextInt(bows.size())));
+    }
+
+    // The dagger an archer keeps put away for targets that close in, in the faction's material.
+    private static ItemStack dagger(Faction faction) {
+        String material = upperMaterial(faction);
+        return stack("expanded_weaponry:" + material + "_dagger", "basicweapons:" + material + "_dagger");
     }
 
     // The ranged weapon a fighter or healer keeps put away, any gate_bows entry of its kind: bandits a bow, guildsmen a crossbow, mercenaries either.

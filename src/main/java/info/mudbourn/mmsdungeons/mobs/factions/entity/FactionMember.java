@@ -57,6 +57,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -202,6 +203,10 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
     private int thrownTicks;
     private @Nullable List<ItemStack> lootSink;
     private boolean killedByPlayer;
+    private static final String ORIGIN_SUMMON_TAG = "mms_origins.summoned";
+    private static final String PHANTOM_OWNER_TAG = "mms_origins.phantom_owner.";
+    private static final String SUMMON_TAG_PREFIX = "mms_dungeons.summon.";
+    private static final Identifier FLORAN_HENCHMAN = Identifier.fromNamespaceAndPath("mms_origins", "floran_henchman");
     private final List<ItemStack> supplies = new ArrayList<>();
     private ItemStack stowedOffhand = ItemStack.EMPTY;
     private ItemStack stowedForTool = ItemStack.EMPTY;
@@ -827,7 +832,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         return "mms_dungeons.summon." + faction.name().toLowerCase(Locale.ROOT);
     }
 
-    // The ranged weapon a fighter keeps put away for targets it cannot reach with its own weapon.
+    // The weapon kept put away: a ranged one for fighters and healers, a dagger for archers.
     public void setSidearm(ItemStack stack) {
         this.sidearm = stack;
     }
@@ -920,7 +925,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
             return;
         }
         if (this.inWarband() && !this.dead) {
-            FactionWarbands.fallen(this);
+            FactionWarbands.fallen(this, source.getEntity() instanceof Player || this.getKillCredit() instanceof Player);
         }
         super.die(source);
     }
@@ -1463,7 +1468,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
 
     @Override
     protected void dropAllDeathLoot(ServerLevel level, DamageSource source) {
-        if (!DungeonDimension.isPericulum(level, this.blockPosition())) {
+        if (!DungeonDimension.isPericulum(level, this.blockPosition()) || !this.slainByPlayerSide(source)) {
             super.dropAllDeathLoot(level, source);
             return;
         }
@@ -1492,6 +1497,44 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         if (body != null && ORIGINS) {
             FactionCorpseLooks.apply(body, this.origin(), this.getUUID());
         }
+    }
+
+    // Whether a player, a player's pet or a player's origin summon killed this human; only those leave a corpse.
+    private boolean slainByPlayerSide(DamageSource source) {
+        if (this.getLastHurtByPlayer() != null) {
+            return true;
+        }
+        return playerSide(source.getEntity()) || playerSide(this.getKillCredit());
+    }
+
+    private static boolean playerSide(@Nullable Entity killer) {
+        if (killer instanceof Player) {
+            return true;
+        }
+        if (killer == null) {
+            return false;
+        }
+        if (killer instanceof OwnableEntity pet && pet.getRootOwner() instanceof Player) {
+            return true;
+        }
+        if (killer.entityTags().contains(ORIGIN_SUMMON_TAG)) {
+            return summonedForPlayer(killer);
+        }
+        return BuiltInRegistries.ENTITY_TYPE.getKey(killer.getType()).equals(FLORAN_HENCHMAN);
+    }
+
+    // A summoned phantom serves a player when its owner tag names one, or, lacking that tag, when no faction claims it.
+    private static boolean summonedForPlayer(Entity summon) {
+        for (String tag : summon.entityTags()) {
+            if (tag.startsWith(PHANTOM_OWNER_TAG)) {
+                try {
+                    return summon.level().getPlayerByUUID(UUID.fromString(tag.substring(PHANTOM_OWNER_TAG.length()))) != null;
+                } catch (IllegalArgumentException e) {
+                    return false;
+                }
+            }
+        }
+        return summon.entityTags().stream().noneMatch(tag -> tag.startsWith(SUMMON_TAG_PREFIX));
     }
 
     @Override

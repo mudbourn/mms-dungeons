@@ -8,10 +8,12 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -55,6 +57,9 @@ public final class MobCorpses {
             }
             return InteractionResult.SUCCESS;
         });
+        // Bodies take no harm from anyone, creative players included; only /kill and the void still remove one.
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+            !(isCorpse(entity) || entity.entityTags().contains(CorpseMarkers.TAG)) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             gatherLateDrops();
             if (server.getTickCount() % SCAN_INTERVAL == 0) {

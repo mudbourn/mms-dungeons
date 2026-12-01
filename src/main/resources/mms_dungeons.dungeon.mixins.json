@@ -23,6 +23,7 @@
     "ItemEntityPortalMixin",
     "LabyrinthCarverMixin",
     "LabyrinthSpawnMixin",
+    "LithostitchedCoreHeightMixin",
     "LocateBiomeStepMixin",
     "MonsterRoomMixin",
     "OreDiscardMixin",

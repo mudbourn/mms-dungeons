@@ -17,11 +17,6 @@ public abstract class CorpseLimbsMixin {
         if (!CorpsePose.isCorpse(state)) {
             return;
         }
-        PlayerModel model = (PlayerModel) (Object) this;
-        model.resetPose();
-        model.rightArm.zRot = (float) Math.toRadians(20.0);
-        model.leftArm.zRot = (float) Math.toRadians(-40.0);
-        model.rightLeg.zRot = (float) Math.toRadians(10.0);
-        model.leftLeg.zRot = (float) Math.toRadians(-15.0);
+        CorpsePose.sprawl((PlayerModel) (Object) this);
     }
 }

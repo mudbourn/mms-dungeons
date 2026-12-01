@@ -80,6 +80,8 @@ public class FactionCombatGoal extends Goal {
     private static final double SIDEARM_DRAW = 6.0;
     private static final double SIDEARM_HOLSTER = 4.0;
     private static final int SIDEARM_CALM_TICKS = 40;
+    private static final double DAGGER_DRAW = 3.0;
+    private static final double DAGGER_HOLSTER = 5.0;
 
     private final FactionMember mob;
     private int attackCooldown;
@@ -169,6 +171,14 @@ public class FactionCombatGoal extends Goal {
         }
         this.mob.powers().tick(level, target);
         FactionClass type = this.mob.factionClass();
+        if (type == FactionClass.ARCHER) {
+            if (this.updateDagger(target)) {
+                this.tickMelee(level, target);
+            } else {
+                this.tickArcher(target);
+            }
+            return;
+        }
         if (this.updateSidearm(target)) {
             if (type == FactionClass.CLERIC) {
                 this.mob.cleric().tick(level);
@@ -209,6 +219,26 @@ public class FactionCombatGoal extends Goal {
         return false;
     }
 
+    // An archer draws its dagger against a target that closes in, and goes back to the bow once it has room again.
+    private boolean updateDagger(LivingEntity target) {
+        double distance = this.mob.distanceTo(target);
+        if (this.mob.sidearmDrawn()) {
+            if (distance > DAGGER_HOLSTER) {
+                this.mob.holsterSidearm();
+                this.bowTicks = 0;
+                return false;
+            }
+            return true;
+        }
+        if (this.mob.hasSidearm() && distance < DAGGER_DRAW && !this.mob.weaponThrown() && this.skill == Skill.NONE) {
+            this.mob.stowTool();
+            this.mob.drawSidearm();
+            this.bowTicks = 0;
+            return true;
+        }
+        return false;
+    }
+
     private boolean needsRange(LivingEntity target) {
         Path path = this.mob.getNavigation().getPath();
         boolean cutOff = path != null && !path.canReach() && target.getY() - this.mob.getY() > 1.5;
@@ -219,6 +249,9 @@ public class FactionCombatGoal extends Goal {
     // Whether a creature fights from range: a ranged weapon or staff in hand, or a kind that shoots or casts.
     private static boolean rangedFighter(LivingEntity target) {
         if (target instanceof FactionMember member) {
+            if (member.factionClass() == FactionClass.ARCHER) {
+                return !member.sidearmDrawn();
+            }
             return !member.factionClass().melee() || member.sidearmDrawn();
         }
         boolean armed = rangedItem(target.getMainHandItem()) || rangedItem(target.getOffhandItem());

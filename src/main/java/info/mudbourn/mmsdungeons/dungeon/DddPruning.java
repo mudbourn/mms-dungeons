@@ -117,6 +117,20 @@ public final class DddPruning {
         return pool.getNamespace().equals("ddd") && pool.getPath().startsWith("dungeon/") && pool.getPath().endsWith("/cores");
     }
 
+    // Whether a start piece is a Deadly Deadly Dungeon core.
+    public static boolean isCore(PoolElementStructurePiece piece) {
+        if (!(piece.getElement() instanceof SinglePoolElement element)) {
+            return false;
+        }
+        Identifier template = element.getTemplateLocation();
+        return template.getNamespace().equals("ddd") && template.getPath().startsWith("dungeon/") && template.getPath().contains("/cores/");
+    }
+
+    // A core's box cut to the height pruning caps it to, for the world height check.
+    public static BoundingBox cappedCore(BoundingBox box) {
+        return new BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), Math.min(box.maxY(), box.minY() + CORE_HEADROOM), box.maxZ());
+    }
+
     // Cuts the core's spire off a few blocks above its highest side doorway.
     private static void capCore(List<StructurePiece> pieces, StructureTemplateManager templates) {
         if (!(pieces.get(0) instanceof PoolElementStructurePiece core)) {

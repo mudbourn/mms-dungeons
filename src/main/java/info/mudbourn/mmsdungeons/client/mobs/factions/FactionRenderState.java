@@ -13,6 +13,7 @@ public class FactionRenderState extends AvatarRenderState {
     public boolean rollAnimated;
     public boolean crawling;
     public boolean flying;
+    public boolean downed;
     public final ItemStackRenderState beltItem = new ItemStackRenderState();
     public final ItemStackRenderState backItem = new ItemStackRenderState();
 }

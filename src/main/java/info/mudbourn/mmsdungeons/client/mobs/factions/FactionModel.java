@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.client.mobs.factions;
 
+import info.mudbourn.mmsdungeons.client.CorpsePose;
 import info.mudbourn.mmsdungeons.mobs.factions.entity.FactionMember;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
@@ -19,6 +20,10 @@ public class FactionModel extends PlayerModel {
         this.root().getAllParts().forEach(part -> part.visible = true);
         super.setupAnim(state);
         if (!(state instanceof FactionRenderState faction)) {
+            return;
+        }
+        if (faction.downed) {
+            CorpsePose.sprawl(this);
             return;
         }
         if (faction.flying) {

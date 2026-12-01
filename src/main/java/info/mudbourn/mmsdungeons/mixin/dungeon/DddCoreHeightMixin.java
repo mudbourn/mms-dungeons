@@ -19,7 +19,8 @@ abstract class DddCoreHeightMixin {
 
     @WrapOperation(
         method = "addPieces(Lnet/minecraft/world/level/levelgen/structure/Structure$GenerationContext;Lnet/minecraft/core/Holder;Ljava/util/Optional;ILnet/minecraft/core/BlockPos;ZLjava/util/Optional;Lnet/minecraft/world/level/levelgen/structure/structures/JigsawStructure$MaxDistance;Lnet/minecraft/world/level/levelgen/structure/pools/alias/PoolAliasLookup;Lnet/minecraft/world/level/levelgen/structure/pools/DimensionPadding;Lnet/minecraft/world/level/levelgen/structure/templatesystem/LiquidSettings;)Ljava/util/Optional;",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/structure/pools/JigsawPlacement;isStartTooCloseToWorldHeightLimits(Lnet/minecraft/world/level/LevelHeightAccessor;Lnet/minecraft/world/level/levelgen/structure/pools/DimensionPadding;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;)Z"))
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/structure/pools/JigsawPlacement;isStartTooCloseToWorldHeightLimits(Lnet/minecraft/world/level/LevelHeightAccessor;Lnet/minecraft/world/level/levelgen/structure/pools/DimensionPadding;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;)Z")
+    )
     private static boolean mmsDungeons$cappedCore(
         LevelHeightAccessor heights,
         DimensionPadding padding,
@@ -28,9 +29,6 @@ abstract class DddCoreHeightMixin {
         @Local(argsOnly = true) Holder<StructureTemplatePool> pool
     ) {
         boolean core = pool.unwrapKey().map(key -> DddPruning.isCorePool(key.identifier())).orElse(false);
-        BoundingBox checked = core
-            ? new BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), Math.min(box.maxY(), box.minY() + DddPruning.CORE_HEADROOM), box.maxZ())
-            : box;
-        return original.call(heights, padding, checked);
+        return original.call(heights, padding, core ? DddPruning.cappedCore(box) : box);
     }
 }

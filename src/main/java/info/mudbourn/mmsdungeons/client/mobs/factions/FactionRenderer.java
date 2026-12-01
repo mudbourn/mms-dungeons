@@ -78,15 +78,21 @@ public class FactionRenderer extends HumanoidMobRenderer<FactionMember, AvatarRe
         int roll = mob.rollTicks();
         faction.rollProgress = roll > 0 ? 1.0f - (roll - partialTick) / FactionMember.ROLL_TICKS : 0.0f;
         faction.rollAnimated = FactionsClient.ANIMATED && MobAnimations.hasRoll();
-        if (FactionsClient.ANIMATED) {
-            MobAnimations.attach(mob, state, partialTick);
-        }
         // With AbsolutRevive in play a downed member lies on its back as a downed player does, instead of crawling.
         boolean downedPose = mob.downed() && AbsolutReviveRender.available();
+        if (FactionsClient.ANIMATED && !downedPose) {
+            MobAnimations.attach(mob, state, partialTick);
+        }
+        faction.downed = downedPose;
         AbsolutReviveRender.stamp(state, downedPose, mob.collapse(partialTick));
         faction.crawling = mob.crawling() && !downedPose;
         if (downedPose) {
+            // Lies still like a corpse: no head tracking or gait, so a worn kit's helmet and limbs stay on the body.
             state.swimAmount = 0.0f;
+            state.yRot = 0.0f;
+            state.xRot = 0.0f;
+            state.walkAnimationPos = 0.0f;
+            state.walkAnimationSpeed = 0.0f;
         }
         // A gliding avian keeps the elytra pose, not the hanging legs of a hovering flier.
         faction.flying = mob.flying() && !mob.isFallFlying();
