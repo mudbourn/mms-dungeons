@@ -59,12 +59,13 @@ public final class DeepEntities {
     }
 
     private static void tick(MinecraftServer server) {
-        for (Entity entity : LEFT_BEHIND) {
+        List<Entity> leftBehind = List.copyOf(LEFT_BEHIND);
+        LEFT_BEHIND.clear();
+        for (Entity entity : leftBehind) {
             if (!entity.isRemoved()) {
                 entity.discard();
             }
         }
-        LEFT_BEHIND.clear();
         if (server.getTickCount() % STAMP_INTERVAL != 0) {
             return;
         }

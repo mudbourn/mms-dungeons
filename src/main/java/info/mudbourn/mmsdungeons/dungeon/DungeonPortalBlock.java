@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 // The portal block inside a bedrock frame, drawn like the end portal. Standing in it travels like a nether portal.
@@ -49,6 +50,12 @@ public class DungeonPortalBlock extends Block implements EntityBlock, Portal {
             case Y -> FACING_Y;
             case Z -> FACING_Z;
         };
+    }
+
+    // The whole block counts as inside, so blocks around the portal never keep a player from touching it.
+    @Override
+    protected VoxelShape getEntityInsideCollisionShape(BlockState state, BlockGetter level, BlockPos pos, Entity entity) {
+        return Shapes.block();
     }
 
     @Override
