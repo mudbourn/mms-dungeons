@@ -14,7 +14,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.AlwaysTrueTes
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.ProcessorRule;
 import net.minecraft.world.level.levelgen.structure.templatesystem.RuleProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
+import org.jspecify.annotations.Nullable;
 
 // Where Deadly Deadly Dungeon structures may start in the dungeon, and what their pieces leave out.
 public final class DddPlacement {
@@ -35,6 +37,27 @@ public final class DddPlacement {
     ));
 
     private DddPlacement() {
+    }
+
+    // Adds the labyrinth's processors to a piece's settings: open doorways, no spawners, the boss swap, its block set, weathering, loot and the removed-block fill.
+    public static void addProcessors(StructurePlaceSettings settings, @Nullable DddRuin ruin, @Nullable DddMaterial material) {
+        settings.addProcessor(NO_SPAWNERS);
+        settings.addProcessor(DddTrialBoss.INSTANCE);
+        settings.getProcessors().add(0, OpenDoorways.INSTANCE);
+        if (ruin == null) {
+            settings.addProcessor(new RemovedBlocks(null));
+            return;
+        }
+        DddMaterial used = material != null ? material : DddMaterial.of(ruin);
+        settings.addProcessor(used);
+        if (used.accent() != null) {
+            settings.addProcessor(used.accent());
+        }
+        settings.addProcessor(RuinWeathering.of(ruin.level()));
+        if (ruin.richLoot()) {
+            settings.addProcessor(DddLoot.of(ruin));
+        }
+        settings.addProcessor(new RemovedBlocks(used));
     }
 
     public static boolean isDddTemplate(Identifier id) {

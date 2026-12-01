@@ -14,6 +14,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
 
 // Block sets and template themes for labyrinth dungeons, one per layer of a site, picked by the biome at the layer's sample height.
 public final class LabyrinthPalette {
@@ -39,14 +40,23 @@ public final class LabyrinthPalette {
 
     // The block set for the labyrinth of the given kind in the site holding the given core position.
     public static DddMaterial at(ServerLevel level, ChunkGenerator generator, BlockPos core, DddRuin ruin) {
-        LabyrinthSites.Site site = LabyrinthSites.siteAt(core.getX(), core.getZ());
+        return material(choiceAt(level.getSeed(), generator, level.getChunkSource().randomState(), core, ruin), ruin.periculum());
+    }
+
+    // The palette choice of the labyrinth of the given kind in the site holding the given core position, saved by pieces that build in that palette later.
+    public static int choiceAt(long seed, ChunkGenerator generator, RandomState randomState, BlockPos core, DddRuin ruin) {
+        LabyrinthSites.Site site = LabyrinthSites.siteAt(seed, core.getX(), core.getZ());
         if (site == null) {
-            return DddMaterial.of(ruin);
+            return DEFAULT;
         }
-        BiomeResolver resolver = generator.getBiomeSource().createUncachedResolver(level.getChunkSource().randomState());
-        int choice = choice(resolver, site, ruin.level());
+        BiomeResolver resolver = generator.getBiomeSource().createUncachedResolver(randomState);
+        return choice(resolver, site, ruin.level());
+    }
+
+    // The block set of a saved palette choice; periculum labyrinths use deepslate when the choice is the default.
+    public static DddMaterial material(int choice, boolean periculum) {
         if (choice == DEFAULT) {
-            return DddMaterial.of(ruin);
+            return periculum ? DddMaterial.DEEPSLATE : DddMaterial.STONE;
         }
         Family family = PaletteFamilies.POOL.get(choice - 1);
         DddMaterial material = MATERIALS.computeIfAbsent(family, LabyrinthPalette::build);

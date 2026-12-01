@@ -24,20 +24,25 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
-// A 3 wide, 4 tall stone corridor from a labyrinth doorway to a shaft at the edge of its own band, where the adjacent layer's half meets it.
+// A 3 wide, 4 tall corridor in its labyrinth's block set, walled, floored and roofed throughout, from a labyrinth doorway to a shaft at the edge of its own band, where the adjacent layer's half meets it.
 public final class LabyrinthCorridor extends StructurePiece {
 
     public static StructurePieceType TYPE;
 
     private static final int HEIGHT = 4;
     private static final int LANTERN_EVERY = 10;
+    private static final int NO_PALETTE = -1;
 
     private final long[] path;
     private final int[] territory;
     private final int[] ruinBoxes;
+    private final int palette;
+    private final boolean periculum;
 
-    public LabyrinthCorridor(List<BlockPos> path, BoundingBox territory, List<BoundingBox> ruins) {
+    public LabyrinthCorridor(List<BlockPos> path, BoundingBox territory, List<BoundingBox> ruins, int palette, boolean periculum) {
         super(TYPE, 0, boundsOf(path, territory));
+        this.palette = palette;
+        this.periculum = periculum;
         this.path = path.stream().mapToLong(BlockPos::asLong).toArray();
         this.territory = pack(List.of(territory));
         this.ruinBoxes = pack(ruins.stream().filter(box -> box.intersects(this.boundingBox)).toList());
@@ -48,6 +53,8 @@ public final class LabyrinthCorridor extends StructurePiece {
         this.path = tag.getLongArray("Path").orElse(new long[0]);
         this.territory = tag.getIntArray("Territory").orElse(new int[6]);
         this.ruinBoxes = tag.getIntArray("Ruins").orElse(new int[0]);
+        this.palette = tag.getIntOr("Palette", NO_PALETTE);
+        this.periculum = tag.getBooleanOr("Periculum", false);
     }
 
     public static void register() {
@@ -94,6 +101,8 @@ public final class LabyrinthCorridor extends StructurePiece {
         tag.putLongArray("Path", this.path);
         tag.putIntArray("Territory", this.territory);
         tag.putIntArray("Ruins", this.ruinBoxes);
+        tag.putInt("Palette", this.palette);
+        tag.putBoolean("Periculum", this.periculum);
     }
 
     @Override
@@ -108,14 +117,11 @@ public final class LabyrinthCorridor extends StructurePiece {
     ) {
         BoundingBox own = unpack(this.territory).get(0);
         BoxIndex ruins = new BoxIndex(unpack(this.ruinBoxes));
-        DddRuin ruin = DddRuin.placing();
-        DddMaterial material = DddRuin.placingMaterial();
-        if (material == null) {
-            material = ruin != null ? DddMaterial.of(ruin) : DddMaterial.STONE;
-        }
+        DddMaterial material = this.palette == NO_PALETTE
+            ? savedBeforePalettes()
+            : LabyrinthPalette.material(this.palette, this.periculum);
 
         LongOpenHashSet interior = new LongOpenHashSet();
-        LongOpenHashSet shaft = new LongOpenHashSet();
         // Only path cells whose 3 by 3 cross section, plus its wall, reaches into this chunk.
         BoundingBox near = chunkBB.inflatedBy(2);
         for (int i = 0; i < this.path.length; i++) {
@@ -123,15 +129,11 @@ public final class LabyrinthCorridor extends StructurePiece {
             if (center.getX() < near.minX() || center.getX() > near.maxX() || center.getZ() < near.minZ() || center.getZ() > near.maxZ()) {
                 continue;
             }
-            boolean vertical = sameColumn(i - 1, center) || sameColumn(i + 1, center);
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
                     for (int dy = 0; dy < HEIGHT; dy++) {
                         long block = BlockPos.asLong(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
                         interior.add(block);
-                        if (vertical) {
-                            shaft.add(block);
-                        }
                     }
                 }
             }
@@ -146,11 +148,7 @@ public final class LabyrinthCorridor extends StructurePiece {
             }
             for (Direction side : Direction.values()) {
                 BlockPos next = pos.relative(side);
-                // Reads stay inside this chunk: the wall is checked for room before the world is read.
-                if (interior.contains(next.asLong()) || !writable(next, chunkBB, own, ruins)) {
-                    continue;
-                }
-                if (shaft.contains(packed) || !level.getBlockState(next).isAir()) {
+                if (!interior.contains(next.asLong()) && writable(next, chunkBB, own, ruins)) {
                     level.setBlock(next, wall, 2);
                 }
             }
@@ -179,6 +177,16 @@ public final class LabyrinthCorridor extends StructurePiece {
         }
     }
 
+    // The block set a piece saved before palettes were recorded takes from the structure being placed.
+    private static DddMaterial savedBeforePalettes() {
+        DddMaterial material = DddRuin.placingMaterial();
+        if (material != null) {
+            return material;
+        }
+        DddRuin ruin = DddRuin.placing();
+        return ruin != null ? DddMaterial.of(ruin) : DddMaterial.STONE;
+    }
+
     private static boolean writable(BlockPos pos, BoundingBox chunkBB, BoundingBox own, BoxIndex ruins) {
         return chunkBB.isInside(pos) && own.isInside(pos) && !ruins.contains(pos.getX(), pos.getY(), pos.getZ());
     }
@@ -204,14 +212,6 @@ public final class LabyrinthCorridor extends StructurePiece {
                 level.setBlock(pos, step, 2);
             }
         }
-    }
-
-    private boolean sameColumn(int index, BlockPos center) {
-        if (index < 0 || index >= this.path.length) {
-            return false;
-        }
-        BlockPos other = BlockPos.of(this.path[index]);
-        return other.getX() == center.getX() && other.getZ() == center.getZ();
     }
 
     // A ladder step only where the block behind it is, or is about to become, the shaft's own wall or other solid rock.

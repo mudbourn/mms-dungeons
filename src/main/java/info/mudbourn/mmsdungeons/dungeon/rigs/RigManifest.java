@@ -18,7 +18,8 @@ public final class RigManifest {
         long seed,
         Archetype archetype,
         int height,
-        List<RigFloor> floors
+        List<RigFloor> floors,
+        List<BoundingBox> boxes
     ) {
         JsonObject root = new JsonObject();
         root.addProperty("layer", layer.id());
@@ -35,7 +36,34 @@ public final class RigManifest {
         root.add("floors", list);
         root.add("stairwells", stairwells(floors.size()));
         root.add("core", core(floors.size()));
+        root.add("boxes", boxes(boxes));
+        root.add("openings", openings(floors));
         return root;
+    }
+
+    private static JsonArray boxes(List<BoundingBox> boxes) {
+        JsonArray list = new JsonArray();
+        for (BoundingBox box : boxes) {
+            JsonArray entry = new JsonArray();
+            entry.add(box.minX());
+            entry.add(box.minY());
+            entry.add(box.minZ());
+            entry.add(box.maxX());
+            entry.add(box.maxY());
+            entry.add(box.maxZ());
+            list.add(entry);
+        }
+        return list;
+    }
+
+    private static JsonArray openings(List<RigFloor> floors) {
+        JsonArray list = new JsonArray();
+        for (int f = 0; f < floors.size(); f++) {
+            for (FloorPruner.Opening opening : floors.get(f).sealed()) {
+                list.add(doorway(opening.pos().above(f * FloorSlots.HEIGHT), opening.facing()));
+            }
+        }
+        return list;
     }
 
     private static JsonObject floor(int index, RigFloor floor) {

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -11,6 +12,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
@@ -49,6 +51,26 @@ public final class RigCore {
             .map(jigsaw -> jigsaw.pos())
             .toList();
         RigPlacer.resolveJoins(level, at, jigsaws);
+    }
+
+    // The core's footprint when placed at the rig's bottom.
+    public static BoundingBox box(ServerLevel level) {
+        Vec3i size = level.getServer().getStructureTemplateManager().get(TEMPLATE).orElseThrow().getSize();
+        return new BoundingBox(
+            FloorSlots.CORE_MIN,
+            0,
+            FloorSlots.CORE_MIN,
+            FloorSlots.CORE_MIN + size.getX() - 1,
+            size.getY() - 1,
+            FloorSlots.CORE_MIN + size.getZ() - 1
+        );
+    }
+
+    // The tower around a landing at the given level.
+    public static BoundingBox landingBox(int y) {
+        int center = FloorSlots.CORE_CENTER;
+        int reach = FloorSlots.RESERVED_TOWER;
+        return new BoundingBox(center - reach, y - 2, center - reach, center + reach, y + HEADROOM + 1, center + reach);
     }
 
     // A chamber over the shaft at the given level with a stepped doorway on every face.

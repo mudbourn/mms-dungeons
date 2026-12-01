@@ -81,6 +81,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jspecify.annotations.Nullable;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.level.gamerules.GameRules;
+import xaero.pac.common.server.api.OpenPACServerAPI;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Block;
 
 // A player-shaped human of one faction: its class, skin, gear tier, cosmetic cover and group.
 public class FactionMember extends Monster implements RangedAttackMob, FeudAware {
@@ -126,6 +132,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
     private static final double RALLY_RANGE = 24.0;
     private static final int LEADER_CHECK_TICKS = 10;
     private static final int UMBRELLA_CHECK_TICKS = 20;
+    private static final int WEB_CUT_TICKS = 5;
     // Day length and the time of day monsters start to spawn: rain darkens the sky without turning day into night.
     private static final long DAY_LENGTH = 24000L;
     private static final long NIGHTFALL = 13000L;
@@ -195,12 +202,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         this.xpReward = 10 + 5 * faction.ordinal();
         // Humans stay player sized: the Random Mob Sizes datapack skips any mob carrying this tag.
         this.addTag(RANDOM_SIZE_TAG);
-        this.setPathfindingMalus(PathType.DAMAGING, 16.0f);
-        this.setPathfindingMalus(PathType.DAMAGING_IN_NEIGHBOR, 8.0f);
-        this.setPathfindingMalus(PathType.FIRE, -1.0f);
-        this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 16.0f);
-        this.setPathfindingMalus(PathType.LAVA, -1.0f);
-        this.setPathfindingMalus(PathType.POWDER_SNOW, -1.0f);
+        this.avoidHazards(FactionOrigin.NONE);
         this.moveControl = new FactionMoveControl(this);
         this.lookControl = new FactionLookControl(this);
     }
@@ -317,6 +319,50 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         if (FactionOrigin.POWERS && origin != FactionOrigin.NONE && !this.level().isClientSide()) {
             FactionOriginPowers.grant(this, origin);
         }
+        this.avoidHazards(origin);
+    }
+
+    // Sets the path costs of the blocks that hurt this origin; an origin without its powers loaded paths as a plain human.
+    private void avoidHazards(FactionOrigin origin) {
+        FactionOrigin powered = FactionOrigin.POWERS ? origin : FactionOrigin.NONE;
+        boolean waterHurts = powered == FactionOrigin.ENDERIAN || powered == FactionOrigin.BLAZEBORN;
+        boolean fireproof = powered == FactionOrigin.BLAZEBORN;
+        this.setPathfindingMalus(PathType.DAMAGING, 16.0f);
+        this.setPathfindingMalus(PathType.DAMAGING_IN_NEIGHBOR, 8.0f);
+        this.setPathfindingMalus(PathType.FIRE, fireproof ? 0.0f : -1.0f);
+        this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, fireproof ? 0.0f : 16.0f);
+        this.setPathfindingMalus(PathType.LAVA, -1.0f);
+        this.setPathfindingMalus(PathType.POWDER_SNOW, -1.0f);
+        this.setPathfindingMalus(PathType.WATER, waterHurts ? 32.0f : PathType.WATER.getMalus());
+        this.setPathfindingMalus(PathType.WATER_BORDER, waterHurts ? 8.0f : PathType.WATER_BORDER.getMalus());
+    }
+
+    // Cuts a cobweb in its body or its next path step with a held sword or shears, dropping what that tool would.
+    private void cutWebs(ServerLevel level) {
+        ItemStack tool = this.getMainHandItem();
+        if (this.tickCount % WEB_CUT_TICKS != 0 || this.webproof() || this.downed() || !(tool.is(ItemTags.SWORDS) || tool.is(Items.SHEARS))
+                || !level.getGameRules().get(GameRules.MOB_GRIEFING)) {
+            return;
+        }
+        Path path = this.getNavigation().getPath();
+        BlockPos step = path != null && !path.isDone() ? path.getNextNodePos() : this.blockPosition();
+        for (BlockPos pos : new BlockPos[] {this.blockPosition(), this.blockPosition().above(), step, step.above()}) {
+            LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+            if (chunk == null || !chunk.getBlockState(pos).is(Blocks.COBWEB)
+                    || OpenPACServerAPI.get(level.getServer()).getServerClaimsManager().get(level.dimension().identifier(), pos) != null) {
+                continue;
+            }
+            BlockState web = chunk.getBlockState(pos);
+            this.swing(InteractionHand.MAIN_HAND, tool.getAttackAnimation(), true);
+            level.destroyBlock(pos, false, this);
+            Block.dropResources(web, level, pos, null, this, tool);
+            return;
+        }
+    }
+
+    // Whether cobwebs leave this member unslowed, which only a powered Arachnid's webs grant.
+    boolean webproof() {
+        return FactionOrigin.POWERS && this.origin() == FactionOrigin.ARACHNID;
     }
 
     @Override
@@ -1143,6 +1189,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         this.undoRandomSize();
         this.tickOrigin();
         this.tickUmbrella(level);
+        this.cutWebs(level);
         this.climate.tick(level);
         this.douse.tick(level);
         this.travel.tick(level);
@@ -1319,6 +1366,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         this.entityData.set(DATA_SKIN, input.getIntOr("Skin", 0));
         this.tier = input.getIntOr("Tier", 1);
         this.entityData.set(DATA_ORIGIN, input.getStringOr("Origin", FactionOrigin.NONE.id()));
+        this.avoidHazards(this.origin());
         this.leader = input.getBooleanOr("Leader", false);
         this.leaderId = input.getString("LeaderId").map(UUID::fromString).orElse(null);
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {

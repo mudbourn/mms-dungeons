@@ -6,6 +6,7 @@ import info.mudbourn.mmsdungeons.dungeon.DddRuin;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.dungeon.DungeonOverlaps;
 import info.mudbourn.mmsdungeons.dungeon.LabyrinthLinks;
+import info.mudbourn.mmsdungeons.dungeon.LabyrinthRigPiece;
 import info.mudbourn.mmsdungeons.dungeon.ReachableStructures;
 import java.util.List;
 import java.util.function.Predicate;
@@ -72,7 +73,7 @@ public abstract class DddPruneMixin {
             return;
         }
         DddRuin ruin = DddRuin.of(id);
-        if (ruin == null) {
+        if (ruin == null || start.getPieces().get(0) instanceof LabyrinthRigPiece) {
             return;
         }
         List<StructurePiece> kept = DddPruning.prune(start.getPieces(), ruin, generator, randomState, templates, heights);
@@ -80,7 +81,7 @@ public abstract class DddPruneMixin {
             cir.setReturnValue(StructureStart.INVALID_START);
             return;
         }
-        kept.addAll(LabyrinthLinks.shafts(kept, ruin, seed, templates));
+        kept.addAll(LabyrinthLinks.shafts(kept, ruin, seed, templates, generator, randomState));
         cir.setReturnValue(new StructureStart(start.getStructure(), chunkPos, references, new PiecesContainer(kept)));
     }
 }

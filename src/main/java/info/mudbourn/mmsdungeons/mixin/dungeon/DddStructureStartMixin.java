@@ -3,6 +3,7 @@ package info.mudbourn.mmsdungeons.mixin.dungeon;
 import info.mudbourn.mmsdungeons.dungeon.DddPlacement;
 import info.mudbourn.mmsdungeons.dungeon.DddRuin;
 import info.mudbourn.mmsdungeons.dungeon.LabyrinthPalette;
+import info.mudbourn.mmsdungeons.dungeon.LabyrinthRigs;
 import info.mudbourn.mmsdungeons.dungeon.LabyrinthSites;
 import net.minecraft.core.BlockPos;
 import java.util.Optional;
@@ -14,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// Drops a labyrinth start outside a site whose layer exists or whose template theme is not that layer's, and any other Deadly Deadly Dungeon start near an Alex's Caves biome.
+// Drops a labyrinth start outside a site whose layer exists or whose template theme is not that layer's, starts rig-backed layers from their rig, and drops any other Deadly Deadly Dungeon start near an Alex's Caves biome.
 @Mixin(Structure.class)
 public abstract class DddStructureStartMixin {
 
@@ -38,6 +39,8 @@ public abstract class DddStructureStartMixin {
             : !fitsSite(context, position, ruin);
         if (drop) {
             cir.setReturnValue(Optional.empty());
+        } else if (ruin != null && LabyrinthRigs.backed(ruin.level())) {
+            cir.setReturnValue(LabyrinthRigs.start(context, ruin));
         }
     }
 
@@ -45,6 +48,13 @@ public abstract class DddStructureStartMixin {
         LabyrinthSites.Site site = LabyrinthSites.siteAt(context.seed(), position.getX(), position.getZ());
         return site != null
             && LabyrinthSites.present(site, ruin.level())
-            && LabyrinthPalette.theme(context.biomeResolver(), site, ruin.level()) == ruin.theme();
+            && themeFits(context, site, ruin);
+    }
+
+    private static boolean themeFits(Structure.GenerationContext context, LabyrinthSites.Site site, DddRuin ruin) {
+        if (LabyrinthRigs.backed(ruin.level())) {
+            return ruin.theme() == DddRuin.Theme.PLAINS;
+        }
+        return LabyrinthPalette.theme(context.biomeResolver(), site, ruin.level()) == ruin.theme();
     }
 }

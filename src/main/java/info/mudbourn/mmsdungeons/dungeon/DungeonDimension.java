@@ -1,6 +1,9 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
 import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.dungeon.rigs.RigBacking;
+import info.mudbourn.mmsdungeons.dungeon.rigs.RigBuilder;
+import info.mudbourn.mmsdungeons.dungeon.rigs.RigCatalog;
 import info.mudbourn.mmsdungeons.dungeon.rigs.RigCommands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -34,6 +37,9 @@ public final class DungeonDimension {
         DeepRebuild.register();
         DddEntranceTunnel.register();
         LabyrinthCorridor.register();
+        LabyrinthRigPiece.register();
+        RigCatalog.register();
+        RigBacking.register();
         CavernDisc.register();
         CavernTunnels.register();
         CavernGrid.register();
@@ -41,6 +47,7 @@ public final class DungeonDimension {
         LabyrinthMask.register();
         LabyrinthPlacement.register();
         RigCommands.register();
+        RigBuilder.register();
         NetherInfectionCore.register();
         HostOres.register();
     }

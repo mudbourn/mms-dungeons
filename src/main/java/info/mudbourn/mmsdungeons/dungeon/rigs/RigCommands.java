@@ -7,22 +7,18 @@ import com.mojang.brigadier.context.CommandContext;
 import java.io.IOException;
 import java.nio.file.Path;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 
-// Dev-only /mmsdungeons rigs build and report.
+// The operator commands /mmsdungeons rigs build and report.
 public final class RigCommands {
 
     private RigCommands() {
     }
 
     public static void register() {
-        if (!FabricLoader.getInstance().isDevelopmentEnvironment()) {
-            return;
-        }
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> {
             LiteralArgumentBuilder<CommandSourceStack> build = Commands.literal("build");
             for (RigLayer layer : RigLayer.values()) {
@@ -34,7 +30,7 @@ public final class RigCommands {
             }
             dispatcher.register(
                 Commands.literal("mmsdungeons")
-                    .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                    .requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
                     .then(Commands.literal("rigs")
                         .then(build)
                         .then(Commands.literal("report").executes(RigCommands::report)))

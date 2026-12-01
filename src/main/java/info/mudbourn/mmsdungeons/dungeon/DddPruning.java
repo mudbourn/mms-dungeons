@@ -22,6 +22,7 @@ import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import org.jspecify.annotations.Nullable;
 
 // Cuts dead ends out of labyrinths and opens a few side tunnels as entrances.
 public final class DddPruning {
@@ -47,6 +48,10 @@ public final class DddPruning {
     private static final int MAX_DOORWAYS = 48;
 
     private DddPruning() {
+    }
+
+    // A doorway block of a labyrinth and the way it faces out.
+    public record Doorway(BlockPos pos, Direction facing) {
     }
 
     // Returns the surviving pieces inside the labyrinth's Y band with a trimmed tower and entrance tunnels, or an empty list when no entrance reaches cave air.
@@ -287,10 +292,8 @@ public final class DddPruning {
                 ruins.add(pieces.get(i).getBoundingBox());
             }
         }
-        BoxIndex reachBoxes = new BoxIndex(ruins.stream().map(box -> box.inflatedBy(ENCAPSULATE_REACH)).toList());
-
         RandomSource random = RandomSource.create(0L);
-        List<StructureTemplate.JigsawBlockInfo> doorways = new ArrayList<>();
+        List<Doorway> doorways = new ArrayList<>();
         for (int i = 0; i < pieces.size(); i++) {
             if (!alive[i] || kinds[i] == Kind.ATTACHMENT || !(pieces.get(i) instanceof PoolElementStructurePiece pool)) {
                 continue;
@@ -298,25 +301,40 @@ public final class DddPruning {
             for (StructureTemplate.JigsawBlockInfo doorway : pool.getElement()
                 .getShuffledJigsawBlocks(templates, pool.getPosition(), pool.getRotation(), random)) {
                 if (JigsawBlock.getFrontFacing(doorway.state()).getAxis().isHorizontal()) {
-                    doorways.add(doorway);
+                    doorways.add(new Doorway(doorway.pos(), JigsawBlock.getFrontFacing(doorway.state())));
                 }
             }
         }
         BlockPos center = pieces.get(0).getBoundingBox().getCenter();
-        doorways.sort(Comparator.comparingDouble((StructureTemplate.JigsawBlockInfo doorway) -> doorway.pos().distSqr(center)).reversed());
+        return tunnels(doorways, ruins, ruin, center, null, generator, randomState, heights);
+    }
+
+    // Tunnels, a few per labyrinth, from the doorways farthest from the center out to cave air, each staying inside the reach box when one is given.
+    public static List<DddEntranceTunnel> tunnels(
+        List<Doorway> doorways,
+        List<BoundingBox> ruins,
+        DddRuin ruin,
+        BlockPos center,
+        @Nullable BoundingBox reach,
+        ChunkGenerator generator,
+        RandomState randomState,
+        LevelHeightAccessor heights
+    ) {
+        BoxIndex reachBoxes = new BoxIndex(ruins.stream().map(box -> box.inflatedBy(ENCAPSULATE_REACH)).toList());
+        List<Doorway> sorted = new ArrayList<>(doorways);
+        sorted.sort(Comparator.comparingDouble((Doorway doorway) -> doorway.pos().distSqr(center)).reversed());
 
         List<List<BlockPos>> candidates = new ArrayList<>();
-        for (StructureTemplate.JigsawBlockInfo doorway : doorways.subList(0, Math.min(MAX_DOORWAYS, doorways.size()))) {
-            Direction facing = JigsawBlock.getFrontFacing(doorway.state());
+        for (Doorway doorway : sorted.subList(0, Math.min(MAX_DOORWAYS, sorted.size()))) {
             List<BlockPos> shortest = null;
             for (int dropEvery : DROP_INTERVALS) {
                 int limit = shortest == null ? ruin.maxTunnelLength() : shortest.size() - 2;
-                List<BlockPos> path = walk(doorway.pos(), facing, dropEvery, limit, ruin, reachBoxes, generator, randomState, heights);
+                List<BlockPos> path = walk(doorway.pos(), doorway.facing(), dropEvery, limit, ruin, reachBoxes, generator, randomState, heights);
                 if (path != null && (shortest == null || path.size() < shortest.size())) {
                     shortest = path;
                 }
             }
-            if (shortest != null) {
+            if (shortest != null && (reach == null || shortest.stream().allMatch(reach::isInside))) {
                 candidates.add(shortest);
             }
         }

@@ -172,11 +172,13 @@ public final class DungeonPortals {
         GlobalPos surface = GlobalPos.of(level.dimension(), anchor);
         BlockPos exit = links.exitFor(surface);
         if (exit != null && !arrivalLoaded(dungeon, exit)) {
+            LOG.debug("The portal at {} waits for its exit chunks at {} to load", surface, exit);
             player.sendSystemMessage(OPENING_MESSAGE, true);
             return null;
         }
         if (exit == null || !dungeon.getBlockState(exit).is(DungeonBlocks.DUNGEON_PORTAL)) {
             if (OPENING_EXITS.add(surface)) {
+                LOG.info("Opening a dungeon exit for the portal at {}, linked exit {}", surface, exit);
                 openExit(dungeon, surface);
             }
             player.sendSystemMessage(OPENING_MESSAGE, true);
@@ -251,7 +253,13 @@ public final class DungeonPortals {
                     LOG.warn("Could not load the dungeon exit chunk {}", chunk, error);
                     return;
                 }
-                PortalLinks.get(dungeon.getServer()).link(surface, buildExit(dungeon, findExitSite(dungeon, chunk)));
+                try {
+                    BlockPos exit = buildExit(dungeon, findExitSite(dungeon, chunk));
+                    PortalLinks.get(dungeon.getServer()).link(surface, exit);
+                    LOG.info("Opened the dungeon exit at {} for the portal at {}", exit, surface);
+                } catch (RuntimeException exception) {
+                    LOG.error("Could not build the dungeon exit in chunk {} for the portal at {}", chunk, surface, exception);
+                }
             },
             dungeon.getServer()
         );
@@ -368,8 +376,14 @@ public final class DungeonPortals {
                             SectionPos.blockToSectionCoord(anchor.getX()),
                             SectionPos.blockToSectionCoord(anchor.getZ())
                         );
+                        LOG.info("Loading the portal arrival chunks at {}", target);
                         level.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, center, 1).whenCompleteAsync(
-                            (loaded, error) -> LOADING_ARRIVALS.remove(target),
+                            (loaded, error) -> {
+                                LOADING_ARRIVALS.remove(target);
+                                if (error != null) {
+                                    LOG.warn("Could not load the portal arrival chunks at {}", target, error);
+                                }
+                            },
                             level.getServer()
                         );
                     }

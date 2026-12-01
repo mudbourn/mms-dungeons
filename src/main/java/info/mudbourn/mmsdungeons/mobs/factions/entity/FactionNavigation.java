@@ -4,9 +4,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -27,6 +31,12 @@ final class FactionNavigation extends GroundPathNavigation {
     FactionNavigation(FactionMember member, Level level) {
         super(member, level);
         this.member = member;
+    }
+
+    @Override
+    protected PathFinder createPathFinder(int maxVisitedNodes) {
+        this.nodeEvaluator = new WebWaryEvaluator();
+        return new PathFinder(this.nodeEvaluator, maxVisitedNodes);
     }
 
     @Override
@@ -122,6 +132,30 @@ final class FactionNavigation extends GroundPathNavigation {
 
     private boolean walkable(BlockPos feet) {
         PathType type = WalkNodeEvaluator.getPathTypeStatic(this.member, feet);
-        return type == PathType.WALKABLE && this.member.getPathfindingMalus(type) >= 0.0f;
+        return type == PathType.WALKABLE && this.member.getPathfindingMalus(type) >= 0.0f && !this.webAt(feet);
+    }
+
+    // Whether a cobweb slows this member at the position, read only from a loaded chunk.
+    private boolean webAt(BlockPos pos) {
+        if (this.member.webproof()) {
+            return false;
+        }
+        LevelChunk chunk = this.level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        return chunk != null && (chunk.getBlockState(pos).is(Blocks.COBWEB) || chunk.getBlockState(pos.above()).is(Blocks.COBWEB));
+    }
+
+    // Walk pathing that prices a cobweb like sticky honey for any member it slows, so paths go around webs when a detour is short.
+    private static final class WebWaryEvaluator extends WalkNodeEvaluator {
+
+        private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
+        @Override
+        public PathType getPathType(PathfindingContext context, int x, int y, int z) {
+            PathType type = super.getPathType(context, x, y, z);
+            if (type != PathType.OPEN && type != PathType.WALKABLE || !(this.mob instanceof FactionMember member) || member.webproof()) {
+                return type;
+            }
+            return context.getBlockState(this.cursor.set(x, y, z)).is(Blocks.COBWEB) ? PathType.STICKY_HONEY : type;
+        }
     }
 }

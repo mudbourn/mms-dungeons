@@ -6,6 +6,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.JigsawBlock;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -27,7 +29,14 @@ public final class LabyrinthLinks {
     }
 
     // The shaft halves a layer's start builds, one toward each adjacent layer that exists.
-    public static List<StructurePiece> shafts(List<StructurePiece> kept, DddRuin ruin, long seed, StructureTemplateManager templates) {
+    public static List<StructurePiece> shafts(
+        List<StructurePiece> kept,
+        DddRuin ruin,
+        long seed,
+        StructureTemplateManager templates,
+        ChunkGenerator generator,
+        RandomState randomState
+    ) {
         List<StructurePiece> out = new ArrayList<>();
         if (kept.isEmpty()) {
             return out;
@@ -40,8 +49,8 @@ public final class LabyrinthLinks {
         DddRuin.Level level = ruin.level();
         DddRuin.Level above = level.above();
         DddRuin.Level below = level.below();
-        boolean up = above != null && LabyrinthSites.present(site, above);
-        boolean down = below != null && LabyrinthSites.present(site, below);
+        boolean up = above != null && LabyrinthSites.present(site, above) && !LabyrinthRigs.backed(above);
+        boolean down = below != null && LabyrinthSites.present(site, below) && !LabyrinthRigs.backed(below);
         if (!up && !down) {
             return out;
         }
@@ -51,11 +60,12 @@ public final class LabyrinthLinks {
         }
         BoundingBox territory = new BoundingBox(site.minX(), level.minY(), site.minZ(), site.maxX(), level.maxY(), site.maxZ());
         List<BoundingBox> ruins = kept.stream().map(StructurePiece::getBoundingBox).toList();
+        int palette = LabyrinthPalette.choiceAt(seed, generator, randomState, core, ruin);
         if (up) {
-            out.add(half(site, above.ordinal(), level.maxY() - TOP_STEP, seed, doorways, territory, ruins));
+            out.add(half(site, above.ordinal(), level.maxY() - TOP_STEP, seed, doorways, territory, ruins, palette, ruin.periculum()));
         }
         if (down) {
-            out.add(half(site, level.ordinal(), level.minY(), seed, doorways, territory, ruins));
+            out.add(half(site, level.ordinal(), level.minY(), seed, doorways, territory, ruins, palette, ruin.periculum()));
         }
         return out;
     }
@@ -68,7 +78,9 @@ public final class LabyrinthLinks {
         long seed,
         List<Doorway> doorways,
         BoundingBox territory,
-        List<BoundingBox> ruins
+        List<BoundingBox> ruins,
+        int palette,
+        boolean periculum
     ) {
         long shaft = LabyrinthSites.mix(seed ^ SHAFT_SALT ^ LabyrinthSites.mix(site.key() * 31L + pair));
         int span = LabyrinthSites.FOOTPRINT_BLOCKS - 2 * EDGE_MARGIN;
@@ -76,11 +88,12 @@ public final class LabyrinthLinks {
         int z = site.minZ() + EDGE_MARGIN + (int) Math.floorMod(shaft >>> 24, (long) span);
         BlockPos target = new BlockPos(x, y, z);
         Doorway from = nearest(doorways, target);
-        return new LabyrinthCorridor(plan(from.pos().relative(from.facing()), target), territory, ruins);
+        return new LabyrinthCorridor(plan(from.pos().relative(from.facing()), target), territory, ruins, palette, periculum);
     }
 
+    // Doorways that open out of the labyrinth, or every doorway when none does.
     private static List<Doorway> doorways(List<StructurePiece> kept, StructureTemplateManager templates) {
-        List<Doorway> doorways = new ArrayList<>();
+        List<Doorway> all = new ArrayList<>();
         RandomSource random = RandomSource.create(0L);
         for (StructurePiece piece : kept) {
             if (!(piece instanceof PoolElementStructurePiece pool)) {
@@ -90,11 +103,18 @@ public final class LabyrinthLinks {
                 .getShuffledJigsawBlocks(templates, pool.getPosition(), pool.getRotation(), random)) {
                 Direction facing = JigsawBlock.getFrontFacing(info.state());
                 if (facing.getAxis().isHorizontal()) {
-                    doorways.add(new Doorway(info.pos(), facing));
+                    all.add(new Doorway(info.pos(), facing));
                 }
             }
         }
-        return doorways;
+        List<Doorway> outward = all.stream().filter(doorway -> opensOutside(kept, doorway)).toList();
+        return outward.isEmpty() ? all : outward;
+    }
+
+    // A doorway joined to another piece leads into the labyrinth, so a corridor from it would start against a wall it may not cut.
+    private static boolean opensOutside(List<StructurePiece> kept, Doorway doorway) {
+        BlockPos beyond = doorway.pos().relative(doorway.facing());
+        return kept.stream().noneMatch(piece -> piece.getBoundingBox().isInside(beyond));
     }
 
     private static Doorway nearest(List<Doorway> doorways, BlockPos target) {

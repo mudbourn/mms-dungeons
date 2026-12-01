@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.JigsawBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
@@ -45,15 +46,56 @@ public final class RigPlacer {
         return layer.floors() * FloorSlots.HEIGHT + (billy ? EXTRA : 0);
     }
 
-    public static void clear(ServerLevel level, BlockPos origin, int height) {
+    // Empties one tile wide column of the scratch area.
+    public static void clearColumn(ServerLevel level, BlockPos origin, int height, int tileX, int tileZ) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockState air = Blocks.AIR.defaultBlockState();
-        for (int x = 0; x < FloorSlots.SIZE; x++) {
-            for (int z = 0; z < FloorSlots.SIZE; z++) {
+        for (int x = tileX * TILE; x < (tileX + 1) * TILE; x++) {
+            for (int z = tileZ * TILE; z < (tileZ + 1) * TILE; z++) {
                 for (int y = 0; y < height; y++) {
                     pos.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
                     if (!level.getBlockState(pos).isAir()) {
                         level.setBlock(pos, air, FLAGS);
+                    }
+                }
+            }
+        }
+    }
+
+    // Marks every block of the scratch area that lies inside one of the given boxes.
+    public static boolean[] insideMask(int height, List<BoundingBox> boxes) {
+        boolean[] inside = new boolean[FloorSlots.SIZE * FloorSlots.SIZE * height];
+        for (BoundingBox box : boxes) {
+            for (int y = Math.max(0, box.minY()); y <= Math.min(height - 1, box.maxY()); y++) {
+                for (int z = Math.max(0, box.minZ()); z <= Math.min(FloorSlots.SIZE - 1, box.maxZ()); z++) {
+                    for (int x = Math.max(0, box.minX()); x <= Math.min(FloorSlots.SIZE - 1, box.maxX()); x++) {
+                        inside[(y * FloorSlots.SIZE + z) * FloorSlots.SIZE + x] = true;
+                    }
+                }
+            }
+        }
+        return inside;
+    }
+
+    // Swaps the air of one tile wide column that lies outside every box for structure void, so a pasted rig leaves the rock around its rooms alone.
+    public static void voidColumn(
+        ServerLevel level,
+        BlockPos origin,
+        int height,
+        boolean[] inside,
+        int tileX,
+        int tileZ
+    ) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockState empty = Blocks.STRUCTURE_VOID.defaultBlockState();
+        for (int y = 0; y < height; y++) {
+            for (int z = tileZ * TILE; z < (tileZ + 1) * TILE; z++) {
+                for (int x = tileX * TILE; x < (tileX + 1) * TILE; x++) {
+                    if (!inside[(y * FloorSlots.SIZE + z) * FloorSlots.SIZE + x]) {
+                        pos.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
+                        if (level.getBlockState(pos).isAir()) {
+                            level.setBlock(pos, empty, FLAGS);
+                        }
                     }
                 }
             }
@@ -92,33 +134,31 @@ public final class RigPlacer {
         }
     }
 
-    // Saves the rig as columns cut into tiles at most 48 tall and returns the folder they land in.
-    public static Path saveTiles(
+    // Saves one column of the rig as tiles at most 48 tall and returns the folder they land in.
+    public static Path saveColumn(
         ServerLevel level,
         RigLayer layer,
         int index,
         BlockPos origin,
-        int height
+        int height,
+        int tileX,
+        int tileZ
     ) throws IOException {
         StructureTemplateManager templates = level.getStructureTemplateManager();
         Path folder = null;
-        for (int x = 0; x < TILES; x++) {
-            for (int z = 0; z < TILES; z++) {
-                for (int y = 0; y * TILE < height; y++) {
-                    Identifier id = Identifier.fromNamespaceAndPath(
-                        NAMESPACE,
-                        "labyrinth_rigs/" + layer.id() + "/r" + index + "/tile_" + x + "_" + z + "_" + y
-                    );
-                    StructureTemplate tile = templates.getOrCreate(id);
-                    BlockPos corner = origin.offset(x * TILE, y * TILE, z * TILE);
-                    Vec3i size = new Vec3i(TILE, Math.min(TILE, height - y * TILE), TILE);
-                    tile.fillFromWorld(level, corner, size, false, List.of(Blocks.STRUCTURE_VOID));
-                    if (!templates.save(id)) {
-                        throw new IOException("Could not save " + id);
-                    }
-                    folder = templates.worldTemplates().createAndValidatePathToStructure(id).getParent();
-                }
+        for (int y = 0; y * TILE < height; y++) {
+            Identifier id = Identifier.fromNamespaceAndPath(
+                NAMESPACE,
+                "labyrinth_rigs/" + layer.id() + "/r" + index + "/tile_" + tileX + "_" + tileZ + "_" + y
+            );
+            StructureTemplate tile = templates.getOrCreate(id);
+            BlockPos corner = origin.offset(tileX * TILE, y * TILE, tileZ * TILE);
+            Vec3i size = new Vec3i(TILE, Math.min(TILE, height - y * TILE), TILE);
+            tile.fillFromWorld(level, corner, size, false, List.of(Blocks.STRUCTURE_VOID));
+            if (!templates.save(id)) {
+                throw new IOException("Could not save " + id);
             }
+            folder = templates.worldTemplates().createAndValidatePathToStructure(id).getParent();
         }
         return folder;
     }
