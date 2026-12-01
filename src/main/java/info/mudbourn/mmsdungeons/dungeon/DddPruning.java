@@ -69,6 +69,7 @@ public final class DddPruning {
         }
         BlockPos core = pieces.get(0).getBoundingBox().getCenter();
         LabyrinthSites.Site site = LabyrinthSites.siteAt(core.getX(), core.getZ());
+        capCore(pieces, templates);
         if (site == null || !allowed(pieces.get(0), ruin, site)) {
             return List.of();
         }
@@ -94,7 +95,6 @@ public final class DddPruning {
         }
 
         boolean[] reached = reachable(links, alive);
-        capCore(pieces, templates);
         boolean towered = trimTowers(pieces, kinds, reached, randomState, heights);
         List<DddEntranceTunnel> tunnels = findTunnels(pieces, kinds, reached, ruin, generator, randomState, templates, heights);
         if (!towered && tunnels.isEmpty()) {
@@ -130,7 +130,9 @@ public final class DddPruning {
     // Inside the labyrinth's Y band and its own site's footprint.
     private static boolean allowed(StructurePiece piece, DddRuin ruin, LabyrinthSites.Site site) {
         BoundingBox box = piece.getBoundingBox();
-        if (box.minY() < ruin.minY() || box.maxY() > ruin.maxY()) {
+        int top = piece instanceof PoolElementStructurePiece ? ((TowerPiece) (Object) piece).mmsDungeons$towerTop() : TowerPiece.UNSET;
+        int maxY = top == TowerPiece.UNSET ? box.maxY() : Math.min(box.maxY(), top);
+        if (box.minY() < ruin.minY() || maxY > ruin.maxY()) {
             return false;
         }
         return LabyrinthSites.insideFootprint(box, site);

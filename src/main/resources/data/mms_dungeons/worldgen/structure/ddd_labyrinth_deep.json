@@ -11,10 +11,10 @@
   "start_height": {
     "type": "minecraft:uniform",
     "min_inclusive": {
-      "absolute": -118
+      "absolute": -95
     },
     "max_inclusive": {
-      "absolute": -112
+      "absolute": -87
     }
   },
   "start_pool": "ddd:dungeon/plains/cores",

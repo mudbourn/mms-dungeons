@@ -11,10 +11,10 @@
   "start_height": {
     "type": "minecraft:uniform",
     "min_inclusive": {
-      "absolute": 91
+      "absolute": 126
     },
     "max_inclusive": {
-      "absolute": 102
+      "absolute": 134
     }
   },
   "start_pool": "ddd:dungeon/frozen/cores",

@@ -5,7 +5,6 @@ import info.mudbourn.mmsdungeons.dungeon.DddPruning;
 import info.mudbourn.mmsdungeons.dungeon.DddRuin;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.dungeon.DungeonOverlaps;
-import info.mudbourn.mmsdungeons.dungeon.LabyrinthLinks;
 import info.mudbourn.mmsdungeons.dungeon.LabyrinthRigPiece;
 import info.mudbourn.mmsdungeons.dungeon.ReachableStructures;
 import java.util.List;
@@ -32,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// Prunes dead ends from Deadly Deadly Dungeon starts in the dungeon, joins them to the layers above and below, and drops any other structure there with no way in or that would overlap a labyrinth.
+// Prunes dead ends from Deadly Deadly Dungeon starts in the dungeon and drops any other structure there with no way in or that would overlap a labyrinth.
 @Mixin(Structure.class)
 public abstract class DddPruneMixin {
 
@@ -81,7 +80,6 @@ public abstract class DddPruneMixin {
             cir.setReturnValue(StructureStart.INVALID_START);
             return;
         }
-        kept.addAll(LabyrinthLinks.shafts(kept, ruin, seed, templates, generator, randomState));
         cir.setReturnValue(new StructureStart(start.getStructure(), chunkPos, references, new PiecesContainer(kept)));
     }
 }
