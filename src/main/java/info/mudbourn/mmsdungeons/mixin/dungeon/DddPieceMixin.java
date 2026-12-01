@@ -3,6 +3,7 @@ package info.mudbourn.mmsdungeons.mixin.dungeon;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.datafixers.util.Either;
+import info.mudbourn.mmsdungeons.dungeon.AerialPortalRoom;
 import info.mudbourn.mmsdungeons.dungeon.DddPlacement;
 import info.mudbourn.mmsdungeons.dungeon.DddRuin;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
@@ -34,7 +35,8 @@ public abstract class DddPieceMixin {
     private StructurePlaceSettings mmsDungeons$noSpawners(StructurePlaceSettings settings, @Local(argsOnly = true) WorldGenLevel level) {
         boolean ddd = template.left().map(DddPlacement::isDddTemplate).orElse(false);
         if (ddd && DungeonDimension.isDungeon(level.getLevel())) {
-            DddPlacement.addProcessors(settings, DddRuin.placing(), DddRuin.placingMaterial());
+            boolean portalRoom = template.left().map(AerialPortalRoom::isRoom).orElse(false);
+            DddPlacement.addProcessors(settings, DddRuin.placing(), DddRuin.placingMaterial(), portalRoom);
         }
         return settings;
     }

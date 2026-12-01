@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
-import info.mudbourn.mmsdungeons.dungeon.rigs.RigBacking;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -118,11 +117,10 @@ public final class LabyrinthSites {
         });
     }
 
-    // Drops the cached layer answers, palettes and rig-backed flags after a Deep Region rebuild.
+    // Drops the cached layer answers and palettes after a Deep Region rebuild.
     public static void reset() {
         masks = new ConcurrentHashMap<>();
         LabyrinthPalette.clearChoices();
-        RigBacking.reset();
     }
 
     public static long seed() {

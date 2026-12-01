@@ -19,8 +19,7 @@ public final class RuinWeathering implements StructureProcessor {
     private static final Map<DddRuin.Level, RuinWeathering> BY_LEVEL = new EnumMap<>(Map.of(
         DddRuin.Level.SANCTUARY, new RuinWeathering(0.10F, 0.08F),
         DddRuin.Level.DEEP, new RuinWeathering(0.18F, 0.12F),
-        DddRuin.Level.UPPER_PERICULUM, new RuinWeathering(0.26F, 0.05F),
-        DddRuin.Level.LOWER_PERICULUM, new RuinWeathering(0.32F, 0.03F)
+        DddRuin.Level.PERICULUM, new RuinWeathering(0.30F, 0.04F)
     ));
 
     private static final BlockPos CRACK_SHIFT = new BlockPos(7919, 0, 104729);

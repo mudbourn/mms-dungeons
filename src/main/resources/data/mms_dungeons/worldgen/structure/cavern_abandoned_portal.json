@@ -5,15 +5,9 @@
   "size": 1,
   "spawn_overrides": {},
   "start_height": {
-    "type": "minecraft:uniform",
-    "min_inclusive": {
-      "absolute": -111
-    },
-    "max_inclusive": {
-      "absolute": -110
-    }
+    "absolute": -111
   },
-  "start_pool": "aerialhell:overworld_abandonned_portal/portal_pool",
+  "start_pool": "mms_dungeons:cavern_abandoned_portal",
   "step": "underground_structures",
   "terrain_adaptation": "beard_box",
   "use_expansion_hack": false,

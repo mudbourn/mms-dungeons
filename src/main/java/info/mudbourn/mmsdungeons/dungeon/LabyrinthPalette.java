@@ -30,7 +30,6 @@ public final class LabyrinthPalette {
     private static final List<Map<Long, Integer>> CHOICES = List.of(
         new ConcurrentHashMap<>(),
         new ConcurrentHashMap<>(),
-        new ConcurrentHashMap<>(),
         new ConcurrentHashMap<>()
     );
     private static final Map<DddMaterial, DddMaterial> LUSH_MATERIALS = new ConcurrentHashMap<>();

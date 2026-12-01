@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelReader;
@@ -17,12 +16,10 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.jspecify.annotations.Nullable;
 
-// Swaps DDD's "The Ugly One" trial spawner for one strong or two weaker bosses themed by the room's biome.
+// Swaps every DDD trial spawner's mobs, except the Aerial Hell portal room's, for one strong or two weaker dungeon bosses themed by the room's biome.
 public final class DddTrialBoss implements StructureProcessor {
 
     public static final DddTrialBoss INSTANCE = new DddTrialBoss();
-
-    private static final String UGLY_ONE = "The Ugly One";
 
     private static final List<Boss> FALLBACK = List.of(
         new Boss("mutantmonsters:mutant_zombie", 1, 0),
@@ -80,17 +77,16 @@ public final class DddTrialBoss implements StructureProcessor {
         StructurePlaceSettings settings
     ) {
         CompoundTag nbt = info.nbt();
-        if (nbt == null || !info.state().is(Blocks.TRIAL_SPAWNER) || !summonsUglyOne(nbt)) {
+        if (nbt == null || !info.state().is(Blocks.TRIAL_SPAWNER) || AerialPortalRoom.isPortalSpawner(nbt)) {
             return info;
         }
         String biome = level.getBiome(targetPosition).unwrapKey().map(key -> key.identifier().toString()).orElse("");
         Boss boss = pick(BY_BIOME.getOrDefault(biome, FALLBACK), targetPosition);
         CompoundTag copy = nbt.copy();
         copy.remove("spawn_data");
-        for (String key : new String[] {"normal_config", "ominous_config"}) {
-            if (copy.contains(key)) {
-                copy.put(key, boss.config(copy.getCompoundOrEmpty(key)));
-            }
+        copy.put("normal_config", boss.config(copy.getCompoundOrEmpty("normal_config")));
+        if (copy.contains("ominous_config")) {
+            copy.put("ominous_config", boss.config(copy.getCompoundOrEmpty("ominous_config")));
         }
         return new StructureTemplate.StructureBlockInfo(info.pos(), info.state(), copy);
     }
@@ -98,18 +94,6 @@ public final class DddTrialBoss implements StructureProcessor {
     @Override
     public MapCodec<? extends StructureProcessor> codec() {
         return MapCodec.unit(this);
-    }
-
-    private static boolean summonsUglyOne(CompoundTag nbt) {
-        for (Tag entry : nbt.getCompoundOrEmpty("normal_config").getListOrEmpty("spawn_potentials")) {
-            if (entry instanceof CompoundTag weighted) {
-                String name = weighted.getCompoundOrEmpty("data").getCompoundOrEmpty("entity").get("CustomName") instanceof Tag tag ? tag.toString() : "";
-                if (name.contains(UGLY_ONE)) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     private static Boss pick(List<Boss> options, BlockPos pos) {

@@ -6,27 +6,23 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 import org.jspecify.annotations.Nullable;
 
-// The kinds of labyrinth dungeon: a template theme for each of the four stacked layers of a site, with the Y band, tunnels and loot each uses.
+// The kinds of labyrinth dungeon: a template theme for each of the three stacked layers of a site, with the Y band, tunnels and loot each uses.
 public enum DddRuin {
     LABYRINTH("ddd_labyrinth", Theme.PLAINS, Level.DEEP),
     LABYRINTH_DESERT("ddd_labyrinth_desert", Theme.DESERT, Level.DEEP),
     LABYRINTH_FROZEN("ddd_labyrinth_frozen", Theme.FROZEN, Level.DEEP),
-    LABYRINTH_PERICULUM("ddd_labyrinth_periculum", Theme.PLAINS, Level.UPPER_PERICULUM),
-    LABYRINTH_DESERT_PERICULUM("ddd_labyrinth_desert_periculum", Theme.DESERT, Level.UPPER_PERICULUM),
-    LABYRINTH_FROZEN_PERICULUM("ddd_labyrinth_frozen_periculum", Theme.FROZEN, Level.UPPER_PERICULUM),
-    LABYRINTH_DEEP("ddd_labyrinth_deep", Theme.PLAINS, Level.LOWER_PERICULUM),
-    LABYRINTH_DESERT_DEEP("ddd_labyrinth_desert_deep", Theme.DESERT, Level.LOWER_PERICULUM),
-    LABYRINTH_FROZEN_DEEP("ddd_labyrinth_frozen_deep", Theme.FROZEN, Level.LOWER_PERICULUM),
+    LABYRINTH_PERICULUM("ddd_labyrinth_periculum", Theme.PLAINS, Level.PERICULUM),
+    LABYRINTH_DESERT_PERICULUM("ddd_labyrinth_desert_periculum", Theme.DESERT, Level.PERICULUM),
+    LABYRINTH_FROZEN_PERICULUM("ddd_labyrinth_frozen_periculum", Theme.FROZEN, Level.PERICULUM),
     LABYRINTH_SANCTUARY("ddd_labyrinth_sanctuary", Theme.PLAINS, Level.SANCTUARY),
     LABYRINTH_DESERT_SANCTUARY("ddd_labyrinth_desert_sanctuary", Theme.DESERT, Level.SANCTUARY),
     LABYRINTH_FROZEN_SANCTUARY("ddd_labyrinth_frozen_sanctuary", Theme.FROZEN, Level.SANCTUARY);
 
-    // The four layers stacked in a site, top to bottom, each with its Y band, tunnel count, loot and the heights its biomes are read at.
+    // The three layers stacked in a site, top to bottom, each with its Y band, tunnel count, loot and the heights its biomes are read at.
     public enum Level implements StringRepresentable {
-        SANCTUARY("sanctuary", DungeonDimension.SANCTUARY_BOTTOM, 156, 4, true, 110, new int[] {90, 120, 150}),
-        DEEP("deep", 0, DungeonDimension.SANCTUARY_BOTTOM - 1, 4, false, 30, new int[] {10, 30, 50, 70}),
-        UPPER_PERICULUM("upper_periculum", -64, DungeonDimension.PERICULUM_TOP, 6, true, -40, new int[] {-60, -40, -20, -5}),
-        LOWER_PERICULUM("lower_periculum", -128, -65, 6, true, -100, new int[] {-120, -100, -85, -70});
+        SANCTUARY("sanctuary", 89, 142, 4, true, 115, new int[] {95, 115, 135}),
+        DEEP("deep", 8, 73, 4, false, 40, new int[] {15, 40, 65}),
+        PERICULUM("periculum", -113, -8, 6, true, -60, new int[] {-100, -75, -50, -20});
 
         public static final Codec<Level> CODEC = StringRepresentable.fromEnum(Level::values);
 
@@ -50,7 +46,7 @@ public enum DddRuin {
             this.checkHeights = checkHeights;
         }
 
-        // The layer whose band holds a height, or null above the Sanctuary's roof or below the floor.
+        // The layer whose band holds a height, or null in the rock between layers and the margins above and below.
         public static @Nullable Level at(int y) {
             for (Level level : ALL) {
                 if (y >= level.minY && y <= level.maxY) {
@@ -91,13 +87,8 @@ public enum DddRuin {
             return ordinal() == 0 ? null : ALL[ordinal() - 1];
         }
 
-        // The layer directly under this one, or null for the lowest.
-        public @Nullable Level below() {
-            return ordinal() == ALL.length - 1 ? null : ALL[ordinal() + 1];
-        }
-
         public boolean periculum() {
-            return this == UPPER_PERICULUM || this == LOWER_PERICULUM;
+            return this == PERICULUM;
         }
 
         @Override

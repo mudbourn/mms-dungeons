@@ -9,7 +9,6 @@
     "CavernPlacementMixin",
     "CavernSpawnGroundMixin",
     "CommandsMixin",
-    "DddCoreHeightMixin",
     "DddPieceMixin",
     "DddPruneMixin",
     "DddStructurePlaceMixin",
@@ -23,7 +22,6 @@
     "ItemEntityPortalMixin",
     "LabyrinthCarverMixin",
     "LabyrinthSpawnMixin",
-    "LithostitchedCoreHeightMixin",
     "LocateBiomeStepMixin",
     "MonsterRoomMixin",
     "OreDiscardMixin",
@@ -33,7 +31,6 @@
     "SanctuaryRestoreMixin",
     "SealedPocketMixin",
     "ServerLevelStructureCheckAccessor",
-    "TowerPieceMixin",
     "VoronoiGeneratorAccessor"
   ],
   "client": [],

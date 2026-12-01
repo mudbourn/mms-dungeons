@@ -3,23 +3,17 @@
   "biomes": "#mms_dungeons:has_structure/ddd_labyrinth",
   "max_distance_from_center": {
     "horizontal": 64,
-    "vertical": 116
+    "vertical": 57
   },
-  "size": 20,
+  "size": 8,
   "liquid_settings": "ignore_waterlogging",
   "spawn_overrides": {},
   "start_height": {
-    "type": "minecraft:uniform",
-    "min_inclusive": {
-      "absolute": -31
-    },
-    "max_inclusive": {
-      "absolute": -23
-    }
+    "absolute": -65
   },
-  "start_pool": "ddd:dungeon/plains/cores",
+  "start_pool": "ddd:dungeon/minor_plains/cores",
   "step": "underground_structures",
-  "terrain_adaptation": "encapsulate",
+  "terrain_adaptation": "none",
   "use_expansion_hack": false,
   "dimension_padding": {
     "bottom": 10,
