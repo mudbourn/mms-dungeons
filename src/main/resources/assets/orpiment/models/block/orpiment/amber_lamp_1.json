@@ -1,0 +1,13 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "orpiment:block/orpiment/cut_amber_v1",
+    "up": "orpiment:block/orpiment/cut_amber_v1",
+    "north": "orpiment:block/orpiment/amber_lamp_lit_soul_torch_v1",
+    "east": "orpiment:block/orpiment/amber_lamp_lit_soul_torch_v1",
+    "south": "orpiment:block/orpiment/amber_lamp_lit_soul_torch_v1",
+    "west": "orpiment:block/orpiment/amber_lamp_lit_soul_torch_v1",
+    "particle": "orpiment:block/orpiment/cut_amber_v1"
+  },
+  "render_type": "solid"
+}

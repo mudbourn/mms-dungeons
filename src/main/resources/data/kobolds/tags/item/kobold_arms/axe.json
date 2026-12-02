@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#kobolds:kobold_arms/axe_iron",
+    "#kobolds:kobold_arms/axe_diamond",
+    "#kobolds:kobold_arms/axe_netherite"
+  ]
+}

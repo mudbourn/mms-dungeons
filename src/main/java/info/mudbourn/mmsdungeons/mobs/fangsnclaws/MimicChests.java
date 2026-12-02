@@ -1,7 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws;
 
 import com.mojang.serialization.Codec;
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.dungeon.DddPlacement;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.entity.Mimic;
@@ -36,7 +35,7 @@ public final class MimicChests {
     public static void register() {
         SWAPPED = AttachmentRegistry.<Boolean>builder()
             .persistent(Codec.BOOL)
-            .buildAndRegister(MmsDungeons.id("mimics_swapped"));
+            .buildAndRegister(FangsNClaws.id("mimics_swapped"));
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
             if (DungeonDimension.isDungeon(level) && !chunk.hasAttached(SWAPPED)) {
                 level.getServer().execute(() -> swap(level, chunk));

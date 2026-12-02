@@ -1,16 +1,16 @@
 {
   "replace": false,
   "values": [
-    "mms_dungeons:kobold_skeleton",
-    "mms_dungeons:witherbold",
-    "mms_dungeons:miner_skeleton",
-    "mms_dungeons:icy_skeleton",
-    "mms_dungeons:swamp_skeleton",
-    "mms_dungeons:dark_oak_skeleton",
-    "mms_dungeons:hollow_skeleton",
-    "mms_dungeons:cherry_skeleton",
-    "mms_dungeons:savanna_skeleton",
-    "mms_dungeons:sunken_skeleton",
-    "mms_dungeons:revenant_skeleton"
+    "kobolds:kobold_skeleton",
+    "kobolds:witherbold",
+    "luminous_monsters:miner_skeleton",
+    "luminous_monsters:icy_skeleton",
+    "luminous_monsters:swamp_skeleton",
+    "luminous_monsters:dark_oak_skeleton",
+    "luminous_monsters:hollow_skeleton",
+    "luminous_monsters:cherry_skeleton",
+    "luminous_monsters:savanna_skeleton",
+    "luminous_monsters:sunken_skeleton",
+    "luminous_monsters:revenant_skeleton"
   ]
 }

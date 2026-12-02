@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["knightquest:small_essence", "minecraft:nether_star"],
+  "result": {"id": "knightquest:radiant_essence"}
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "P": "fangs_n_claws:spectral_essence",
+    "G": "minecraft:glass"
+  },
+  "pattern": [
+    "PPP",
+    "PGP",
+    "PPP"
+  ],
+  "result": {
+    "id": "fangs_n_claws:ghost_block",
+    "count": 8
+  }
+}

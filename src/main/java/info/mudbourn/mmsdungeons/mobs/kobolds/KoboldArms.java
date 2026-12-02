@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.kobolds;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Holder;
@@ -71,6 +70,6 @@ public final class KoboldArms {
     }
 
     private static TagKey<Item> tag(String name) {
-        return TagKey.create(Registries.ITEM, MmsDungeons.id("kobold_arms/" + name));
+        return TagKey.create(Registries.ITEM, Kobolds.id("kobold_arms/" + name));
     }
 }

@@ -1,8 +1,8 @@
 package info.mudbourn.mmsdungeons.mobs.kobolds.entity;
 
+import info.mudbourn.mmsdungeons.mobs.kobolds.Kobolds;
 import net.minecraft.world.item.BowItem;
 import info.mudbourn.mmsdungeons.mobs.kobolds.KoboldArms;
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.mobs.kobolds.KoboldItems;
 import info.mudbourn.mmsdungeons.mobs.kobolds.KoboldMobs;
 import info.mudbourn.mmsdungeons.mobs.kobolds.KoboldPotions;
@@ -608,7 +608,7 @@ public abstract class AbstractKobold extends AgeableMob implements CrossbowAttac
         LootParams params = new LootParams.Builder(level).create(LootContextParamSets.EMPTY);
         return Objects.requireNonNull(level.getServer())
             .reloadableRegistries()
-            .getLootTable(ResourceKey.create(Registries.LOOT_TABLE, MmsDungeons.id("kobold/gameplay/" + table)))
+            .getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Kobolds.id("kobold/gameplay/" + table)))
             .getRandomItems(params);
     }
 }

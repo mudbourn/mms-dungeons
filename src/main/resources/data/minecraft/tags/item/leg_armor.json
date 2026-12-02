@@ -1,9 +1,9 @@
 {
   "replace": false,
   "values": [
-    "mms_dungeons:fur_leggings",
-    "mms_dungeons:owl_leggings",
-    "mms_dungeons:scorpion_leggings",
-    "mms_dungeons:shrike_leggings"
+    "fangs_n_claws:fur_leggings",
+    "fangs_n_claws:owl_leggings",
+    "fangs_n_claws:scorpion_leggings",
+    "fangs_n_claws:shrike_leggings"
   ]
 }

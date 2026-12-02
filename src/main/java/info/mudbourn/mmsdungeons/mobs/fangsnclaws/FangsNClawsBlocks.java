@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.block.BearTrapBlock;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.block.GhostBlock;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.block.GhostBlockEntity;
@@ -61,16 +60,16 @@ public final class FangsNClawsBlocks {
         );
         GHOST_BLOCK_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
-            MmsDungeons.id("ghost_block"),
+            FangsNClaws.id("ghost_block"),
             new BlockEntityType<>(GhostBlockEntity::new, Set.of(GHOST_BLOCK))
         );
     }
 
     private static BlockBehaviour.Properties properties(String name) {
-        return BlockBehaviour.Properties.of().setId(ResourceKey.create(BuiltInRegistries.BLOCK.key(), MmsDungeons.id(name)));
+        return BlockBehaviour.Properties.of().setId(ResourceKey.create(BuiltInRegistries.BLOCK.key(), FangsNClaws.id(name)));
     }
 
     private static Block register(String name, BlockBehaviour.Properties properties, Function<BlockBehaviour.Properties, Block> factory) {
-        return Registry.register(BuiltInRegistries.BLOCK, MmsDungeons.id(name), factory.apply(properties));
+        return Registry.register(BuiltInRegistries.BLOCK, FangsNClaws.id(name), factory.apply(properties));
     }
 }

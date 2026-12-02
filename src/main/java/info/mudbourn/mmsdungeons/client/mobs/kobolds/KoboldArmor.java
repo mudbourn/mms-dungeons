@@ -1,6 +1,6 @@
 package info.mudbourn.mmsdungeons.client.mobs.kobolds;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.kobolds.Kobolds;
 import java.util.Set;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -40,7 +40,7 @@ final class KoboldArmor {
     }
 
     private static ArmorModelSet<ModelLayerLocation> layers() {
-        Identifier id = MmsDungeons.id("kobold_armor");
+        Identifier id = Kobolds.id("kobold_armor");
         return new ArmorModelSet<>(
             new ModelLayerLocation(id, "helmet"),
             new ModelLayerLocation(id, "chestplate"),

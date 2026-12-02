@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "mms_dungeons:item/knightquest/momma_lizzy_spawn_egg"
-  }
-}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["BBB", " F ", " C "],
+  "key": {
+    "B": "fangs_n_claws:black_horn",
+    "F": "fangs_n_claws:fire_pitchfork",
+    "C": "minecraft:coal_block"
+  },
+  "result": {
+    "id": "fangs_n_claws:hellfire_pitchfork"
+  }
+}

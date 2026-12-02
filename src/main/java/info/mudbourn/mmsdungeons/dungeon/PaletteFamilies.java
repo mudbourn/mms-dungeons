@@ -304,18 +304,18 @@ final class PaletteFamilies {
             "SMOOTH_SLAB", "minecraft:polished_sulfur_slab"
         ).with(bamboo()), List.of("minecraft:sulfur_caves"));
         put(map, family(
-            "BRICKS", "mms_dungeons:orpiment_amber_bricks",
-            "CRACKED", "mms_dungeons:orpiment_hollowed_amber_bricks",
-            "CHISELED", "mms_dungeons:orpiment_chiseled_amber",
-            "BRICK_STAIRS", "mms_dungeons:orpiment_amber_brick_stairs",
-            "BRICK_SLAB", "mms_dungeons:orpiment_amber_brick_slab",
-            "BRICK_WALL", "mms_dungeons:orpiment_amber_brick_wall",
-            "COBBLE", "mms_dungeons:orpiment_amber",
-            "COBBLE_STAIRS", "mms_dungeons:orpiment_amber_stairs",
-            "COBBLE_SLAB", "mms_dungeons:orpiment_amber_slab",
-            "COBBLE_WALL", "mms_dungeons:orpiment_amber_wall",
-            "SMOOTH", "mms_dungeons:orpiment_amber_pillar",
-            "STONE", "mms_dungeons:orpiment_lignite"
+            "BRICKS", "orpiment:orpiment_amber_bricks",
+            "CRACKED", "orpiment:orpiment_hollowed_amber_bricks",
+            "CHISELED", "orpiment:orpiment_chiseled_amber",
+            "BRICK_STAIRS", "orpiment:orpiment_amber_brick_stairs",
+            "BRICK_SLAB", "orpiment:orpiment_amber_brick_slab",
+            "BRICK_WALL", "orpiment:orpiment_amber_brick_wall",
+            "COBBLE", "orpiment:orpiment_amber",
+            "COBBLE_STAIRS", "orpiment:orpiment_amber_stairs",
+            "COBBLE_SLAB", "orpiment:orpiment_amber_slab",
+            "COBBLE_WALL", "orpiment:orpiment_amber_wall",
+            "SMOOTH", "orpiment:orpiment_amber_pillar",
+            "STONE", "orpiment:orpiment_lignite"
         ).with(wood("biomeswevegone", "zelkova")), List.of("mms_dungeons:amber_caves"));
         put(map, family(
             "BRICKS", "minecraft:nether_bricks",

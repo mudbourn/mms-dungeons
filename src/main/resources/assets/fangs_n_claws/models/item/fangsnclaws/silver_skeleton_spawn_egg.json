@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "fangs_n_claws:item/fangsnclaws/silver_skeleton_spawn_egg"
+  }
+}

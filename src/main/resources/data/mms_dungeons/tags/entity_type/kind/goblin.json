@@ -1,9 +1,9 @@
 {
   "replace": false,
   "values": [
-    "mms_dungeons:goblin",
-    "mms_dungeons:dart_goblin",
-    "mms_dungeons:gremlin",
-    "mms_dungeons:imp"
+    "fangs_n_claws:goblin",
+    "fangs_n_claws:dart_goblin",
+    "knightquest:gremlin",
+    "fangs_n_claws:imp"
   ]
 }

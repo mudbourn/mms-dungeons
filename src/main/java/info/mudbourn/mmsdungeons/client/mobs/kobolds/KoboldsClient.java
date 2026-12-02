@@ -1,7 +1,7 @@
 package info.mudbourn.mmsdungeons.client.mobs.kobolds;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.mobs.kobolds.KoboldMobs;
+import info.mudbourn.mmsdungeons.mobs.kobolds.Kobolds;
 import info.mudbourn.mmsdungeons.mobs.kobolds.block.KoboldSkullType;
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -33,11 +33,11 @@ public final class KoboldsClient {
 
     public static Identifier skullTexture(KoboldSkullType type) {
         String skin = type == KoboldSkullType.SKELEBOLD ? "skeleton" : "skeleton_wither";
-        return MmsDungeons.id("textures/entity/undead/" + skin + ".png");
+        return Kobolds.id("textures/entity/undead/" + skin + ".png");
     }
 
     private static ModelLayerLocation layer(String name) {
-        return new ModelLayerLocation(MmsDungeons.id(name), "main");
+        return new ModelLayerLocation(Kobolds.id(name), "main");
     }
 
     private static void registerLayers() {

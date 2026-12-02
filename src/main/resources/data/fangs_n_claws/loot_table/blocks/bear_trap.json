@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "fangs_n_claws:bear_trap"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "fangs_n_claws:blocks/bear_trap"
+}

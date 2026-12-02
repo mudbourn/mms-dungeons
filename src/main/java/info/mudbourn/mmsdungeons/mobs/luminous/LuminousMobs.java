@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.luminous;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.mobs.luminous.entity.ColdSkeleton;
 import info.mudbourn.mmsdungeons.mobs.luminous.entity.CrimsonWalker;
@@ -196,7 +195,7 @@ public final class LuminousMobs {
         EntityType.Builder<T> builder,
         float height
     ) {
-        Identifier id = MmsDungeons.id(name);
+        Identifier id = Luminous.id(name);
         EntityType<T> type = builder
             .sized(WIDTH, height)
             .clientTrackingRange(8)

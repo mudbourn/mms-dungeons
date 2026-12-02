@@ -1,9 +1,9 @@
 {
   "values": [
-    "mms_dungeons:tarred_sandstone_slab",
-    "mms_dungeons:orpiment_amber_slab",
-    "mms_dungeons:smooth_tarred_sandstone_slab",
-    "mms_dungeons:cut_tarred_sandstone_slab",
-    "mms_dungeons:orpiment_amber_brick_slab"
+    "orpiment:tarred_sandstone_slab",
+    "orpiment:orpiment_amber_slab",
+    "orpiment:smooth_tarred_sandstone_slab",
+    "orpiment:cut_tarred_sandstone_slab",
+    "orpiment:orpiment_amber_brick_slab"
   ]
 }

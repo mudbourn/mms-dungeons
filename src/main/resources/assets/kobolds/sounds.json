@@ -1,0 +1,252 @@
+{
+  "kobold_trade": {
+    "subtitle": "sound.kobolds.kobold_trade",
+    "sounds": [
+      {
+        "name": "kobolds:kobolds/kobold_trade_1",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_trade_2",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_trade_3",
+        "stream": false
+      }
+    ]
+  },
+  "kobold_purr": {
+    "subtitle": "sound.kobolds.kobold_purr",
+    "sounds": [
+      {
+        "name": "kobolds:kobolds/kobold_purr_1",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_purr_2",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_purr_3",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_purr_4",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_purr_5",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_purr_6",
+        "stream": false
+      }
+    ]
+  },
+  "kobold_death": {
+    "subtitle": "sound.kobolds.kobold_death",
+    "sounds": [
+      {
+        "name": "kobolds:kobolds/kobold_death_1",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_death_2",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "kobold_hurt": {
+    "subtitle": "sound.kobolds.kobold_hurt",
+    "sounds": [
+      {
+        "name": "kobolds:kobolds/kobold_hit_1",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_hit_2",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_hit_3",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_hit_4",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_hit_5",
+        "stream": false
+      }
+    ]
+  },
+  "kobold_idle": {
+    "subtitle": "sound.kobolds.kobold_idle",
+    "sounds": [
+      {
+        "name": "kobolds:kobolds/kobold_idle_1",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_idle_2",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_idle_3",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_idle_4",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_idle_5",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_idle_6",
+        "stream": false
+      }
+    ]
+  },
+  "music_kobblestone": {
+    "subtitle": "sound.kobolds.music_kobblestone",
+    "sounds": [
+      {
+        "name": "kobolds:music_discs/kobblestone",
+        "stream": true
+      }
+    ]
+  },
+  "kobold_yip": {
+    "subtitle": "sound.kobolds.kobold_yip",
+    "sounds": [
+      {
+        "name": "kobolds:kobolds/kobold_yip_10",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_yip_09",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_yip_08",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_yip_07",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_yip_06",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_yip_05",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_yip_04",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_yip_03",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_yip_02",
+        "stream": false
+      },
+      {
+        "name": "kobolds:kobolds/kobold_yip_01",
+        "stream": false
+      }
+    ]
+  },
+  "skelebold_idle": {
+    "subtitle": "subtitles.kobolds.skelebold.idle",
+    "sounds": [
+      "kobolds:entity/skelebold/idle1",
+      "kobolds:entity/skelebold/idle2",
+      "kobolds:entity/skelebold/idle3",
+      "kobolds:entity/skelebold/idle4",
+      "kobolds:entity/skelebold/idle5",
+      "kobolds:entity/skelebold/idle6"
+    ]
+  },
+  "skelebold_hurt": {
+    "subtitle": "subtitles.kobolds.skelebold.hurt",
+    "sounds": [
+      "kobolds:entity/skelebold/hurt1",
+      "kobolds:entity/skelebold/hurt2",
+      "kobolds:entity/skelebold/hurt3",
+      "kobolds:entity/skelebold/hurt4"
+    ]
+  },
+  "skelebold_death": {
+    "subtitle": "subtitles.kobolds.skelebold.death",
+    "sounds": [
+      "kobolds:entity/skelebold/death1",
+      "kobolds:entity/skelebold/death2"
+    ]
+  },
+  "witherbold_idle": {
+    "subtitle": "subtitles.kobolds.witherbold.idle",
+    "sounds": [
+      "kobolds:entity/witherbold/idle1",
+      "kobolds:entity/witherbold/idle2",
+      "kobolds:entity/witherbold/idle3",
+      "kobolds:entity/witherbold/idle4",
+      "kobolds:entity/witherbold/idle5",
+      "kobolds:entity/witherbold/idle6"
+    ]
+  },
+  "witherbold_hurt": {
+    "subtitle": "subtitles.kobolds.witherbold.hurt",
+    "sounds": [
+      "kobolds:entity/witherbold/hurt1",
+      "kobolds:entity/witherbold/hurt2",
+      "kobolds:entity/witherbold/hurt3",
+      "kobolds:entity/witherbold/hurt4"
+    ]
+  },
+  "witherbold_death": {
+    "subtitle": "subtitles.kobolds.witherbold.death",
+    "sounds": [
+      "kobolds:entity/witherbold/death1",
+      "kobolds:entity/witherbold/death2"
+    ]
+  },
+  "zombold_idle": {
+    "subtitle": "subtitles.kobolds.zombold.idle",
+    "sounds": [
+      "kobolds:entity/zombold/idle1",
+      "kobolds:entity/zombold/idle2",
+      "kobolds:entity/zombold/idle3",
+      "kobolds:entity/zombold/idle4"
+    ]
+  },
+  "zombold_hurt": {
+    "subtitle": "subtitles.kobolds.zombold.hurt",
+    "sounds": [
+      "kobolds:entity/zombold/hurt1",
+      "kobolds:entity/zombold/hurt2",
+      "kobolds:entity/zombold/hurt3",
+      "kobolds:entity/zombold/hurt4"
+    ]
+  },
+  "zombold_death": {
+    "subtitle": "subtitles.kobolds.zombold.death",
+    "sounds": [
+      "kobolds:entity/zombold/death1",
+      "kobolds:entity/zombold/death2"
+    ]
+  }
+}

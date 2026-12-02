@@ -1,8 +1,0 @@
-{
-  "parent": "block/cross",
-  "textures": {
-    "cross": "mms_dungeons:block/orpiment/petrified_roots_bottom",
-    "particle": "mms_dungeons:block/orpiment/petrified_roots_bottom"
-  },
-  "render_type": "cutout"
-}

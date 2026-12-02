@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.effect.CorrodedEffect;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.effect.FlamebrandEffect;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.effect.MithridaticEffect;
@@ -65,6 +64,6 @@ public final class FangsNClawsEffects {
     }
 
     private static Holder<MobEffect> effect(String name, MobEffect effect) {
-        return Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, MmsDungeons.id(name), effect);
+        return Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, FangsNClaws.id(name), effect);
     }
 }

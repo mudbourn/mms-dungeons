@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": ["minecraft:lantern", "fangs_n_claws:vile_fat"],
+  "result": {
+    "id": "fangs_n_claws:vile_lantern"
+  }
+}

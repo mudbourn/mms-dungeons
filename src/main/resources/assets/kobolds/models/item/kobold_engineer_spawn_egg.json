@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "kobolds:item/kobold_engineer_spawn_egg"
+  }
+}

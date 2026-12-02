@@ -1,9 +1,9 @@
 {
   "replace": false,
   "values": [
-    "mms_dungeons:fur_chestplate",
-    "mms_dungeons:owl_chestplate",
-    "mms_dungeons:scorpion_chestplate",
-    "mms_dungeons:shrike_chestplate"
+    "fangs_n_claws:fur_chestplate",
+    "fangs_n_claws:owl_chestplate",
+    "fangs_n_claws:scorpion_chestplate",
+    "fangs_n_claws:shrike_chestplate"
   ]
 }

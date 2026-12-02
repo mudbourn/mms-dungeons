@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "linked=false": {
+      "model": "orpiment:block/orpiment/relay_spawner"
+    },
+    "linked=true": {
+      "model": "orpiment:block/orpiment/relay_spawner_linked"
+    }
+  }
+}

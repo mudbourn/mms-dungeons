@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["C C", "C C"],
+  "key": {
+    "C": "fangs_n_claws:fur"
+  },
+  "result": {
+    "id": "fangs_n_claws:fur_boots"
+  }
+}

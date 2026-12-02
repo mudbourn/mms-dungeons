@@ -1,7 +1,7 @@
 package info.mudbourn.mmsdungeons.client.mobs.orpiment;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.orpiment.Orpiment;
 import info.mudbourn.mmsdungeons.mobs.orpiment.entity.Craw;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -29,7 +29,7 @@ public class CrawRenderer extends MobRenderer<Craw, CrawRenderState, CrawModel> 
     }
 
     private static Identifier texture(String name) {
-        return MmsDungeons.id("textures/entity/orpiment/" + name + ".png");
+        return Orpiment.id("textures/entity/orpiment/" + name + ".png");
     }
 
     @Override

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "fangs_n_claws:snow_duvet",
+  "base": "fangs_n_claws:owl_leggings",
+  "result": {
+    "id": "fangs_n_claws:shrike_leggings"
+  },
+  "template": "fangs_n_claws:shrike_upgrade_smithing_template"
+}

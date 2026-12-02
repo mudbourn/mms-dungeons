@@ -1,6 +1,6 @@
 package info.mudbourn.mmsdungeons.client.mobs.orpiment;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.orpiment.Orpiment;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentEffects;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.DeltaTracker;
@@ -12,7 +12,7 @@ import net.minecraft.resources.Identifier;
 // Covers the screen in a haunting wash while the player is Possessed.
 public final class PossessedOverlay implements HudElement {
 
-    private static final Identifier TEXTURE = MmsDungeons.id("textures/gui/orpiment/possessed_overlay.png");
+    private static final Identifier TEXTURE = Orpiment.id("textures/gui/orpiment/possessed_overlay.png");
     private static final int TEXTURE_WIDTH = 512;
     private static final int TEXTURE_HEIGHT = 256;
 

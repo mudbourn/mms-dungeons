@@ -59,7 +59,7 @@ public final class OrpimentItems {
         AMBER_CHUNK = register("orpiment_amber_chunk", properties("orpiment_amber_chunk"), Item::new);
         STUCK_POTTERY_SHERD = register(
             "stuck_pottery_sherd",
-            properties("stuck_pottery_sherd").potPattern(ResourceKey.create(Registries.DECORATED_POT_PATTERN, MmsDungeons.id("stuck"))),
+            properties("stuck_pottery_sherd").potPattern(ResourceKey.create(Registries.DECORATED_POT_PATTERN, Orpiment.id("stuck"))),
             Item::new
         );
         MUSIC_DISC_FOSSIL = register(
@@ -67,7 +67,7 @@ public final class OrpimentItems {
             properties("music_disc_fossil")
                 .stacksTo(1)
                 .rarity(Rarity.RARE)
-                .jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, MmsDungeons.id("fossil"))),
+                .jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, Orpiment.id("fossil"))),
             Item::new
         );
         WISP_SKULL = register("wisp_skull", properties("wisp_skull").rarity(Rarity.UNCOMMON), Item::new);
@@ -142,11 +142,11 @@ public final class OrpimentItems {
     }
 
     private static Item.Properties properties(String name) {
-        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, MmsDungeons.id(name)));
+        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Orpiment.id(name)));
     }
 
     private static Item register(String name, Item.Properties properties, Function<Item.Properties, Item> factory) {
-        Identifier id = MmsDungeons.id(name);
+        Identifier id = Orpiment.id(name);
         Item item = Registry.register(BuiltInRegistries.ITEM, id, factory.apply(properties));
         TAB_ITEMS.add(item);
         return item;

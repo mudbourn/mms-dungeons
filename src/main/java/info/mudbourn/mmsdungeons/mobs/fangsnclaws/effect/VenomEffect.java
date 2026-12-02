@@ -1,6 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws.effect;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClaws;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -18,7 +18,7 @@ public class VenomEffect extends MobEffect {
         super(MobEffectCategory.HARMFUL, 0xFF9400D3);
         this.addAttributeModifier(
             Attributes.MOVEMENT_SPEED,
-            MmsDungeons.id("venom_slowness"),
+            FangsNClaws.id("venom_slowness"),
             SLOWDOWN,
             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
         );

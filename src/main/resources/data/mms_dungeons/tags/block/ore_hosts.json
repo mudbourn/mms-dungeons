@@ -8,7 +8,7 @@
     "minecraft:calcite",
     "minecraft:dripstone_block",
     "minecraft:end_stone",
-    "mms_dungeons:tarred_sandstone",
+    "orpiment:tarred_sandstone",
     {"id": "netherdescent:blue_netherrack", "required": false},
     {"id": "alexscaves:galena", "required": false},
     {"id": "alexscaves:limestone", "required": false},

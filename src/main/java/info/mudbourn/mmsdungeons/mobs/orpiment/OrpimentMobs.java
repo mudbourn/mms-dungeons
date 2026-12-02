@@ -5,7 +5,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.mobs.orpiment.entity.Craw;
 import info.mudbourn.mmsdungeons.mobs.orpiment.entity.Sap;
@@ -45,7 +44,7 @@ public final class OrpimentMobs {
     private OrpimentMobs() {
     }
 
-    private static final ResourceKey<DamageType> SOUL = ResourceKey.create(Registries.DAMAGE_TYPE, MmsDungeons.id("soul"));
+    private static final ResourceKey<DamageType> SOUL = ResourceKey.create(Registries.DAMAGE_TYPE, Orpiment.id("soul"));
 
     public static void register() {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(OrpimentMobs::soulDamage);
@@ -76,7 +75,7 @@ public final class OrpimentMobs {
     }
 
     private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
-        Identifier id = MmsDungeons.id(name);
+        Identifier id = Orpiment.id(name);
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, id, builder.build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
     }
 

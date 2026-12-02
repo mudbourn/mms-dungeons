@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "orpiment:tarred_sandstone",
+  "result": {
+    "id": "orpiment:tarred_sandstone_wall"
+  }
+}

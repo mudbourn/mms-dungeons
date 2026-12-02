@@ -1,0 +1,13 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "orpiment:block/orpiment/ghost_block_transparent",
+    "up": "orpiment:block/orpiment/ghost_block_transparent",
+    "north": "orpiment:block/orpiment/ghost_block_transparent",
+    "east": "orpiment:block/orpiment/ghost_block_transparent",
+    "south": "orpiment:block/orpiment/ghost_block_transparent",
+    "west": "orpiment:block/orpiment/ghost_block_transparent",
+    "particle": "orpiment:block/orpiment/ghost_block_transparent"
+  },
+  "render_type": "translucent"
+}

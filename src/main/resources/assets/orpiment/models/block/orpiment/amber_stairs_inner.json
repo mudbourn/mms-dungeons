@@ -1,0 +1,10 @@
+{
+  "parent": "block/inner_stairs",
+  "textures": {
+    "particle": "orpiment:block/orpiment/amber_new_v2_transparent",
+    "bottom": "orpiment:block/orpiment/amber_new_v2_transparent",
+    "top": "orpiment:block/orpiment/amber_new_v2_transparent",
+    "side": "orpiment:block/orpiment/amber_new_v2_transparent"
+  },
+  "render_type": "translucent"
+}

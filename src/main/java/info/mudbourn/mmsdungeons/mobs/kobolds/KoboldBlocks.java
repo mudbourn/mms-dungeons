@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.kobolds;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.mobs.kobolds.block.KoboldSkullBlock;
 import info.mudbourn.mmsdungeons.mobs.kobolds.block.KoboldSkullType;
 import info.mudbourn.mmsdungeons.mobs.kobolds.block.KoboldWallSkullBlock;
@@ -56,7 +55,7 @@ public final class KoboldBlocks {
 
     private static BlockBehaviour.Properties properties(String name) {
         return BlockBehaviour.Properties.of()
-            .setId(ResourceKey.create(BuiltInRegistries.BLOCK.key(), MmsDungeons.id(name)))
+            .setId(ResourceKey.create(BuiltInRegistries.BLOCK.key(), Kobolds.id(name)))
             .mapColor(MapColor.NONE)
             .sound(SoundType.BONE_BLOCK)
             .strength(1.0f)
@@ -66,7 +65,7 @@ public final class KoboldBlocks {
     }
 
     private static Block register(String name, BlockBehaviour.Properties properties, Function<BlockBehaviour.Properties, Block> factory) {
-        Identifier id = MmsDungeons.id(name);
+        Identifier id = Kobolds.id(name);
         return Registry.register(BuiltInRegistries.BLOCK, id, factory.apply(properties));
     }
 }

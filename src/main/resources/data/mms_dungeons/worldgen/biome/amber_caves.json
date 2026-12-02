@@ -59,12 +59,12 @@
               "weight": 5
             },
             {
-              "type": "mms_dungeons:cave_ogre",
+              "type": "fangs_n_claws:cave_ogre",
               "count": 1,
               "weight": 15
             },
             {
-              "type": "mms_dungeons:sap",
+              "type": "orpiment:sap",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 2,
@@ -73,7 +73,7 @@
               "weight": 40
             },
             {
-              "type": "mms_dungeons:tar_cube",
+              "type": "orpiment:tar_cube",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -82,7 +82,7 @@
               "weight": 40
             },
             {
-              "type": "mms_dungeons:wisp",
+              "type": "orpiment:wisp",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -91,17 +91,17 @@
               "weight": 30
             },
             {
-              "type": "mms_dungeons:wraith",
+              "type": "orpiment:wraith",
               "count": 1,
               "weight": 25
             },
             {
-              "type": "mms_dungeons:craw",
+              "type": "orpiment:craw",
               "count": 1,
               "weight": 20
             },
             {
-              "type": "mms_dungeons:desert_scorpion",
+              "type": "fangs_n_claws:desert_scorpion",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -110,7 +110,7 @@
               "weight": 15
             },
             {
-              "type": "mms_dungeons:werewolf",
+              "type": "fangs_n_claws:werewolf",
               "count": 1,
               "weight": 8
             },
@@ -164,8 +164,8 @@
       "minecraft:amethyst_geode"
     ],
     [
-      "mms_dungeons:orpiment/amber_special",
-      "mms_dungeons:orpiment/underground_dead_bushes"
+      "orpiment:orpiment/amber_special",
+      "orpiment:orpiment/underground_dead_bushes"
     ],
     [],
     [],
@@ -199,16 +199,16 @@
       "minecraft:disk_sand",
       "minecraft:disk_clay",
       "minecraft:disk_gravel",
-      "mms_dungeons:orpiment/calcite_patches",
-      "mms_dungeons:orpiment/extra_iron_ore",
-      "mms_dungeons:orpiment/lignite_patches",
-      "mms_dungeons:orpiment/sandstone_patches"
+      "orpiment:orpiment/calcite_patches",
+      "orpiment:orpiment/extra_iron_ore",
+      "orpiment:orpiment/lignite_patches",
+      "orpiment:orpiment/sandstone_patches"
     ],
     [
-      "mms_dungeons:orpiment/amber_druse_patch",
-      "mms_dungeons:orpiment/amber_nodule",
-      "mms_dungeons:orpiment/bone_block_pile",
-      "mms_dungeons:orpiment/petrified_roots_patch"
+      "orpiment:orpiment/amber_druse_patch",
+      "orpiment:orpiment/amber_nodule",
+      "orpiment:orpiment/bone_block_pile",
+      "orpiment:orpiment/petrified_roots_patch"
     ],
     [
       "minecraft:spring_water",

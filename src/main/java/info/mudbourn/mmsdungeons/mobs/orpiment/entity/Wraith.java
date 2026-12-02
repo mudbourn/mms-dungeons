@@ -1,6 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.orpiment.entity;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.orpiment.Orpiment;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentEffects;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentMobs;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentParticles;
@@ -54,7 +54,7 @@ public class Wraith extends Monster {
     private static final int WIND_UP_TICKS = 60;
     private static final int GLOW_TICKS = 8;
     private static final int DAZE_TICKS = 40;
-    private static final Identifier SLAM_RESIST = MmsDungeons.id("wraith_slam_resist");
+    private static final Identifier SLAM_RESIST = Orpiment.id("wraith_slam_resist");
     private static final int WISP_CLEAR_RANGE = 30;
 
     private double orbitAngle;
@@ -743,8 +743,11 @@ public class Wraith extends Monster {
             if (!player.isBlocking()) {
                 return false;
             }
-            Vec3 toWraith = this.wraith.position().subtract(player.position()).normalize();
-            return player.getViewVector(1.0F).dot(toWraith) > 0.0;
+            // Direction the dash comes from
+            Vec3 incoming = this.wraith.dashDirection != null
+                ? this.wraith.dashDirection.reverse()
+                : this.wraith.position().subtract(player.position());
+            return player.getViewVector(1.0F).dot(incoming.normalize()) > 0.0;
         }
 
         private void startDaze() {

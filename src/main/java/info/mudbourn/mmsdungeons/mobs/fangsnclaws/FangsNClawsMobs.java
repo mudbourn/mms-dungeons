@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.entity.AcidCloud;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.entity.AcidSplit;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.entity.BabyHyena;
@@ -315,7 +314,7 @@ public final class FangsNClawsMobs {
     }
 
     private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
-        Identifier id = MmsDungeons.id(name);
+        Identifier id = FangsNClaws.id(name);
         ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id);
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, id, builder.build(key));
     }

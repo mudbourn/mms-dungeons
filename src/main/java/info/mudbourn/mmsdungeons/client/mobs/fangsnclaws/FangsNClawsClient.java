@@ -1,7 +1,7 @@
 package info.mudbourn.mmsdungeons.client.mobs.fangsnclaws;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.client.mobs.fangsnclaws.FangsGeoRenderer.Look;
+import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClaws;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClawsBlocks;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClawsMobs;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.entity.BabyMob;
@@ -54,18 +54,18 @@ public final class FangsNClawsClient {
         SourcePacks.accept(SOURCE_NAMESPACE);
         registerDrivers();
         registerRenderers();
-        FangsNClawsTooltips.register();
+        PortedItemTooltips.register();
         BlockEntityRendererRegistry.register(FangsNClawsBlocks.GHOST_BLOCK_ENTITY, GhostBlockRenderer::new);
     }
 
     private static void registerDrivers() {
-        GeoAnimations.registerDriver(MmsDungeons.id("ogre"), context -> {
+        GeoAnimations.registerDriver(FangsNClaws.id("ogre"), context -> {
             boolean charging = context.holder() instanceof Ogre ogre
                 && ogre.isRunning()
                 && ogre.getDeltaMovement().horizontalDistance() > STEP_SPEED;
             return charging ? "run" : null;
         });
-        GeoAnimations.registerDriver(MmsDungeons.id("ghost"), context -> {
+        GeoAnimations.registerDriver(FangsNClaws.id("ghost"), context -> {
             if (!(context.holder() instanceof Ghost ghost)) {
                 return null;
             }
@@ -74,7 +74,7 @@ public final class FangsNClawsClient {
             }
             return ghost.getDeltaMovement().horizontalDistance() > DRIFT_SPEED ? "walk" : "idle";
         });
-        GeoAnimations.registerDriver(MmsDungeons.id("imp"), context -> {
+        GeoAnimations.registerDriver(FangsNClaws.id("imp"), context -> {
             if (!(context.holder() instanceof Imp imp)) {
                 return null;
             }
@@ -87,11 +87,11 @@ public final class FangsNClawsClient {
             }
             return speed > STEP_SPEED ? "walk" : "idle";
         });
-        GeoAnimations.registerDriver(MmsDungeons.id("evil_bat"), context ->
+        GeoAnimations.registerDriver(FangsNClaws.id("evil_bat"), context ->
             context.holder() instanceof EvilBat bat && bat.isResting() ? "resting" : "flying");
-        GeoAnimations.registerDriver(MmsDungeons.id("mimic"), context ->
+        GeoAnimations.registerDriver(FangsNClaws.id("mimic"), context ->
             context.holder() instanceof Mimic mimic && mimic.isRevealed() ? "idle_open" : "idle");
-        GeoAnimations.registerDriver(MmsDungeons.id("owlbear"), context -> {
+        GeoAnimations.registerDriver(FangsNClaws.id("owlbear"), context -> {
             if (!(context.holder() instanceof Owlbear owlbear)) {
                 return null;
             }
@@ -107,7 +107,7 @@ public final class FangsNClawsClient {
             }
             return speed > STEP_SPEED ? "walk" : "idle";
         });
-        GeoAnimations.registerDriver(MmsDungeons.id("golem"), context -> {
+        GeoAnimations.registerDriver(FangsNClaws.id("golem"), context -> {
             if (!(context.holder() instanceof Golem golem)) {
                 return null;
             }
@@ -117,7 +117,7 @@ public final class FangsNClawsClient {
                 default -> null;
             };
         });
-        GeoAnimations.registerDriver(MmsDungeons.id("purple_worm_arm"), context -> {
+        GeoAnimations.registerDriver(FangsNClaws.id("purple_worm_arm"), context -> {
             if (!(context.holder() instanceof PurpleWormArm arm)) {
                 return null;
             }
@@ -129,7 +129,7 @@ public final class FangsNClawsClient {
                 default -> null;
             };
         });
-        GeoAnimations.registerDriver(MmsDungeons.id("horse_bat"), context -> {
+        GeoAnimations.registerDriver(FangsNClaws.id("horse_bat"), context -> {
             if (!(context.holder() instanceof HorseBat bat) || !bat.isFlying()) {
                 return null;
             }
@@ -148,19 +148,19 @@ public final class FangsNClawsClient {
         geo(FangsNClawsMobs.SILVER_SKELETON, "silver_skeleton");
         EntityRendererRegistry.register(
             FangsNClawsMobs.GHOST,
-            context -> new FangsGeoRenderer<Ghost>(context, MmsDungeons.id("ghost"), ghost -> ghostLook(ghost, "ghost"))
+            context -> new FangsGeoRenderer<Ghost>(context, FangsNClaws.id("ghost"), ghost -> ghostLook(ghost, "ghost"))
         );
         EntityRendererRegistry.register(
             FangsNClawsMobs.FIRE_GHOST,
             context -> new FangsGeoRenderer<FireGhost>(
                 context,
-                MmsDungeons.id("fire_ghost"),
+                FangsNClaws.id("fire_ghost"),
                 ghost -> ghostLook(ghost, "fire_ghost")
             )
         );
         EntityRendererRegistry.register(
             FangsNClawsMobs.MIMIC,
-            context -> new MimicRenderer(context, MmsDungeons.id("mimic"))
+            context -> new MimicRenderer(context, FangsNClaws.id("mimic"))
         );
         EntityRendererRegistry.register(FangsNClawsMobs.POISONOUS_DART, PoisonousDartRenderer::new);
         EntityRendererRegistry.register(FangsNClawsMobs.VELOCITY_ARROW, VelocityArrowRenderer::new);
@@ -208,15 +208,15 @@ public final class FangsNClawsClient {
         EntityRendererRegistry.register(FangsNClawsMobs.FEATHER_PROJECTILE, FeatherProjectileRenderer::new);
         EntityRendererRegistry.register(
             FangsNClawsMobs.GOLEM,
-            context -> new GolemRenderer(context, MmsDungeons.id("golem"), "golem", "golem_eyes", "golem_grass")
+            context -> new GolemRenderer(context, FangsNClaws.id("golem"), "golem", "golem_eyes", "golem_grass")
         );
         EntityRendererRegistry.register(
             FangsNClawsMobs.ICE_GOLEM,
-            context -> new GolemRenderer(context, MmsDungeons.id("ice_golem"), "ice_golem", null, "ice_golem_snow")
+            context -> new GolemRenderer(context, FangsNClaws.id("ice_golem"), "ice_golem", null, "ice_golem_snow")
         );
         EntityRendererRegistry.register(
             FangsNClawsMobs.PURPLE_WORM,
-            context -> new PurpleWormRenderer(context, MmsDungeons.id("purple_worm"))
+            context -> new PurpleWormRenderer(context, FangsNClaws.id("purple_worm"))
         );
         geo(FangsNClawsMobs.PURPLE_WORM_ARM, "purple_worm_arm");
         EntityRendererRegistry.register(FangsNClawsMobs.PURPLE_WORM_PART, NothingRenderer::new);
@@ -229,7 +229,7 @@ public final class FangsNClawsClient {
             type,
             context -> new FangsGeoRenderer<T>(
                 context,
-                MmsDungeons.id(definition),
+                FangsNClaws.id(definition),
                 ogre -> ogre.isSiamese() ? eyed(siamese) : eyed(single)
             )
         );
@@ -260,7 +260,7 @@ public final class FangsNClawsClient {
     ) {
         EntityRendererRegistry.register(
             type,
-            context -> new FangsGeoRenderer<T>(context, MmsDungeons.id(definition), looks)
+            context -> new FangsGeoRenderer<T>(context, FangsNClaws.id(definition), looks)
         );
     }
 
@@ -273,6 +273,6 @@ public final class FangsNClawsClient {
     }
 
     private static <T extends LivingEntity> void geo(EntityType<? extends T> type, String definition) {
-        EntityRendererRegistry.register(type, context -> new GeoEntityRenderer<T>(context, MmsDungeons.id(definition)));
+        EntityRendererRegistry.register(type, context -> new GeoEntityRenderer<T>(context, FangsNClaws.id(definition)));
     }
 }

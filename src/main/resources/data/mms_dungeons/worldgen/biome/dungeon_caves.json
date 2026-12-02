@@ -11,17 +11,6 @@
               "weight": 10
             }
           ],
-          "creature": [
-            {
-              "type": "mms_dungeons:lizzy",
-              "count": {
-                "type": "minecraft:uniform",
-                "min_inclusive": 1,
-                "max_inclusive": 2
-              },
-              "weight": 6
-            }
-          ],
           "monster": [
             {
               "type": "minecraft:zombie",
@@ -59,7 +48,7 @@
               "weight": 5
             },
             {
-              "type": "mms_dungeons:kobold",
+              "type": "kobolds:kobold",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -68,7 +57,7 @@
               "weight": 60
             },
             {
-              "type": "mms_dungeons:kobold_warrior",
+              "type": "kobolds:kobold_warrior",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -77,32 +66,32 @@
               "weight": 40
             },
             {
-              "type": "mms_dungeons:kobold_enchanter",
+              "type": "kobolds:kobold_enchanter",
               "count": 1,
               "weight": 15
             },
             {
-              "type": "mms_dungeons:kobold_engineer",
+              "type": "kobolds:kobold_engineer",
               "count": 1,
               "weight": 15
             },
             {
-              "type": "mms_dungeons:kobold_pirate",
+              "type": "kobolds:kobold_pirate",
               "count": 1,
               "weight": 15
             },
             {
-              "type": "mms_dungeons:kobold_captain",
+              "type": "kobolds:kobold_captain",
               "count": 1,
               "weight": 6
             },
             {
-              "type": "mms_dungeons:kobold_rascal",
+              "type": "kobolds:kobold_rascal",
               "count": 1,
               "weight": 15
             },
             {
-              "type": "mms_dungeons:kobold_skeleton",
+              "type": "kobolds:kobold_skeleton",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -111,7 +100,7 @@
               "weight": 60
             },
             {
-              "type": "mms_dungeons:kobold_zombie",
+              "type": "kobolds:kobold_zombie",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -120,12 +109,12 @@
               "weight": 60
             },
             {
-              "type": "mms_dungeons:witherbold",
+              "type": "kobolds:witherbold",
               "count": 1,
               "weight": 15
             },
             {
-              "type": "mms_dungeons:tar_cube",
+              "type": "orpiment:tar_cube",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -134,12 +123,12 @@
               "weight": 40
             },
             {
-              "type": "mms_dungeons:wraith",
+              "type": "orpiment:wraith",
               "count": 1,
               "weight": 25
             },
             {
-              "type": "mms_dungeons:wisp",
+              "type": "orpiment:wisp",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -148,12 +137,12 @@
               "weight": 30
             },
             {
-              "type": "mms_dungeons:craw",
+              "type": "orpiment:craw",
               "count": 1,
               "weight": 20
             },
             {
-              "type": "mms_dungeons:sap",
+              "type": "orpiment:sap",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 2,
@@ -162,71 +151,7 @@
               "weight": 30
             },
             {
-              "type": "mms_dungeons:ratman",
-              "count": {
-                "type": "minecraft:uniform",
-                "min_inclusive": 1,
-                "max_inclusive": 3
-              },
-              "weight": 30
-            },
-            {
-              "type": "mms_dungeons:eld_bomb",
-              "count": {
-                "type": "minecraft:uniform",
-                "min_inclusive": 1,
-                "max_inclusive": 3
-              },
-              "weight": 25
-            },
-            {
-              "type": "mms_dungeons:gremlin",
-              "count": {
-                "type": "minecraft:uniform",
-                "min_inclusive": 1,
-                "max_inclusive": 2
-              },
-              "weight": 15
-            },
-            {
-              "type": "mms_dungeons:swampman",
-              "count": {
-                "type": "minecraft:uniform",
-                "min_inclusive": 1,
-                "max_inclusive": 2
-              },
-              "weight": 15
-            },
-            {
-              "type": "mms_dungeons:ghosty",
-              "count": {
-                "type": "minecraft:uniform",
-                "min_inclusive": 1,
-                "max_inclusive": 2
-              },
-              "weight": 15
-            },
-            {
-              "type": "mms_dungeons:bad_patch",
-              "count": {
-                "type": "minecraft:uniform",
-                "min_inclusive": 1,
-                "max_inclusive": 3
-              },
-              "weight": 10
-            },
-            {
-              "type": "mms_dungeons:eld_knight",
-              "count": 1,
-              "weight": 10
-            },
-            {
-              "type": "mms_dungeons:fallen_knight",
-              "count": 1,
-              "weight": 5
-            },
-            {
-              "type": "mms_dungeons:goblin",
+              "type": "fangs_n_claws:goblin",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -235,7 +160,7 @@
               "weight": 20
             },
             {
-              "type": "mms_dungeons:dart_goblin",
+              "type": "fangs_n_claws:dart_goblin",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -244,12 +169,12 @@
               "weight": 5
             },
             {
-              "type": "mms_dungeons:ogre",
+              "type": "fangs_n_claws:ogre",
               "count": 1,
               "weight": 15
             },
             {
-              "type": "mms_dungeons:silver_skeleton",
+              "type": "fangs_n_claws:silver_skeleton",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -258,7 +183,7 @@
               "weight": 20
             },
             {
-              "type": "mms_dungeons:evil_bat",
+              "type": "fangs_n_claws:evil_bat",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -267,7 +192,7 @@
               "weight": 20
             },
             {
-              "type": "mms_dungeons:ghost",
+              "type": "fangs_n_claws:ghost",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -276,12 +201,12 @@
               "weight": 25
             },
             {
-              "type": "mms_dungeons:fire_ghost",
+              "type": "fangs_n_claws:fire_ghost",
               "count": 1,
               "weight": 10
             },
             {
-              "type": "mms_dungeons:miner_zombie",
+              "type": "luminous_monsters:miner_zombie",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -290,7 +215,7 @@
               "weight": 5
             },
             {
-              "type": "mms_dungeons:icy_zombie",
+              "type": "luminous_monsters:icy_zombie",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -299,7 +224,7 @@
               "weight": 13
             },
             {
-              "type": "mms_dungeons:swamp_zombie",
+              "type": "luminous_monsters:swamp_zombie",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -308,7 +233,7 @@
               "weight": 10
             },
             {
-              "type": "mms_dungeons:dark_oak_zombie",
+              "type": "luminous_monsters:dark_oak_zombie",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -317,7 +242,7 @@
               "weight": 10
             },
             {
-              "type": "mms_dungeons:cherry_zombie",
+              "type": "luminous_monsters:cherry_zombie",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -326,7 +251,7 @@
               "weight": 10
             },
             {
-              "type": "mms_dungeons:savanna_zombie",
+              "type": "luminous_monsters:savanna_zombie",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -335,7 +260,7 @@
               "weight": 10
             },
             {
-              "type": "mms_dungeons:crimson_walker",
+              "type": "luminous_monsters:crimson_walker",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -344,7 +269,7 @@
               "weight": 6
             },
             {
-              "type": "mms_dungeons:miner_skeleton",
+              "type": "luminous_monsters:miner_skeleton",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -353,7 +278,7 @@
               "weight": 10
             },
             {
-              "type": "mms_dungeons:icy_skeleton",
+              "type": "luminous_monsters:icy_skeleton",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -362,7 +287,7 @@
               "weight": 10
             },
             {
-              "type": "mms_dungeons:swamp_skeleton",
+              "type": "luminous_monsters:swamp_skeleton",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -371,7 +296,7 @@
               "weight": 10
             },
             {
-              "type": "mms_dungeons:dark_oak_skeleton",
+              "type": "luminous_monsters:dark_oak_skeleton",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -380,7 +305,7 @@
               "weight": 10
             },
             {
-              "type": "mms_dungeons:hollow_skeleton",
+              "type": "luminous_monsters:hollow_skeleton",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -389,7 +314,7 @@
               "weight": 10
             },
             {
-              "type": "mms_dungeons:cherry_skeleton",
+              "type": "luminous_monsters:cherry_skeleton",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -398,7 +323,7 @@
               "weight": 10
             },
             {
-              "type": "mms_dungeons:savanna_skeleton",
+              "type": "luminous_monsters:savanna_skeleton",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -407,7 +332,7 @@
               "weight": 10
             },
             {
-              "type": "mms_dungeons:sunken_skeleton",
+              "type": "luminous_monsters:sunken_skeleton",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -416,7 +341,7 @@
               "weight": 13
             },
             {
-              "type": "mms_dungeons:revenant_skeleton",
+              "type": "luminous_monsters:revenant_skeleton",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -425,7 +350,7 @@
               "weight": 6
             },
             {
-              "type": "mms_dungeons:hyena",
+              "type": "fangs_n_claws:hyena",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -434,27 +359,27 @@
               "weight": 15
             },
             {
-              "type": "mms_dungeons:owlbear",
+              "type": "fangs_n_claws:owlbear",
               "count": 1,
               "weight": 6
             },
             {
-              "type": "mms_dungeons:shrike",
+              "type": "fangs_n_claws:shrike",
               "count": 1,
               "weight": 4
             },
             {
-              "type": "mms_dungeons:ice_golem",
+              "type": "fangs_n_claws:ice_golem",
               "count": 1,
               "weight": 4
             },
             {
-              "type": "mms_dungeons:purple_worm",
+              "type": "fangs_n_claws:purple_worm",
               "count": 1,
               "weight": 2
             },
             {
-              "type": "mms_dungeons:scorpion",
+              "type": "fangs_n_claws:scorpion",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -463,7 +388,7 @@
               "weight": 15
             },
             {
-              "type": "mms_dungeons:frost_scorpion",
+              "type": "fangs_n_claws:frost_scorpion",
               "count": {
                 "type": "minecraft:uniform",
                 "min_inclusive": 1,
@@ -472,12 +397,12 @@
               "weight": 8
             },
             {
-              "type": "mms_dungeons:werewolf",
+              "type": "fangs_n_claws:werewolf",
               "count": 1,
               "weight": 8
             },
             {
-              "type": "mms_dungeons:horse_bat",
+              "type": "fangs_n_claws:horse_bat",
               "count": 1,
               "weight": 8
             },

@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -124,7 +123,7 @@ public final class FangsNClawsSounds {
     }
 
     private static SoundEvent register(String name) {
-        Identifier id = MmsDungeons.id(name);
+        Identifier id = FangsNClaws.id(name);
         return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
     }
 }

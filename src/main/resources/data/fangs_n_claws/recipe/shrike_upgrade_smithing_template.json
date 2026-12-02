@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SDS", "SDS", "SSS"],
+  "key": {
+    "S": "fangs_n_claws:snow_duvet",
+    "D": "minecraft:diamond"
+  },
+  "result": {"id": "fangs_n_claws:shrike_upgrade_smithing_template"}
+}

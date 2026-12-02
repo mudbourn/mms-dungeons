@@ -1,0 +1,13 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "orpiment:block/orpiment/burst_spawner_bottom",
+    "up": "orpiment:block/orpiment/deactivated_burst_spawner_top",
+    "north": "orpiment:block/orpiment/deactivated_burst_spawner_side",
+    "east": "orpiment:block/orpiment/deactivated_burst_spawner_side",
+    "south": "orpiment:block/orpiment/deactivated_burst_spawner_side",
+    "west": "orpiment:block/orpiment/deactivated_burst_spawner_side",
+    "particle": "orpiment:block/orpiment/burst_spawner_bottom"
+  },
+  "render_type": "cutout"
+}

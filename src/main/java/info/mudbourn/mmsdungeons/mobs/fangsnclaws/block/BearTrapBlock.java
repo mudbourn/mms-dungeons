@@ -1,6 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws.block;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClaws;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClawsEffects;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -32,7 +32,7 @@ public class BearTrapBlock extends Block {
 
     public static final BooleanProperty CLOSED = BooleanProperty.create("closed");
 
-    private static final ResourceKey<DamageType> BEAR_TRAP = ResourceKey.create(Registries.DAMAGE_TYPE, MmsDungeons.id("bear_trap"));
+    private static final ResourceKey<DamageType> BEAR_TRAP = ResourceKey.create(Registries.DAMAGE_TYPE, FangsNClaws.id("bear_trap"));
     private static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 2.0, 16.0);
     private static final double DETECT_HEIGHT = 0.5;
     private static final int TICK_INTERVAL = 5;

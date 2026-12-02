@@ -2,7 +2,9 @@ package info.mudbourn.mmsdungeons.mobs.fangsnclaws;
 
 import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
+import net.fabricmc.fabric.api.biome.v1.BiomeSelectionContext;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -26,10 +28,13 @@ public final class FangsNClawsSpawns {
         BELOW_SANCTUARY
     }
 
-    private static final TagKey<Biome> NETHER_INFESTATION =
-        TagKey.create(Registries.BIOME, MmsDungeons.id("nether_infestation"));
-    private static final TagKey<Biome> DUNGEON_GRASSY =
-        TagKey.create(Registries.BIOME, MmsDungeons.id("dungeon_grassy"));
+    private static final TagKey<Biome> NETHER_INFESTATION = biomeTag("nether_infestation");
+    private static final TagKey<Biome> DUNGEON_GRASSY = biomeTag("dungeon_grassy");
+    private static final TagKey<Biome> CAVE_MONSTERS = biomeTag("dungeon_cave_monsters");
+    private static final TagKey<Biome> FROZEN = biomeTag("dungeon_frozen");
+    private static final TagKey<Biome> ARID = biomeTag("dungeon_arid");
+    private static final TagKey<Biome> OVERGROWN = biomeTag("dungeon_overgrown");
+    private static final TagKey<Biome> FUNGAL = biomeTag("dungeon_fungal");
     private static final double PACK_RANGE = 24.0;
     private static final int GROUP_LIMIT = 3;
 
@@ -37,126 +42,50 @@ public final class FangsNClawsSpawns {
     }
 
     public static void register() {
-        BiomeModifications.addSpawn(
-            BiomeSelectors.includeByKey(Biomes.DRIPSTONE_CAVES, Biomes.LUSH_CAVES, Biomes.SULFUR_CAVES),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.CAVE_OGRE,
-            15,
-            1,
-            1
-        );
-        BiomeModifications.addSpawn(
-            BiomeSelectors.tag(NETHER_INFESTATION),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.HELL_OGRE,
-            6,
-            1,
-            1
-        );
-        BiomeModifications.addSpawn(
-            BiomeSelectors.includeByKey(Biomes.CRIMSON_FOREST, Biomes.NETHER_WASTES),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.IMP,
-            10,
-            1,
-            3
-        );
-        BiomeModifications.addSpawn(
-            BiomeSelectors.includeByKey(Biomes.CRIMSON_FOREST, Biomes.NETHER_WASTES),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.FIRE_GHOST,
-            12,
-            1,
-            1
-        );
-        BiomeModifications.addSpawn(
-            BiomeSelectors.tag(DUNGEON_GRASSY),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.WILD_WOLF,
-            20,
-            2,
-            4
-        );
-        BiomeModifications.addSpawn(
-            BiomeSelectors.tag(DUNGEON_GRASSY),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.ZOMBIE_HORSE,
-            10,
-            1,
-            2
-        );
-        BiomeModifications.addSpawn(
-            BiomeSelectors.tag(DUNGEON_GRASSY),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.SKELETON_HORSE,
-            10,
-            1,
-            2
-        );
-        BiomeModifications.addSpawn(
-            BiomeSelectors.tag(DUNGEON_GRASSY),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.OWLBEAR,
-            8,
-            1,
-            1
-        );
-        BiomeModifications.addSpawn(
-            BiomeSelectors.tag(DUNGEON_GRASSY),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.GOLEM,
-            6,
-            1,
-            1
-        );
-        BiomeModifications.addSpawn(
-            BiomeSelectors.includeByKey(Biomes.SULFUR_CAVES),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.DESERT_SCORPION,
-            15,
-            1,
-            3
-        );
-        BiomeModifications.addSpawn(
-            BiomeSelectors.includeByKey(Biomes.DRIPSTONE_CAVES),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.SCORPION,
-            12,
-            1,
-            2
-        );
-        BiomeModifications.addSpawn(
-            BiomeSelectors.includeByKey(Biomes.DRIPSTONE_CAVES, Biomes.SULFUR_CAVES, Biomes.LUSH_CAVES),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.WEREWOLF,
-            8,
-            1,
-            1
-        );
-        BiomeModifications.addSpawn(
-            BiomeSelectors.tag(NETHER_INFESTATION),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.NETHER_SCORPION,
-            12,
-            1,
-            2
-        );
-        BiomeModifications.addSpawn(
-            BiomeSelectors.includeByKey(Biomes.CRIMSON_FOREST, Biomes.NETHER_WASTES),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.NIGHTMARE_HORSE,
-            6,
-            1,
-            1
-        );
-        BiomeModifications.addSpawn(
-            BiomeSelectors.includeByKey(Biomes.SOUL_SAND_VALLEY),
-            MobCategory.MONSTER,
-            FangsNClawsMobs.GHOST,
-            15,
-            1,
-            1
-        );
+        monster(BiomeSelectors.tag(NETHER_INFESTATION), FangsNClawsMobs.HELL_OGRE, 6, 1, 1);
+        monster(BiomeSelectors.tag(NETHER_INFESTATION), FangsNClawsMobs.NETHER_SCORPION, 12, 1, 2);
+        monster(BiomeSelectors.includeByKey(Biomes.CRIMSON_FOREST, Biomes.NETHER_WASTES), FangsNClawsMobs.IMP, 10, 1, 3);
+        monster(BiomeSelectors.includeByKey(Biomes.CRIMSON_FOREST, Biomes.NETHER_WASTES), FangsNClawsMobs.FIRE_GHOST, 12, 1, 1);
+        monster(BiomeSelectors.includeByKey(Biomes.CRIMSON_FOREST, Biomes.NETHER_WASTES), FangsNClawsMobs.NIGHTMARE_HORSE, 6, 1, 1);
+        monster(BiomeSelectors.includeByKey(Biomes.SOUL_SAND_VALLEY), FangsNClawsMobs.GHOST, 15, 1, 1);
+        monster(BiomeSelectors.tag(DUNGEON_GRASSY), FangsNClawsMobs.WILD_WOLF, 20, 2, 4);
+        monster(BiomeSelectors.tag(DUNGEON_GRASSY), FangsNClawsMobs.ZOMBIE_HORSE, 10, 1, 2);
+        monster(BiomeSelectors.tag(DUNGEON_GRASSY), FangsNClawsMobs.SKELETON_HORSE, 10, 1, 2);
+        monster(BiomeSelectors.tag(DUNGEON_GRASSY), FangsNClawsMobs.OWLBEAR, 8, 1, 1);
+        monster(BiomeSelectors.tag(DUNGEON_GRASSY), FangsNClawsMobs.GOLEM, 6, 1, 1);
+        monster(BiomeSelectors.tag(CAVE_MONSTERS), FangsNClawsMobs.GOBLIN, 25, 1, 4);
+        monster(BiomeSelectors.tag(CAVE_MONSTERS), FangsNClawsMobs.DART_GOBLIN, 8, 1, 2);
+        monster(BiomeSelectors.tag(CAVE_MONSTERS), FangsNClawsMobs.SILVER_SKELETON, 20, 1, 2);
+        monster(BiomeSelectors.tag(CAVE_MONSTERS), FangsNClawsMobs.EVIL_BAT, 20, 1, 3);
+        monster(BiomeSelectors.tag(CAVE_MONSTERS), FangsNClawsMobs.GHOST, 20, 1, 2);
+        monster(BiomeSelectors.tag(CAVE_MONSTERS), FangsNClawsMobs.FIRE_GHOST, 8, 1, 1);
+        monster(BiomeSelectors.tag(CAVE_MONSTERS), FangsNClawsMobs.OGRE, 12, 1, 1);
+        monster(BiomeSelectors.tag(CAVE_MONSTERS), FangsNClawsMobs.HORSE_BAT, 8, 1, 1);
+        monster(BiomeSelectors.tag(CAVE_MONSTERS), FangsNClawsMobs.OWLBEAR, 4, 1, 1);
+        monster(BiomeSelectors.tag(CAVE_MONSTERS), FangsNClawsMobs.PURPLE_WORM, 2, 1, 1);
+        monster(BiomeSelectors.tag(FROZEN), FangsNClawsMobs.FROST_SCORPION, 20, 1, 3);
+        monster(BiomeSelectors.tag(FROZEN), FangsNClawsMobs.SHRIKE, 8, 1, 1);
+        monster(BiomeSelectors.tag(FROZEN), FangsNClawsMobs.ICE_GOLEM, 6, 1, 1);
+        monster(BiomeSelectors.tag(ARID), FangsNClawsMobs.DESERT_SCORPION, 20, 1, 3);
+        monster(BiomeSelectors.tag(ARID), FangsNClawsMobs.HYENA, 20, 1, 3);
+        monster(BiomeSelectors.includeByKey(Biomes.DRIPSTONE_CAVES, Biomes.LUSH_CAVES, Biomes.SULFUR_CAVES), FangsNClawsMobs.CAVE_OGRE, 15, 1, 1);
+        monster(BiomeSelectors.tag(OVERGROWN), FangsNClawsMobs.SCORPION, 15, 1, 2);
+        monster(BiomeSelectors.tag(OVERGROWN), FangsNClawsMobs.WEREWOLF, 10, 1, 1);
+        monster(BiomeSelectors.tag(OVERGROWN), FangsNClawsMobs.HYENA, 10, 1, 3);
+        monster(BiomeSelectors.includeByKey(Biomes.DRIPSTONE_CAVES), FangsNClawsMobs.SCORPION, 12, 1, 2);
+        monster(BiomeSelectors.includeByKey(Biomes.DRIPSTONE_CAVES, Biomes.SULFUR_CAVES), FangsNClawsMobs.WEREWOLF, 8, 1, 1);
+        monster(BiomeSelectors.tag(FUNGAL), FangsNClawsMobs.WEREWOLF, 10, 1, 1);
+        monster(BiomeSelectors.tag(FUNGAL), FangsNClawsMobs.CAVE_OGRE, 12, 1, 1);
+    }
+
+    private static void monster(
+        Predicate<BiomeSelectionContext> biomes,
+        EntityType<? extends Monster> type,
+        int weight,
+        int min,
+        int max
+    ) {
+        BiomeModifications.addSpawn(biomes, MobCategory.MONSTER, type, weight, min, max);
     }
 
     // The spawn rule for a natural spawn, which only counts inside the dungeon.
@@ -184,6 +113,10 @@ public final class FangsNClawsSpawns {
         }
         int neighbors = level.getEntitiesOfClass(Monster.class, around, entity -> entity.getType() == type).size();
         return neighbors < GROUP_LIMIT;
+    }
+
+    private static TagKey<Biome> biomeTag(String name) {
+        return TagKey.create(Registries.BIOME, MmsDungeons.id(name));
     }
 
     private static boolean within(Region region, int y) {

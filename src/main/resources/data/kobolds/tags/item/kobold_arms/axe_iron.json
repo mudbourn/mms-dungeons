@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "kobolds:kobold_iron_axe",
+    "minecraft:iron_axe",
+    {
+      "id": "weaponsexpanded:iron_battleaxe",
+      "required": false
+    },
+    {
+      "id": "weaponsexpanded:iron_hatchet",
+      "required": false
+    }
+  ]
+}

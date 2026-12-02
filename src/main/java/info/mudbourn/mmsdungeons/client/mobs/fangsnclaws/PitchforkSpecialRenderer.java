@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClaws;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -16,7 +16,7 @@ import org.joml.Vector3fc;
 // The in-hand 3D pitchfork, drawn like a trident.
 public final class PitchforkSpecialRenderer implements NoDataSpecialModelRenderer {
 
-    public static final Identifier TYPE = MmsDungeons.id("pitchfork");
+    public static final Identifier TYPE = FangsNClaws.id("pitchfork");
 
     private final PitchforkModel model;
     private final boolean hellfire;

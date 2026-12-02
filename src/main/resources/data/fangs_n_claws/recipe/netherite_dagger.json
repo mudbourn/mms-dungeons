@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "minecraft:netherite_ingot",
+  "base": "fangs_n_claws:fang_dagger",
+  "result": {
+    "id": "fangs_n_claws:netherite_dagger"
+  },
+  "template": "minecraft:netherite_upgrade_smithing_template"
+}

@@ -1,0 +1,34 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:dripstone_caves",
+    "minecraft:lush_caves",
+    "minecraft:sulfur_caves",
+    "minecraft:deep_dark",
+    "mms_dungeons:amber_caves",
+    {
+      "id": "undergroundworlds:underground_tundra",
+      "required": false
+    },
+    {
+      "id": "undergroundworlds:spider_cave",
+      "required": false
+    },
+    {
+      "id": "undergroundworlds:underground_desert",
+      "required": false
+    },
+    {
+      "id": "undergroundworlds:underground_jungle",
+      "required": false
+    },
+    {
+      "id": "undergroundworlds:mushroom_cave",
+      "required": false
+    },
+    {
+      "id": "undergroundworlds:glowshroom_cave",
+      "required": false
+    }
+  ]
+}

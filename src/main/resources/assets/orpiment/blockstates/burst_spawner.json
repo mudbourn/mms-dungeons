@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "fired=false": {
+      "model": "orpiment:block/orpiment/burst_spawner"
+    },
+    "fired=true": {
+      "model": "orpiment:block/orpiment/deactivated_burst_spawner"
+    }
+  }
+}

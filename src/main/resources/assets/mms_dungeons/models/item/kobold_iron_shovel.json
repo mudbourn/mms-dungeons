@@ -1,6 +1,0 @@
-{
-  "parent": "item/handheld",
-  "textures": {
-    "layer0": "mms_dungeons:item/kobold_iron_shovel"
-  }
-}

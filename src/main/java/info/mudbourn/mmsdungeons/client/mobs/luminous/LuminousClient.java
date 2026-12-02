@@ -1,7 +1,7 @@
 package info.mudbourn.mmsdungeons.client.mobs.luminous;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.client.mobs.knightquest.VariantGeoRenderer;
+import info.mudbourn.mmsdungeons.mobs.luminous.Luminous;
 import info.mudbourn.mmsdungeons.mobs.luminous.LuminousMobs;
 import info.mudbourn.mmsdungeons.mobs.luminous.entity.SunkenSkeleton;
 import info.mudbourn.mmsrendercommon.client.anim.GeoAnimations;
@@ -29,7 +29,7 @@ public final class LuminousClient {
     }
 
     private static void registerDrivers() {
-        GeoAnimations.registerDriver(MmsDungeons.id("luminous_zombie"), context -> {
+        GeoAnimations.registerDriver(Luminous.id("luminous_zombie"), context -> {
             if (!(context.holder() instanceof Zombie zombie) || zombie.isDeadOrDying()) {
                 return null;
             }
@@ -38,7 +38,7 @@ public final class LuminousClient {
             }
             return zombie.isAggressive() && zombie.walkAnimation.speed(1.0f) > MOVING_SPEED ? "agro" : null;
         });
-        GeoAnimations.registerDriver(MmsDungeons.id("luminous_skeleton"), context -> {
+        GeoAnimations.registerDriver(Luminous.id("luminous_skeleton"), context -> {
             boolean aiming = context.holder() instanceof AbstractSkeleton skeleton
                 && !skeleton.isDeadOrDying()
                 && skeleton.isAggressive();
@@ -66,7 +66,7 @@ public final class LuminousClient {
             LuminousMobs.SUNKEN_SKELETON,
             context -> new VariantGeoRenderer<SunkenSkeleton>(
                 context,
-                MmsDungeons.id("sunken_skeleton"),
+                Luminous.id("sunken_skeleton"),
                 skeleton -> source(switch (skeleton.getVariant()) {
                     case SunkenSkeleton.VARIANT_RED -> "sunken_red";
                     case SunkenSkeleton.VARIANT_YELLOW -> "sunken_yellow";
@@ -77,7 +77,7 @@ public final class LuminousClient {
     }
 
     private static <T extends LivingEntity> void geo(EntityType<? extends T> type, String definition) {
-        EntityRendererRegistry.register(type, context -> new GeoEntityRenderer<T>(context, MmsDungeons.id(definition)));
+        EntityRendererRegistry.register(type, context -> new GeoEntityRenderer<T>(context, Luminous.id(definition)));
     }
 
     private static Identifier source(String texture) {

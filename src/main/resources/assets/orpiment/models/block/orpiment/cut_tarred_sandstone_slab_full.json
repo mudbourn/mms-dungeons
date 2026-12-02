@@ -1,0 +1,10 @@
+{
+  "parent": "block/cube_bottom_top",
+  "textures": {
+    "particle": "orpiment:block/orpiment/tarred_sandstone_top",
+    "bottom": "orpiment:block/orpiment/tarred_sandstone_top",
+    "top": "orpiment:block/orpiment/tarred_sandstone_top",
+    "side": "orpiment:block/orpiment/cut_tarred_sandstone_side"
+  },
+  "render_type": "solid"
+}

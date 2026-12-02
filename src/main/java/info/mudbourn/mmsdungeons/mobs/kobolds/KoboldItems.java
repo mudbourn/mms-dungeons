@@ -99,7 +99,7 @@ public final class KoboldItems {
             properties("music_disc_kobblestone")
                 .stacksTo(1)
                 .rarity(Rarity.RARE)
-                .jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, MmsDungeons.id("kobblestone"))),
+                .jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, Kobolds.id("kobblestone"))),
             Item::new
         );
         KOBOLD_SKULL = register(
@@ -130,11 +130,11 @@ public final class KoboldItems {
     }
 
     private static Item.Properties properties(String name) {
-        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, MmsDungeons.id(name)));
+        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Kobolds.id(name)));
     }
 
     private static Item register(String name, Item.Properties properties, Function<Item.Properties, Item> factory) {
-        Identifier id = MmsDungeons.id(name);
+        Identifier id = Kobolds.id(name);
         Item item = Registry.register(BuiltInRegistries.ITEM, id, factory.apply(properties));
         TAB_ITEMS.add(item);
         return item;

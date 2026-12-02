@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["HH", "HF"],
+  "key": {
+    "H": "fangs_n_claws:heavy_claw",
+    "F": "minecraft:fishing_rod"
+  },
+  "result": {
+    "id": "fangs_n_claws:catching_claw"
+  }
+}

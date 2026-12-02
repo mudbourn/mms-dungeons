@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:clamp",
+  "min": 0.0,
+  "max": 1.0,
+  "input": {
+    "type": "minecraft:gradient",
+    "axis": "y",
+    "from_coordinate": 0,
+    "from_value": 0.0,
+    "to_coordinate": -32,
+    "to_value": 1.0
+  }
+}

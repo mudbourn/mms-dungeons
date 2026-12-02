@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["LSL", "HHH"],
+  "key": {
+    "L": "minecraft:leather",
+    "S": "minecraft:saddle",
+    "H": "fangs_n_claws:heavy_claw"
+  },
+  "result": {"id": "fangs_n_claws:sturdy_saddle"}
+}

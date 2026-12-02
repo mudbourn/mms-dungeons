@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.item.BlowgunItem;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.item.CatchingClawItem;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.item.DaggerItem;
@@ -210,7 +209,7 @@ public final class FangsNClawsGear {
     }
 
     private static TagKey<Item> repairs(String name) {
-        return TagKey.create(Registries.ITEM, MmsDungeons.id(name));
+        return TagKey.create(Registries.ITEM, FangsNClaws.id(name));
     }
 
     private static ArmorMaterial material(
@@ -229,7 +228,7 @@ public final class FangsNClawsGear {
             toughness,
             0.0f,
             repair,
-            ResourceKey.create(EquipmentAssets.ROOT_ID, MmsDungeons.id(name))
+            ResourceKey.create(EquipmentAssets.ROOT_ID, FangsNClaws.id(name))
         );
     }
 
@@ -280,7 +279,7 @@ public final class FangsNClawsGear {
             builder.add(
                 Attributes.FALL_DAMAGE_MULTIPLIER,
                 new AttributeModifier(
-                    MmsDungeons.id("owl_feather_fall_" + suffix),
+                    FangsNClaws.id("owl_feather_fall_" + suffix),
                     -OWL_FALL_REDUCTION,
                     AttributeModifier.Operation.ADD_MULTIPLIED_BASE
                 ),
@@ -291,7 +290,7 @@ public final class FangsNClawsGear {
         builder.add(
             Attributes.JUMP_STRENGTH,
             new AttributeModifier(
-                MmsDungeons.id("shrike_jump_" + suffix),
+                FangsNClaws.id("shrike_jump_" + suffix),
                 SHRIKE_STAT_BONUS,
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
             ),
@@ -300,7 +299,7 @@ public final class FangsNClawsGear {
         builder.add(
             Attributes.SAFE_FALL_DISTANCE,
             new AttributeModifier(
-                MmsDungeons.id("shrike_safe_fall_" + suffix),
+                FangsNClaws.id("shrike_safe_fall_" + suffix),
                 SHRIKE_STAT_BONUS,
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
             ),
@@ -309,7 +308,7 @@ public final class FangsNClawsGear {
         builder.add(
             Attributes.FALL_DAMAGE_MULTIPLIER,
             new AttributeModifier(
-                MmsDungeons.id("shrike_fall_damage_" + suffix),
+                FangsNClaws.id("shrike_fall_damage_" + suffix),
                 -SHRIKE_STAT_BONUS,
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
             ),

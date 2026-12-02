@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#kobolds:kobold_arms/ranged",
+    {
+      "id": "expanded_weaponry:longbow",
+      "required": false
+    }
+  ]
+}

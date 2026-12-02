@@ -30,14 +30,14 @@ public final class DddTrialBoss implements StructureProcessor {
     );
 
     private static final List<Boss> GUARDIANS = List.of(
-        new Boss("mms_dungeons:eld_knight", 1, 0),
-        new Boss("mms_dungeons:cave_ogre", 2, 80)
+        new Boss("fangs_n_claws:golem", 1, 0),
+        new Boss("fangs_n_claws:cave_ogre", 2, 80)
     );
 
-    private static final List<Boss> OVERGROWN = List.of(new Boss("mms_dungeons:owlbear", 2, 60));
+    private static final List<Boss> OVERGROWN = List.of(new Boss("fangs_n_claws:owlbear", 2, 60));
 
     private static final List<Boss> NETHER = List.of(
-        new Boss("mms_dungeons:hell_ogre", 1, 0),
+        new Boss("fangs_n_claws:hell_ogre", 1, 0),
         new Boss("mutantmonsters:mutant_creeper", 2, 60)
     );
 
@@ -49,10 +49,10 @@ public final class DddTrialBoss implements StructureProcessor {
         Map.entry("minecraft:warped_forest", NETHER),
         Map.entry("minecraft:soul_sand_valley", NETHER),
         Map.entry("minecraft:basalt_deltas", NETHER),
-        Map.entry("mms_dungeons:amber_caves", List.of(new Boss("mms_dungeons:wraith", 2, 80))),
+        Map.entry("mms_dungeons:amber_caves", List.of(new Boss("orpiment:wraith", 2, 80))),
         Map.entry("undergroundworlds:underground_tundra", List.of(new Boss("frostiful:frostologer", 1, 0))),
-        Map.entry("undergroundworlds:mushroom_cave", List.of(new Boss("mms_dungeons:swampman", 2, 80))),
-        Map.entry("undergroundworlds:glowshroom_cave", List.of(new Boss("mms_dungeons:swampman", 2, 80))),
+        Map.entry("undergroundworlds:mushroom_cave", List.of(new Boss("fangs_n_claws:ogre", 2, 80))),
+        Map.entry("undergroundworlds:glowshroom_cave", List.of(new Boss("fangs_n_claws:ogre", 2, 80))),
         Map.entry("minecraft:deep_dark", List.of(new Boss("mutantmonsters:mutant_enderman", 1, 0))),
         Map.entry("minecraft:dripstone_caves", GUARDIANS),
         Map.entry("minecraft:sulfur_caves", GUARDIANS),

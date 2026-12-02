@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "orpiment:item/orpiment/craw_spawn_egg"
+  }
+}

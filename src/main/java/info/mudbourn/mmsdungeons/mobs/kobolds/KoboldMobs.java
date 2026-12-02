@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.kobolds;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.mobs.kobolds.entity.AbstractKobold;
 import info.mudbourn.mmsdungeons.mobs.kobolds.entity.Kobold;
@@ -80,7 +79,7 @@ public final class KoboldMobs {
     }
 
     private static <T extends Mob> EntityType<T> register(String name, EntityType.Builder<T> builder, boolean adultSize) {
-        Identifier id = MmsDungeons.id(name);
+        Identifier id = Kobolds.id(name);
         EntityType.Builder<T> sized = adultSize ? builder.sized(0.5f, 1.48f).eyeHeight(1.26f).ridingOffset(-0.45f) : builder;
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, id, sized.build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
     }

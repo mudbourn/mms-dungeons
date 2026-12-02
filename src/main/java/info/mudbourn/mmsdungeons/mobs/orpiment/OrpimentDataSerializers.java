@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.orpiment;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import java.util.List;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
 import net.minecraft.network.syncher.EntityDataSerializer;
@@ -14,6 +13,6 @@ public final class OrpimentDataSerializers {
     }
 
     public static void register() {
-        FabricEntityDataRegistry.register(MmsDungeons.id("orpiment_items"), ITEMS);
+        FabricEntityDataRegistry.register(Orpiment.id("orpiment_items"), ITEMS);
     }
 }

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "kobolds:kobold_skull"
+  ],
+  "result": {
+    "id": "kobolds:banner_pattern_kobold"
+  }
+}

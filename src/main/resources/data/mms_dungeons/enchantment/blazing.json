@@ -2,7 +2,7 @@
   "description": {
     "translate": "enchantment.mms_dungeons.blazing"
   },
-  "supported_items": "#mms_dungeons:enchantable/fire_pitchfork",
+  "supported_items": "#fangs_n_claws:enchantable/fire_pitchfork",
   "slots": ["mainhand"],
   "weight": 10,
   "anvil_cost": 2,

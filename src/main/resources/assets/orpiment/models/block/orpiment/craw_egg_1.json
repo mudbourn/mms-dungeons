@@ -1,0 +1,9 @@
+{
+  "parent": "orpiment:block/orpiment/slightly_cracked_craw_egg",
+  "textures": {
+    "all": "orpiment:block/orpiment/slightly_cracked_craw_egg",
+    "particle": "orpiment:block/orpiment/craw_egg",
+    "0": "orpiment:block/orpiment/slightly_cracked_craw_egg"
+  },
+  "render_type": "solid"
+}

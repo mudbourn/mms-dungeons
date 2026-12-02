@@ -26,7 +26,7 @@ public class LoreItem extends Item {
         Consumer<Component> consumer,
         TooltipFlag flag
     ) {
-        consumer.accept(Component.translatable("tooltip.item.mms_dungeons." + this.lore).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        consumer.accept(Component.translatable("tooltip.item." + KnightQuest.NAMESPACE + "." + this.lore).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
         super.appendHoverText(stack, context, display, consumer, flag);
     }
 }

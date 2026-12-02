@@ -1,0 +1,13 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "orpiment:block/orpiment/petrified_log_top",
+    "up": "orpiment:block/orpiment/petrified_log_top",
+    "north": "orpiment:block/orpiment/petrified_log_side",
+    "east": "orpiment:block/orpiment/petrified_log_side",
+    "south": "orpiment:block/orpiment/petrified_log_side",
+    "west": "orpiment:block/orpiment/petrified_log_side",
+    "particle": "orpiment:block/orpiment/petrified_log_top"
+  },
+  "render_type": "solid"
+}

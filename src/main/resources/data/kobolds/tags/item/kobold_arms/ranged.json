@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#kobolds:kobold_arms/crossbows",
+    {
+      "id": "weaponsexpanded:longbow",
+      "required": false
+    }
+  ]
+}

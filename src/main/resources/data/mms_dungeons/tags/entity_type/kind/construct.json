@@ -4,9 +4,9 @@
     "minecraft:iron_golem",
     "minecraft:snow_golem",
     "minecraft:copper_golem",
-    "mms_dungeons:golem",
-    "mms_dungeons:ice_golem",
-    "mms_dungeons:eld_bomb",
+    "fangs_n_claws:golem",
+    "fangs_n_claws:ice_golem",
+    "knightquest:eld_bomb",
     {"id": "alexscaves:boundroid", "required": false},
     {"id": "alexscaves:boundroid_winch", "required": false},
     {"id": "alexscaves:caniac", "required": false},
@@ -34,6 +34,6 @@
     {"id": "friendsandfoes:tuff_golem", "required": false},
     {"id": "mutantmonsters:mutant_snow_golem", "required": false},
     {"id": "takesapillage:clay_golem", "required": false},
-    "mms_dungeons:netherman"
+    "knightquest:netherman"
   ]
 }

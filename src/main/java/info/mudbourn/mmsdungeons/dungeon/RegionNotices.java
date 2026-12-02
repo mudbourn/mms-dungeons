@@ -23,9 +23,9 @@ import net.minecraft.sounds.SoundSource;
 public final class RegionNotices {
 
     private enum Region {
-        SANCTUARY("The Sanctuary Region", 0x7FD8E8, "sanctuary_enter"),
-        DEEP("The Deep Region", 0xE0B050, "deep_enter"),
-        PERICULUM("The Periculum Region", 0xC0302A, "periculum_enter");
+        SANCTUARY("The Sanctuary Region", 0x5FD35F, "sanctuary_enter"),
+        DEEP("The Deep Region", 0xF2D43A, "deep_enter"),
+        PERICULUM("The Periculum Region", 0xF0892A, "periculum_enter");
 
         final String title;
         final int color;

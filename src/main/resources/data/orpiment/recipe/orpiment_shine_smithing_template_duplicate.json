@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "minecraft:diamond",
+    "b": "orpiment:shine_smithing_template",
+    "c": "orpiment:orpiment_amber_bricks"
+  },
+  "pattern": [
+    "aba",
+    "aca",
+    "aaa"
+  ],
+  "result": {
+    "id": "orpiment:shine_smithing_template",
+    "count": 2
+  }
+}

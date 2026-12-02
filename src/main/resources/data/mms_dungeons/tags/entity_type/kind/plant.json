@@ -2,8 +2,8 @@
   "replace": false,
   "values": [
     "minecraft:creaking",
-    "mms_dungeons:bad_patch",
-    "mms_dungeons:swampman",
+    "knightquest:bad_patch",
+    "knightquest:swampman",
     {"id": "aerialhell:aerial_tree_mimic", "required": false},
     {"id": "aerialhell:copper_pine_mimic", "required": false},
     {"id": "aerialhell:golden_beech_mimic", "required": false},

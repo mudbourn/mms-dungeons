@@ -1,0 +1,13 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "orpiment:block/orpiment/cut_amber_v1",
+    "up": "orpiment:block/orpiment/cut_amber_v1",
+    "north": "orpiment:block/orpiment/chiseled_amber_v1.6",
+    "east": "orpiment:block/orpiment/chiseled_amber_v1.6",
+    "south": "orpiment:block/orpiment/chiseled_amber_v1.6",
+    "west": "orpiment:block/orpiment/chiseled_amber_v1.6",
+    "particle": "orpiment:block/orpiment/cut_amber_v1"
+  },
+  "render_type": "solid"
+}

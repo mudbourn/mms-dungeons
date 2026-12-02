@@ -1,8 +1,0 @@
-{
-  "parent": "block/cube_all",
-  "textures": {
-    "all": "mms_dungeons:block/orpiment/amber_new_v2_transparent",
-    "particle": "mms_dungeons:block/orpiment/amber_new_v2_transparent"
-  },
-  "render_type": "translucent"
-}

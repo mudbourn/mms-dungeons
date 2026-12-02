@@ -1,10 +1,10 @@
 {
   "replace": false,
   "values": [
-    "mms_dungeons:scratch",
-    "mms_dungeons:critical_backstab",
-    "mms_dungeons:quick_killer",
-    "mms_dungeons:item_catcher",
+    "fangs_n_claws:scratch",
+    "fangs_n_claws:critical_backstab",
+    "fangs_n_claws:quick_killer",
+    "fangs_n_claws:item_catcher",
     "mms_dungeons:blazing"
   ]
 }

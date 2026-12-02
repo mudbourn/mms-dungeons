@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "luminous_monsters:item/luminous/savanna_zombie_spawn_egg"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "orpiment:block/orpiment/petrified_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "orpiment:block/orpiment/petrified_log"
+    },
+    "axis=z": {
+      "model": "orpiment:block/orpiment/petrified_log",
+      "x": 90
+    }
+  }
+}

@@ -56,7 +56,7 @@ public final class KnightQuestItems {
             properties("music_disc_the_architect_of_chaos")
                 .stacksTo(1)
                 .rarity(Rarity.RARE)
-                .jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, MmsDungeons.id("the_architect_of_chaos"))),
+                .jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, KnightQuest.id("the_architect_of_chaos"))),
             Item::new
         );
         LIZZY_SCALE = register("lizzy_scale", properties("lizzy_scale"), props -> new LoreItem(props, "lizzy_scale"));
@@ -91,11 +91,11 @@ public final class KnightQuestItems {
     }
 
     private static Item.Properties properties(String name) {
-        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, MmsDungeons.id(name)));
+        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, KnightQuest.id(name)));
     }
 
     private static Item register(String name, Item.Properties properties, Function<Item.Properties, Item> factory) {
-        Identifier id = MmsDungeons.id(name);
+        Identifier id = KnightQuest.id(name);
         Item item = Registry.register(BuiltInRegistries.ITEM, id, factory.apply(properties));
         TAB_ITEMS.add(item);
         return item;

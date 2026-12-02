@@ -1,0 +1,50 @@
+{
+  "fallback": "orpiment:orpiment/arid_sanctum_passage_blocked_pool",
+  "elements": [
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "orpiment:orpiment/arid_sanctum_passage_basic",
+        "projection": "rigid",
+        "processors": "orpiment:orpiment/arid_sanctum_degradation"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "orpiment:orpiment/arid_sanctum_passage_right",
+        "projection": "rigid",
+        "processors": "orpiment:orpiment/arid_sanctum_degradation"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "orpiment:orpiment/arid_sanctum_passage_left",
+        "projection": "rigid",
+        "processors": "orpiment:orpiment/arid_sanctum_degradation"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "orpiment:orpiment/arid_sanctum_passage_enclosures",
+        "projection": "rigid",
+        "processors": "orpiment:orpiment/arid_sanctum_degradation"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "orpiment:orpiment/arid_sanctum_passage_tar_falls",
+        "projection": "rigid",
+        "processors": "orpiment:orpiment/arid_sanctum_degradation"
+      }
+    }
+  ]
+}

@@ -3,9 +3,9 @@
   "values": [
     "minecraft:giant",
     "minecraft:ravager",
-    "mms_dungeons:cave_ogre",
-    "mms_dungeons:ogre",
-    "mms_dungeons:hell_ogre",
+    "fangs_n_claws:cave_ogre",
+    "fangs_n_claws:ogre",
+    "fangs_n_claws:hell_ogre",
     {"id": "alexscaves:atlatitan", "required": false},
     {"id": "alexscaves:luxtructosaurus", "required": false},
     {"id": "alexscaves:tremorsaurus", "required": false},

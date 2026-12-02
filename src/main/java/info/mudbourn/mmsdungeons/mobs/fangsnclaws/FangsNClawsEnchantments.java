@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
@@ -29,6 +28,6 @@ public final class FangsNClawsEnchantments {
     }
 
     private static ResourceKey<Enchantment> key(String name) {
-        return ResourceKey.create(Registries.ENCHANTMENT, MmsDungeons.id(name));
+        return ResourceKey.create(Registries.ENCHANTMENT, FangsNClaws.id(name));
     }
 }

@@ -49,8 +49,8 @@
       "id": "#aerialhell:boss",
       "required": false
     },
-    "mms_dungeons:wraith",
-    "mms_dungeons:netherman",
+    "orpiment:wraith",
+    "knightquest:netherman",
     {
       "id": "uselessreptile:lightning_chaser",
       "required": false
@@ -89,9 +89,9 @@
       "id": "frostiful:frostologer",
       "required": false
     },
-    "mms_dungeons:eld_knight",
-    "mms_dungeons:golem",
-    "mms_dungeons:ice_golem",
-    "mms_dungeons:purple_worm"
+    "knightquest:eld_knight",
+    "fangs_n_claws:golem",
+    "fangs_n_claws:ice_golem",
+    "fangs_n_claws:purple_worm"
   ]
 }

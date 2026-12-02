@@ -1,0 +1,18 @@
+{
+  "crimson_growl": {
+    "sounds": [
+      {
+        "name": "luminous_monsters:crimsongrowl_2",
+        "stream": false
+      }
+    ]
+  },
+  "crimson_explosion": {
+    "sounds": [
+      {
+        "name": "luminous_monsters:crimsonexplosion",
+        "stream": false
+      }
+    ]
+  }
+}

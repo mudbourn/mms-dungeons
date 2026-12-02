@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:axes",
+    "minecraft:bow",
+    "minecraft:crossbow",
+    "#kobolds:kobold_arms/axe",
+    "#kobolds:kobold_arms/ranged"
+  ]
+}

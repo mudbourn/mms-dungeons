@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// Registers the mms_dungeons:pitchfork special item model next to vanilla's.
+// Registers the fangs_n_claws:pitchfork special item model next to vanilla's.
 @Mixin(SpecialModelRenderers.class)
 public abstract class PitchforkSpecialModelMixin {
 

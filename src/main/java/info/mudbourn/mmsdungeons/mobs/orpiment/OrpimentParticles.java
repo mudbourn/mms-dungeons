@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.orpiment;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -28,6 +27,6 @@ public final class OrpimentParticles {
     }
 
     private static SimpleParticleType register(String name) {
-        return Registry.register(BuiltInRegistries.PARTICLE_TYPE, MmsDungeons.id(name), FabricParticleTypes.simple());
+        return Registry.register(BuiltInRegistries.PARTICLE_TYPE, Orpiment.id(name), FabricParticleTypes.simple());
     }
 }

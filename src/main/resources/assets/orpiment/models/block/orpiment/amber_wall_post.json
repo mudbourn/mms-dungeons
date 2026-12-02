@@ -1,0 +1,8 @@
+{
+  "parent": "block/template_wall_post",
+  "textures": {
+    "wall": "orpiment:block/orpiment/amber_new_v2_transparent",
+    "particle": "orpiment:block/orpiment/amber_new_v2_transparent"
+  },
+  "render_type": "translucent"
+}

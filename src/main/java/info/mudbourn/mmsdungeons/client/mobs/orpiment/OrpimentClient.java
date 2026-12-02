@@ -1,6 +1,6 @@
 package info.mudbourn.mmsdungeons.client.mobs.orpiment;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.orpiment.Orpiment;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentFluids;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentMobs;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentParticles;
@@ -34,11 +34,11 @@ public final class OrpimentClient {
         registerRenderers();
         registerParticles();
         registerFluids();
-        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, MmsDungeons.id("possessed_overlay"), new PossessedOverlay());
+        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Orpiment.id("possessed_overlay"), new PossessedOverlay());
     }
 
     private static ModelLayerLocation layer(String name) {
-        return new ModelLayerLocation(MmsDungeons.id("orpiment_" + name), "main");
+        return new ModelLayerLocation(Orpiment.id("orpiment_" + name), "main");
     }
 
     private static void registerLayers() {
@@ -102,8 +102,8 @@ public final class OrpimentClient {
 
     private static void registerFluids() {
         FluidModel.Unbaked model = new FluidModel.Unbaked(
-            new Material(MmsDungeons.id("block/orpiment/tar_still_v1")),
-            new Material(MmsDungeons.id("block/orpiment/tar_flowing_v1")),
+            new Material(Orpiment.id("block/orpiment/tar_still_v1")),
+            new Material(Orpiment.id("block/orpiment/tar_flowing_v1")),
             null,
             null
         );

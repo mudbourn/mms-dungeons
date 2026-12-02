@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "minecraft:elytra",
+  "base": "fangs_n_claws:owl_chestplate",
+  "result": {
+    "id": "fangs_n_claws:shrike_chestplate"
+  },
+  "template": "fangs_n_claws:shrike_upgrade_smithing_template"
+}

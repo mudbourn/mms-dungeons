@@ -1,10 +1,10 @@
 {
   "replace": false,
   "values": [
-    "mms_dungeons:blowgun",
-    "mms_dungeons:catching_claw",
-    "mms_dungeons:catching_claw_netherite",
-    "mms_dungeons:fire_pitchfork",
-    "mms_dungeons:hellfire_pitchfork"
+    "fangs_n_claws:blowgun",
+    "fangs_n_claws:catching_claw",
+    "fangs_n_claws:catching_claw_netherite",
+    "fangs_n_claws:fire_pitchfork",
+    "fangs_n_claws:hellfire_pitchfork"
   ]
 }

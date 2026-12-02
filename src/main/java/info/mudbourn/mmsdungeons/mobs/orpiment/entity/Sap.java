@@ -1,6 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.orpiment.entity;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.orpiment.Orpiment;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentDataSerializers;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentItems;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentSounds;
@@ -59,7 +59,7 @@ public class Sap extends AbstractCubeMob implements Enemy {
 
     public static final ResourceKey<LootTable> LOOT = ResourceKey.create(
         Registries.LOOT_TABLE,
-        MmsDungeons.id("orpiment/sap/basic")
+        Orpiment.id("orpiment/sap/basic")
     );
 
     private static final EntityDataAccessor<Boolean> HOSTILE = SynchedEntityData.defineId(Sap.class, EntityDataSerializers.BOOLEAN);

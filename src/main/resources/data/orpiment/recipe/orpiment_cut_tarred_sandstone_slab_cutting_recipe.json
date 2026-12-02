@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "orpiment:cut_tarred_sandstone",
+  "result": {
+    "id": "orpiment:cut_tarred_sandstone_slab",
+    "count": 2
+  }
+}

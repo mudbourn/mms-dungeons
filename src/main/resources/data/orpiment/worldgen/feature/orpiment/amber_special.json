@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block_column",
+  "allowed_placement": {
+    "type": "minecraft:matching_blocks",
+    "blocks": "minecraft:air"
+  },
+  "direction": "up",
+  "layers": [
+    {
+      "height": {
+        "type": "minecraft:uniform",
+        "min_inclusive": 1,
+        "max_inclusive": 9
+      },
+      "provider": {
+        "id": "orpiment:orpiment_petrified_log"
+      }
+    }
+  ],
+  "prioritize_tip": false
+}

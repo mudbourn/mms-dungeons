@@ -1,0 +1,9 @@
+{
+  "parent": "orpiment:block/orpiment/amber_druse_1",
+  "textures": {
+    "all": "orpiment:block/orpiment/amber_druse_1",
+    "particle": "orpiment:block/orpiment/amber_druse_1",
+    "0": "orpiment:block/orpiment/amber_druse_1"
+  },
+  "render_type": "minecraft:translucent"
+}

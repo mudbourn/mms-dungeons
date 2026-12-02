@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "orpiment:block/orpiment/amber_pillar",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "orpiment:block/orpiment/amber_pillar"
+    },
+    "axis=z": {
+      "model": "orpiment:block/orpiment/amber_pillar",
+      "x": 90
+    }
+  }
+}

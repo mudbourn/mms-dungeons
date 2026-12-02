@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.orpiment;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.mobs.orpiment.block.AmberBlock;
 import info.mudbourn.mmsdungeons.mobs.orpiment.block.AmberDruseBlock;
 import info.mudbourn.mmsdungeons.mobs.orpiment.block.AmberLampBlock;
@@ -219,11 +218,11 @@ public final class OrpimentBlocks {
     }
 
     private static BlockBehaviour.Properties properties(String name) {
-        return BlockBehaviour.Properties.of().setId(ResourceKey.create(BuiltInRegistries.BLOCK.key(), MmsDungeons.id(name)));
+        return BlockBehaviour.Properties.of().setId(ResourceKey.create(BuiltInRegistries.BLOCK.key(), Orpiment.id(name)));
     }
 
     private static Block register(String name, BlockBehaviour.Properties properties, Function<BlockBehaviour.Properties, Block> factory) {
-        return Registry.register(BuiltInRegistries.BLOCK, MmsDungeons.id(name), factory.apply(properties));
+        return Registry.register(BuiltInRegistries.BLOCK, Orpiment.id(name), factory.apply(properties));
     }
 
     private static <T extends net.minecraft.world.level.block.entity.BlockEntity> BlockEntityType<T> blockEntity(
@@ -231,7 +230,7 @@ public final class OrpimentBlocks {
         BlockEntityType.BlockEntitySupplier<T> factory,
         Block block
     ) {
-        Identifier id = MmsDungeons.id(name);
+        Identifier id = Orpiment.id(name);
         return Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id, new BlockEntityType<>(factory, Set.of(block)));
     }
 }

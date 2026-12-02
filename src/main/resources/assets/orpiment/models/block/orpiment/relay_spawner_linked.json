@@ -1,0 +1,13 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "orpiment:block/orpiment/activated_relay_spawner_bottom",
+    "up": "orpiment:block/orpiment/activated_relay_spawner_top",
+    "north": "orpiment:block/orpiment/activated_relay_spawner_side",
+    "east": "orpiment:block/orpiment/activated_relay_spawner_side",
+    "south": "orpiment:block/orpiment/activated_relay_spawner_side",
+    "west": "orpiment:block/orpiment/activated_relay_spawner_side",
+    "particle": "orpiment:block/orpiment/activated_relay_spawner_bottom"
+  },
+  "render_type": "cutout"
+}

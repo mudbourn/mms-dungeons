@@ -1,17 +1,17 @@
 {
   "values": [
-    "mms_dungeons:orpiment_amber",
-    "mms_dungeons:orpiment_amber_bricks",
-    "mms_dungeons:orpiment_amber_brick_slab",
-    "mms_dungeons:orpiment_amber_brick_stairs",
-    "mms_dungeons:orpiment_amber_brick_wall",
-    "mms_dungeons:orpiment_amber_pillar",
-    "mms_dungeons:orpiment_chiseled_amber",
-    "mms_dungeons:orpiment_amber_slab",
-    "mms_dungeons:orpiment_amber_stairs",
-    "mms_dungeons:orpiment_amber_wall",
-    "mms_dungeons:orpiment_amber_lamp",
-    "mms_dungeons:orpiment_amber_druse",
-    "mms_dungeons:orpiment_hollowed_amber_bricks"
+    "orpiment:orpiment_amber",
+    "orpiment:orpiment_amber_bricks",
+    "orpiment:orpiment_amber_brick_slab",
+    "orpiment:orpiment_amber_brick_stairs",
+    "orpiment:orpiment_amber_brick_wall",
+    "orpiment:orpiment_amber_pillar",
+    "orpiment:orpiment_chiseled_amber",
+    "orpiment:orpiment_amber_slab",
+    "orpiment:orpiment_amber_stairs",
+    "orpiment:orpiment_amber_wall",
+    "orpiment:orpiment_amber_lamp",
+    "orpiment:orpiment_amber_druse",
+    "orpiment:orpiment_hollowed_amber_bricks"
   ]
 }

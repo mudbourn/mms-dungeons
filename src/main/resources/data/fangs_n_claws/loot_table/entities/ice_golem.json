@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "fangs_n_claws:totem_of_frost"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "fangs_n_claws:entities/ice_golem"
+}

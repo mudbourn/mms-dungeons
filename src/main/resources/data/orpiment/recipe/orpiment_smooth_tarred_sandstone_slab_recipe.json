@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "a": "orpiment:smooth_tarred_sandstone"
+  },
+  "pattern": [
+    "aaa"
+  ],
+  "result": {
+    "id": "orpiment:smooth_tarred_sandstone_slab",
+    "count": 6
+  }
+}

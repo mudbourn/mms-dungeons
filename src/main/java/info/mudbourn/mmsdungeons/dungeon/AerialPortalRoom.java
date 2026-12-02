@@ -28,14 +28,27 @@ public final class AerialPortalRoom implements StructureProcessor {
 
     public static final String NORMAL_LOOT = MmsDungeons.MOD_ID + ":aerial_portal/trial_normal";
     public static final String OMINOUS_LOOT = MmsDungeons.MOD_ID + ":aerial_portal/trial_ominous";
+    // DDD's vault loot in this room and the tables that replace it.
+    private static final Map<String, String> VAULT_LOOT = Map.of(
+        "ddd:vault/normal_pig", MmsDungeons.MOD_ID + ":aerial_portal/vault_normal",
+        "ddd:vault/ominous_pig", MmsDungeons.MOD_ID + ":aerial_portal/vault_ominous"
+    );
 
     private static final String DDD_NAMESPACE = "ddd";
     private static final Set<String> ROOMS = Set.of("dungeon_hall_plains_rotten_3", "dungeon_hall_plains_rotten_4");
     private static final List<String> MOBS = List.of(
+        "aerialhell:fat_phantom",
         "aerialhell:shadow_troll",
         "aerialhell:crystal_golem",
         "aerialhell:mud_golem",
         "aerialhell:stellar_stone_automaton"
+    );
+    // Gatekeeper stats each spawned mob gets in place of its own.
+    private static final Map<String, Double> GATEKEEPER = Map.of(
+        "minecraft:armor", 10.0,
+        "minecraft:attack_damage", 12.0,
+        "minecraft:knockback_resistance", 0.6,
+        "minecraft:follow_range", 48.0
     );
     // Ground blocks around Aerial Hell's ground portal ruins, weighted as its first ruin uses them.
     private static final Map<String, Integer> GROUND = Map.of(
@@ -101,6 +114,9 @@ public final class AerialPortalRoom implements StructureProcessor {
         if (state.is(Blocks.TRIAL_SPAWNER) && nbt != null) {
             return swapSpawner(info, nbt);
         }
+        if (state.is(Blocks.COMMAND_BLOCK) && nbt != null) {
+            return swapVaultCommand(info, nbt);
+        }
         if (state.is(Blocks.NETHERRACK) && !groundMix.isEmpty()) {
             return pick(info, groundMix);
         }
@@ -143,17 +159,31 @@ public final class AerialPortalRoom implements StructureProcessor {
         }
         String mob = present.get(Math.floorMod((int) Mth.getSeed(info.pos()), present.size()));
         CompoundTag copy = nbt.copy();
-        copy.put("normal_config", swapConfig(copy.getCompoundOrEmpty("normal_config"), mob, NORMAL_LOOT));
+        copy.put("normal_config", swapConfig(copy.getCompoundOrEmpty("normal_config"), mob, 500, NORMAL_LOOT));
         if (copy.contains("ominous_config")) {
-            copy.put("ominous_config", swapConfig(copy.getCompoundOrEmpty("ominous_config"), mob, OMINOUS_LOOT));
+            copy.put("ominous_config", swapConfig(copy.getCompoundOrEmpty("ominous_config"), mob, 1000, OMINOUS_LOOT));
         }
         return new StructureTemplate.StructureBlockInfo(info.pos(), info.state(), copy);
     }
 
-    private static CompoundTag swapConfig(CompoundTag config, String mob, String loot) {
+    private static StructureTemplate.StructureBlockInfo swapVaultCommand(StructureTemplate.StructureBlockInfo info, CompoundTag nbt) {
+        String command = nbt.getStringOr("Command", "");
+        String swapped = command;
+        for (Map.Entry<String, String> entry : VAULT_LOOT.entrySet()) {
+            swapped = swapped.replace("\"" + entry.getKey() + "\"", "\"" + entry.getValue() + "\"");
+        }
+        if (swapped.equals(command)) {
+            return info;
+        }
+        CompoundTag copy = nbt.copy();
+        copy.putString("Command", swapped);
+        return new StructureTemplate.StructureBlockInfo(info.pos(), info.state(), copy);
+    }
+
+    private static CompoundTag swapConfig(CompoundTag config, String mob, double health, String loot) {
         for (Tag potential : config.getListOrEmpty("spawn_potentials")) {
             if (potential instanceof CompoundTag weighted) {
-                weighted.getCompoundOrEmpty("data").getCompoundOrEmpty("entity").putString("id", mob);
+                weighted.getCompoundOrEmpty("data").put("entity", gatekeeper(mob, health));
             }
         }
         CompoundTag ejected = new CompoundTag();
@@ -163,6 +193,25 @@ public final class AerialPortalRoom implements StructureProcessor {
         tables.add(ejected);
         config.put("loot_tables_to_eject", tables);
         return config;
+    }
+
+    private static CompoundTag gatekeeper(String mob, double health) {
+        CompoundTag entity = new CompoundTag();
+        entity.putString("id", mob);
+        ListTag attributes = new ListTag();
+        attributes.add(attribute("minecraft:max_health", health));
+        GATEKEEPER.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> attributes.add(attribute(entry.getKey(), entry.getValue())));
+        entity.put("attributes", attributes);
+        entity.putFloat("Health", (float) health);
+        entity.putBoolean("PersistenceRequired", true);
+        return entity;
+    }
+
+    private static CompoundTag attribute(String id, double base) {
+        CompoundTag attribute = new CompoundTag();
+        attribute.putString("id", id);
+        attribute.putDouble("base", base);
+        return attribute;
     }
 
     private static boolean mobExists(String id) {

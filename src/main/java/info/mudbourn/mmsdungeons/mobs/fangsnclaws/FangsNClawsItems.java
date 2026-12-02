@@ -133,11 +133,11 @@ public final class FangsNClawsItems {
     }
 
     static Item.Properties properties(String name) {
-        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, MmsDungeons.id(name)));
+        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, FangsNClaws.id(name)));
     }
 
     static Item register(String name, Item.Properties properties, Function<Item.Properties, Item> factory) {
-        Identifier id = MmsDungeons.id(name);
+        Identifier id = FangsNClaws.id(name);
         Item item = Registry.register(BuiltInRegistries.ITEM, id, factory.apply(properties));
         TAB_ITEMS.add(item);
         return item;

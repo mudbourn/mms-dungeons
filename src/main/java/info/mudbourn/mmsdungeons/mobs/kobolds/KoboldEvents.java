@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.kobolds;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.mobs.kobolds.entity.AbstractKobold;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -27,12 +26,12 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 public final class KoboldEvents {
 
-    private static final ResourceKey<Enchantment> PROSPECTOR = ResourceKey.create(Registries.ENCHANTMENT, MmsDungeons.id("prospector"));
+    private static final ResourceKey<Enchantment> PROSPECTOR = ResourceKey.create(Registries.ENCHANTMENT, Kobolds.id("prospector"));
     private static final double EMERALD_CHANCE = 0.05;
     private static final double EMERALD_CHANCE_LUCKY = 0.25;
     private static final List<ResourceKey<Structure>> DENS = List.of(
-        ResourceKey.create(Registries.STRUCTURE, MmsDungeons.id("kobold_den")),
-        ResourceKey.create(Registries.STRUCTURE, MmsDungeons.id("kobold_den_pirate"))
+        ResourceKey.create(Registries.STRUCTURE, Kobolds.id("kobold_den")),
+        ResourceKey.create(Registries.STRUCTURE, Kobolds.id("kobold_den_pirate"))
     );
     // How far the alarm carries through a den when a player loots it.
     private static final double DEFEND_RADIUS = 48.0;

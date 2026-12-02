@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.kobolds;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
@@ -13,11 +12,11 @@ public final class KoboldTags {
     public static final TagKey<EntityType<?>> TRADERS = entity("kobold_traders");
     public static final TagKey<BannerPattern> BANNER_PATTERN = TagKey.create(
         Registries.BANNER_PATTERN,
-        MmsDungeons.id("pattern_for_kobold")
+        Kobolds.id("pattern_for_kobold")
     );
     public static final TagKey<Enchantment> PREFERRED_ENCHANTMENTS = TagKey.create(
         Registries.ENCHANTMENT,
-        MmsDungeons.id("kobold_preferred")
+        Kobolds.id("kobold_preferred")
     );
     public static final TagKey<Item> ARMOR = item("kobold_armor");
     public static final TagKey<Item> WEAPONS = item("kobold_weapons");
@@ -28,10 +27,10 @@ public final class KoboldTags {
     }
 
     private static TagKey<Item> item(String name) {
-        return TagKey.create(Registries.ITEM, MmsDungeons.id(name));
+        return TagKey.create(Registries.ITEM, Kobolds.id(name));
     }
 
     private static TagKey<EntityType<?>> entity(String name) {
-        return TagKey.create(Registries.ENTITY_TYPE, MmsDungeons.id(name));
+        return TagKey.create(Registries.ENTITY_TYPE, Kobolds.id(name));
     }
 }

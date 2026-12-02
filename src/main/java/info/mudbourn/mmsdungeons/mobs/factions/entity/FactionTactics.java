@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.factions.entity;
 
+import info.mudbourn.mmsdungeons.mobs.RegistryAliases;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionClass;
 import java.util.Comparator;
 import java.util.List;
@@ -335,8 +336,7 @@ final class FactionTactics {
         if (hardness < 0.0f || hardness > MAX_HARDNESS || state.hasBlockEntity() || state.isAir()) {
             return false;
         }
-        String namespace = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace();
-        if (namespace.equals("mms_dungeons")) {
+        if (RegistryAliases.isOurs(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace())) {
             return false;
         }
         return OpenPACServerAPI.get(level.getServer()).getServerClaimsManager().get(level.dimension().identifier(), pos) == null;

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "fangs_n_claws:block/fangsnclaws/vile_lantern"
+    },
+    "hanging=true": {
+      "model": "fangs_n_claws:block/fangsnclaws/vile_lantern_hanging"
+    }
+  }
+}

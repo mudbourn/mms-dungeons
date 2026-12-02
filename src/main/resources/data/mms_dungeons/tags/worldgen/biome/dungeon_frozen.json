@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "undergroundworlds:underground_tundra",
+      "required": false
+    }
+  ]
+}

@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.mobs.knightquest.entity.BadPatch;
 import info.mudbourn.mmsdungeons.mobs.knightquest.entity.EldBomb;
 import info.mudbourn.mmsdungeons.mobs.knightquest.entity.EldKnight;
@@ -134,7 +133,7 @@ public final class KnightQuestMobs {
     }
 
     private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
-        Identifier id = MmsDungeons.id(name);
+        Identifier id = KnightQuest.id(name);
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, id, builder.build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
     }
 }

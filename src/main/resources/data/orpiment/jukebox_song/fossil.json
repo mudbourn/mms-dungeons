@@ -1,0 +1,8 @@
+{
+  "comparator_output": 9,
+  "description": {
+    "translate": "item.orpiment.music_disc_fossil.desc"
+  },
+  "length_in_seconds": 161.9,
+  "sound_event": "orpiment:music_disc_fossil"
+}

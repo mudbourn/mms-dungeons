@@ -1,0 +1,13 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "orpiment:block/orpiment/lignite_v3",
+    "up": "orpiment:block/orpiment/lignite_v3",
+    "north": "orpiment:block/orpiment/lignite_v3",
+    "east": "orpiment:block/orpiment/lignite_v3",
+    "south": "orpiment:block/orpiment/lignite_v3",
+    "west": "orpiment:block/orpiment/lignite_v3",
+    "particle": "orpiment:block/orpiment/lignite_v3"
+  },
+  "render_type": "solid"
+}

@@ -1,22 +1,13 @@
 {
-  "type": "minecraft:range_choice",
-  "input": {
-    "type": "minecraft:gradient",
-    "axis": "y",
-    "from_coordinate": -128,
-    "from_value": -128.0,
-    "to_coordinate": 160,
-    "to_value": 160.0
+  "type": "minecraft:mul",
+  "left": {
+    "type": "minecraft:add",
+    "left": 1.0,
+    "right": {
+      "type": "minecraft:mul",
+      "left": 0.8,
+      "right": "mms_dungeons:periculum_taper"
+    }
   },
-  "min_inclusive": -1000.0,
-  "max_exclusive": 0.0,
-  "when_in_range": {
-    "type": "minecraft:noise",
-    "noise": "minecraft:vegetation",
-    "shift_x": "minecraft:shift_x",
-    "shift_z": "minecraft:shift_z",
-    "xz_scale": 0.5,
-    "y_scale": 0.0
-  },
-  "when_out_of_range": "minecraft:overworld/vegetation"
+  "right": "minecraft:overworld/vegetation"
 }

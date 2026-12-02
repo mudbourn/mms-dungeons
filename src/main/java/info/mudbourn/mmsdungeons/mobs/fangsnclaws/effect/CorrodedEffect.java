@@ -1,6 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws.effect;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClaws;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -15,13 +15,13 @@ public class CorrodedEffect extends MobEffect {
         super(MobEffectCategory.HARMFUL, 0xFF76F154);
         this.addAttributeModifier(
             Attributes.ARMOR,
-            MmsDungeons.id("corroded_armor"),
+            FangsNClaws.id("corroded_armor"),
             LOSS,
             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
         );
         this.addAttributeModifier(
             Attributes.ARMOR_TOUGHNESS,
-            MmsDungeons.id("corroded_toughness"),
+            FangsNClaws.id("corroded_toughness"),
             LOSS,
             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
         );

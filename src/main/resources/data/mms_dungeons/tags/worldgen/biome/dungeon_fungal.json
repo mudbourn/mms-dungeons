@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "undergroundworlds:mushroom_cave",
+      "required": false
+    },
+    {
+      "id": "undergroundworlds:glowshroom_cave",
+      "required": false
+    },
+    "minecraft:deep_dark"
+  ]
+}

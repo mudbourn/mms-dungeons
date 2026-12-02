@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.luminous;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -19,7 +18,7 @@ public final class LuminousEvents {
 
     public static final TagKey<EntityType<?>> CAUSES_FROST = TagKey.create(
         Registries.ENTITY_TYPE,
-        MmsDungeons.id("causes_frost")
+        Luminous.id("causes_frost")
     );
 
     private static final int FROST_TICKS = 60;

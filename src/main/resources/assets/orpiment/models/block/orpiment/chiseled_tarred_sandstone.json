@@ -1,0 +1,13 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "orpiment:block/orpiment/tarred_sandstone_top",
+    "up": "orpiment:block/orpiment/tarred_sandstone_top",
+    "north": "orpiment:block/orpiment/chiseled_tarred_sandstone",
+    "east": "orpiment:block/orpiment/chiseled_tarred_sandstone",
+    "south": "orpiment:block/orpiment/chiseled_tarred_sandstone",
+    "west": "orpiment:block/orpiment/chiseled_tarred_sandstone",
+    "particle": "orpiment:block/orpiment/tarred_sandstone_top"
+  },
+  "render_type": "solid"
+}

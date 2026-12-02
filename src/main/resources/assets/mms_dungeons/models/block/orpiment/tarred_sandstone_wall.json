@@ -1,8 +1,0 @@
-{
-  "parent": "block/template_wall_side",
-  "textures": {
-    "wall": "mms_dungeons:block/orpiment/tarred_sandstone_bottom",
-    "particle": "mms_dungeons:block/orpiment/tarred_sandstone_bottom"
-  },
-  "render_type": "solid"
-}

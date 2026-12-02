@@ -1,0 +1,10 @@
+{
+  "parent": "orpiment:block/orpiment/wraith_altar_powered",
+  "textures": {
+    "all": "orpiment:block/orpiment/wraith_altar_powered",
+    "particle": "minecraft:block/deepslate_bricks",
+    "0": "orpiment:block/orpiment/wraith_altar_powered",
+    "4": "orpiment:block/orpiment/wraith_altar_powered"
+  },
+  "render_type": "solid"
+}

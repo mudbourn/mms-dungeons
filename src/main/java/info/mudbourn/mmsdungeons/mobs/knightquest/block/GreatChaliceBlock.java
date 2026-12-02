@@ -61,7 +61,7 @@ public class GreatChaliceBlock extends Block {
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
-        player.sendOverlayMessage(Component.translatable("block.mms_dungeons.great_chalice.filled", state.getValue(ESSENCE), CAPACITY));
+        player.sendOverlayMessage(Component.translatable("block.knightquest.great_chalice.filled", state.getValue(ESSENCE), CAPACITY));
         return InteractionResult.CONSUME;
     }
 

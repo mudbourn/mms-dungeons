@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "orpiment:block/orpiment/ghost_block"
+    }
+  }
+}

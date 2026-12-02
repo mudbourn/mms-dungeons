@@ -1,6 +1,6 @@
 package info.mudbourn.mmsdungeons.client.mobs.knightquest;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuest;
 import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestMobs;
 import info.mudbourn.mmsdungeons.mobs.knightquest.entity.EldBomb;
 import info.mudbourn.mmsdungeons.mobs.knightquest.entity.Gremlin;
@@ -32,10 +32,10 @@ public final class KnightQuestClient {
 
     private static void registerDrivers() {
         GeoAnimations.registerDriver(
-            MmsDungeons.id("eld_bomb"),
+            KnightQuest.id("eld_bomb"),
             context -> context.holder() instanceof EldBomb bomb && bomb.swellTicks(1.0f) > FUSE_FLASH_TICKS ? "sneak" : null
         );
-        GeoAnimations.registerDriver(MmsDungeons.id("netherman"), context -> {
+        GeoAnimations.registerDriver(KnightQuest.id("netherman"), context -> {
             if (!(context.holder() instanceof Netherman netherman) || netherman.isDeadOrDying()) {
                 return null;
             }
@@ -55,7 +55,7 @@ public final class KnightQuestClient {
                 default -> null;
             };
         });
-        GeoAnimations.registerDriver(MmsDungeons.id("samhain"), context -> {
+        GeoAnimations.registerDriver(KnightQuest.id("samhain"), context -> {
             if (!(context.holder() instanceof Samhain samhain) || !samhain.isInSittingPose()) {
                 return null;
             }
@@ -72,7 +72,7 @@ public final class KnightQuestClient {
             KnightQuestMobs.GREMLIN,
             context -> new VariantGeoRenderer<Gremlin>(
                 context,
-                MmsDungeons.id("gremlin"),
+                KnightQuest.id("gremlin"),
                 gremlin -> source(gremlin.getPhase() == 2 ? "gremlin_angry" : "gremlin")
             )
         );
@@ -80,7 +80,7 @@ public final class KnightQuestClient {
             KnightQuestMobs.ELD_BOMB,
             context -> new VariantGeoRenderer<EldBomb>(
                 context,
-                MmsDungeons.id("eld_bomb"),
+                KnightQuest.id("eld_bomb"),
                 bomb -> source(bomb.swellTicks(1.0f) > FUSE_FLASH_TICKS && bomb.tickCount / 5 % 2 == 0 ? "eldbomb_white" : "eldbomb")
             )
         );
@@ -88,13 +88,13 @@ public final class KnightQuestClient {
             KnightQuestMobs.SWAMPMAN,
             context -> new VariantGeoRenderer<Swampman>(
                 context,
-                MmsDungeons.id("swampman"),
+                KnightQuest.id("swampman"),
                 swampman -> source(swampman.getPhase() == 2 ? "swampman_2" : "swampman")
             )
         );
         EntityRendererRegistry.register(
             KnightQuestMobs.RATMAN,
-            context -> new VariantGeoRenderer<Ratman>(context, MmsDungeons.id("ratman"), ratman -> source("ratman" + ratman.getVariant()))
+            context -> new VariantGeoRenderer<Ratman>(context, KnightQuest.id("ratman"), ratman -> source("ratman" + ratman.getVariant()))
         );
         geo(KnightQuestMobs.BAD_PATCH, "bad_patch");
         geo(KnightQuestMobs.ELD_KNIGHT, "eld_knight");
@@ -105,13 +105,13 @@ public final class KnightQuestClient {
         geo(KnightQuestMobs.GHOSTY, "ghosty");
         geo(KnightQuestMobs.FALLEN_KNIGHT, "fallen_knight");
         geo(KnightQuestMobs.NETHERMAN_CLONE, "netherman_clone");
-        EntityRendererRegistry.register(KnightQuestMobs.NETHERMAN, context -> new NethermanRenderer(context, MmsDungeons.id("netherman")));
+        EntityRendererRegistry.register(KnightQuestMobs.NETHERMAN, context -> new NethermanRenderer(context, KnightQuest.id("netherman")));
         EntityRendererRegistry.register(KnightQuestMobs.NETHERMAN_CHARGE, NethermanChargeRenderer::new);
         EntityRendererRegistry.register(KnightQuestMobs.SWAMPMAN_AXE, SwampmanAxeRenderer::new);
     }
 
     private static <T extends LivingEntity> void geo(EntityType<? extends T> type, String definition) {
-        EntityRendererRegistry.register(type, context -> new GeoEntityRenderer<T>(context, MmsDungeons.id(definition)));
+        EntityRendererRegistry.register(type, context -> new GeoEntityRenderer<T>(context, KnightQuest.id(definition)));
     }
 
     private static Identifier source(String texture) {

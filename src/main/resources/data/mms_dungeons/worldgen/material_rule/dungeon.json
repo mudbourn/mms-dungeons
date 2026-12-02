@@ -77,7 +77,7 @@
         "if_true": "minecraft:under_floor",
         "then_run": {
           "type": "minecraft:block",
-          "result_state": "mms_dungeons:orpiment_lignite"
+          "result_state": "orpiment:orpiment_lignite"
         }
       }
     },

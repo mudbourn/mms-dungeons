@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:sulfur_caves",
+    {
+      "id": "undergroundworlds:underground_desert",
+      "required": false
+    }
+  ]
+}

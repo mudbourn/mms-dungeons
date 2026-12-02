@@ -1,0 +1,13 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "orpiment:block/orpiment/hollowed_amber_bricks",
+    "up": "orpiment:block/orpiment/hollowed_amber_bricks",
+    "north": "orpiment:block/orpiment/hollowed_amber_bricks",
+    "east": "orpiment:block/orpiment/hollowed_amber_bricks",
+    "south": "orpiment:block/orpiment/hollowed_amber_bricks",
+    "west": "orpiment:block/orpiment/hollowed_amber_bricks",
+    "particle": "orpiment:block/orpiment/hollowed_amber_bricks"
+  },
+  "render_type": "solid"
+}

@@ -1,6 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.orpiment.entity;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.orpiment.Orpiment;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentBlocks;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentItems;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentMobs;
@@ -63,7 +63,7 @@ public class Craw extends AbstractHorse {
     private static final int DASH_BOOST_TICKS = 60;
     private static final double DASH_BOOST = 0.6;
     private static final byte TIRED_EVENT = 90;
-    private static final Identifier DASH_MODIFIER = MmsDungeons.id("craw_dash");
+    private static final Identifier DASH_MODIFIER = Orpiment.id("craw_dash");
 
     private static final EntityDataAccessor<Integer> STAMINA = SynchedEntityData.defineId(Craw.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DASH_COOLDOWN = SynchedEntityData.defineId(Craw.class, EntityDataSerializers.INT);

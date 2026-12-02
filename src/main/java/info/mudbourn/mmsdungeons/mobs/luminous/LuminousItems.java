@@ -43,7 +43,7 @@ public final class LuminousItems {
     }
 
     private static void spawnEgg(String name, EntityType<?> type) {
-        Identifier id = MmsDungeons.id(name);
+        Identifier id = Luminous.id(name);
         Item.Properties properties = new Item.Properties()
             .setId(ResourceKey.create(Registries.ITEM, id))
             .spawnEgg(type);

@@ -1,0 +1,798 @@
+{
+  "tar_cube_jump": {
+    "subtitle": "sound.orpiment.tar_cube_jump",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/tar_cube_jump_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tar_cube_jump_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tar_cube_jump_3",
+        "stream": false
+      }
+    ]
+  },
+  "tar_cube_hurt": {
+    "subtitle": "sound.orpiment.tar_cube_hurt",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/tar_cube_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tar_cube_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tar_cube_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "tar_cube_death": {
+    "subtitle": "sound.orpiment.tar_cube_death",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/tar_cube_death_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tar_cube_death_2",
+        "stream": false
+      }
+    ]
+  },
+  "tarred_sand_hit": {
+    "subtitle": "sound.orpiment.tarred_sand_hit",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/tarred_sand_hit_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sand_hit_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sand_hit_3",
+        "stream": false
+      }
+    ]
+  },
+  "tarred_sand_break": {
+    "subtitle": "sound.orpiment.tarred_sand_break",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/tarred_sand_break_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sand_break_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sand_break_3",
+        "stream": false
+      }
+    ]
+  },
+  "tarred_sandstone_hit": {
+    "subtitle": "sound.orpiment.tarred_sandstone_hit",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/tarred_sandstone_hit_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sandstone_hit_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sandstone_hit_3",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sandstone_hit_4",
+        "stream": false
+      }
+    ]
+  },
+  "tarred_sandstone_break": {
+    "subtitle": "sound.orpiment.tarred_sandstone_break",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/tarred_sandstone_break_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sandstone_break_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sandstone_break_3",
+        "stream": false
+      }
+    ]
+  },
+  "orpiment_amber_place": {
+    "subtitle": "sound.orpiment.orpiment_amber_place",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/amber_place_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/amber_place_2",
+        "stream": false
+      }
+    ]
+  },
+  "orpiment_amber_break": {
+    "subtitle": "sound.orpiment.orpiment_amber_break",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/amber_place_3",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/stone_dig1",
+        "stream": false
+      }
+    ]
+  },
+  "music_disc_fossil": {
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/fossil_v8",
+        "stream": true
+      }
+    ]
+  },
+  "tar_empty": {
+    "subtitle": "sound.orpiment.tar_empty",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/tar_place_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tar_place_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tar_place_3",
+        "stream": false
+      }
+    ]
+  },
+  "orpiment_lignite_break": {
+    "subtitle": "sound.orpiment.orpiment_lignite_break",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/lignite_break_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/lignite_break_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/lignite_break_3",
+        "stream": false
+      }
+    ]
+  },
+  "orpiment_lignite_hit": {
+    "subtitle": "sound.orpiment.orpiment_lignite_hit",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/lignite_hit_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/lignite_hit_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/lignite_hit_3",
+        "stream": false
+      }
+    ]
+  },
+  "wisp_ambient": {
+    "subtitle": "sound.orpiment.wisp_ambient",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/wisp_ambient_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wisp_ambient_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wisp_ambient_3",
+        "stream": false
+      }
+    ]
+  },
+  "wisp_hurt": {
+    "subtitle": "sound.orpiment.wisp_hurt",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/wisp_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wisp_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wisp_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "wisp_death": {
+    "subtitle": "sound.orpiment.wisp_death",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/wisp_death_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wisp_death_2",
+        "stream": false
+      }
+    ]
+  },
+  "wraith_hurt": {
+    "subtitle": "sound.orpiment.wraith_hurt",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/wraith_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wraith_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wraith_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "wraith_death": {
+    "subtitle": "sound.orpiment.wraith_death",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/wraith_death_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wraith_death_2",
+        "stream": false
+      }
+    ]
+  },
+  "wraith_shoot": {
+    "subtitle": "sound.orpiment.wraith_shoot",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/wraith_shoot_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wraith_shoot_2",
+        "stream": false
+      }
+    ]
+  },
+  "wraith_smash": {
+    "subtitle": "sound.orpiment.wraith_smash",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/wraith_smash_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wraith_smash_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wraith_smash_3",
+        "stream": false
+      }
+    ]
+  },
+  "wraith_bite": {
+    "subtitle": "sound.orpiment.wraith_bite",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/wraith_bite_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wraith_bite_2",
+        "stream": false
+      }
+    ]
+  },
+  "wraith_summon": {
+    "subtitle": "sound.orpiment.wraith_summon",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/wraith_summon_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wraith_summon_2",
+        "stream": false
+      }
+    ]
+  },
+  "wraith_swoop": {
+    "subtitle": "sound.orpiment.wraith_swoop",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/wraith_swoop_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wraith_swoop_2",
+        "stream": false
+      }
+    ]
+  },
+  "wraith_ambient": {
+    "subtitle": "sound.orpiment.wraith_ambient",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/wraith_ambient_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wraith_ambient_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wraith_ambient_3",
+        "stream": false
+      }
+    ]
+  },
+  "wraith_spawn": {
+    "subtitle": "sound.orpiment.wraith_spawn",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/wraith_spawn_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/wraith_spawn_2",
+        "stream": false
+      }
+    ]
+  },
+  "ectoplasm_scaffold_break": {
+    "subtitle": "sound.orpiment.ectoplasm_scaffold_break",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/ghost_block_break_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/ghost_block_break_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/ghost_block_break_3",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/ghost_block_break_4",
+        "stream": false
+      }
+    ]
+  },
+  "ectoplasm_scaffold_hit": {
+    "subtitle": "sound.orpiment.ectoplasm_scaffold_hit",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/ghost_block_break_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/ghost_block_break_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/ghost_block_break_3",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/ghost_block_break_4",
+        "stream": false
+      }
+    ]
+  },
+  "ectoplasm_scaffold_place": {
+    "subtitle": "sound.orpiment.ectoplasm_scaffold_place",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/ghost_block_break_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/ghost_block_break_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/ghost_block_break_3",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/ghost_block_break_4",
+        "stream": false
+      }
+    ]
+  },
+  "orpiment_lignite_place": {
+    "subtitle": "sound.orpiment.orpiment_lignite_place",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/lignite_break_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/lignite_break_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/lignite_break_3",
+        "stream": false
+      }
+    ]
+  },
+  "tarred_sand_place": {
+    "subtitle": "sound.orpiment.tarred_sand_place",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/tarred_sand_break_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sand_break_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sand_break_3",
+        "stream": false
+      }
+    ]
+  },
+  "tarred_sand_step": {
+    "subtitle": "sound.orpiment.tarred_sand_step",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/tarred_sand_hit_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sand_hit_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sand_hit_3",
+        "stream": false
+      }
+    ]
+  },
+  "tarred_sandstone_place": {
+    "subtitle": "sound.orpiment.tarred_sandstone_place",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/tarred_sandstone_break_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sandstone_break_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sandstone_break_3",
+        "stream": false
+      }
+    ]
+  },
+  "tarred_sandstone_step": {
+    "subtitle": "sound.orpiment.tarred_sandstone_step",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/tarred_sandstone_hit_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sandstone_hit_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sandstone_hit_3",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/tarred_sandstone_hit_4",
+        "stream": false
+      }
+    ]
+  },
+  "sap_fill": {
+    "subtitle": "sound.orpiment.sap_fill",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/sap_scoop_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/sap_scoop_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/sap_scoop_3",
+        "stream": false
+      }
+    ]
+  },
+  "sap_empty": {
+    "subtitle": "sound.orpiment.sap_empty",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/empty_sap_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/empty_sap_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/empty_sap_3",
+        "stream": false
+      }
+    ]
+  },
+  "sap_insert": {
+    "subtitle": "sound.orpiment.sap_insert",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/sap_insert_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/sap_insert_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/sap_insert_3",
+        "stream": false
+      }
+    ]
+  },
+  "sap_jump": {
+    "subtitle": "sound.orpiment.sap_jump",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/sap_jump_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/sap_jump_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/sap_jump_3",
+        "stream": false
+      }
+    ]
+  },
+  "sap_hurt": {
+    "subtitle": "sound.orpiment.sap_hurt",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/sap_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/sap_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/sap_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "sap_death": {
+    "subtitle": "sound.orpiment.sap_death",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/sap_death_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/sap_death_2",
+        "stream": false
+      }
+    ]
+  },
+  "burst_spawner_activate": {
+    "subtitle": "sound.orpiment.burst_spawner_activate",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/burst_spawner_activate_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/burst_spawner_activate_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/burst_spawner_activate_3",
+        "stream": false
+      }
+    ]
+  },
+  "relay_spawner_connect": {
+    "subtitle": "sound.orpiment.relay_spawner_connect",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/relay_spawner_connect_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/relay_spawner_connect_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/relay_spawner_connect_3",
+        "stream": false
+      }
+    ]
+  },
+  "craw_egg_crack": {
+    "subtitle": "sound.orpiment.craw_egg_crack",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/craw_egg_crack_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_egg_crack_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_egg_crack_3",
+        "stream": false
+      }
+    ]
+  },
+  "craw_egg_hatch": {
+    "subtitle": "sound.orpiment.craw_egg_hatch",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/craw_egg_hatch_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_egg_hatch_2",
+        "stream": false
+      }
+    ]
+  },
+  "craw_hurt": {
+    "subtitle": "sound.orpiment.craw_hurt",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/craw_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "craw_death": {
+    "subtitle": "sound.orpiment.craw_death",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/craw_death_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_death_2",
+        "stream": false
+      }
+    ]
+  },
+  "craw_step": {
+    "subtitle": "sound.orpiment.craw_step",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/craw_egg_crack_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_step_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_step_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_step_3",
+        "stream": false
+      }
+    ]
+  },
+  "craw_eat": {
+    "subtitle": "sound.orpiment.craw_eat",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/craw_eat_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_eat_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_eat_3",
+        "stream": false
+      }
+    ]
+  },
+  "craw_tired": {
+    "subtitle": "sound.orpiment.craw_tired",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/craw_tired_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_tired_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_tired_3",
+        "stream": false
+      }
+    ]
+  },
+  "craw_dash": {
+    "subtitle": "sound.orpiment.craw_dash",
+    "sounds": [
+      {
+        "name": "orpiment:orpiment/craw_dash_1",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_dash_2",
+        "stream": false
+      },
+      {
+        "name": "orpiment:orpiment/craw_dash_3",
+        "stream": false
+      }
+    ]
+  }
+}

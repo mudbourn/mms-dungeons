@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "orpiment:orpiment_amber_bricks",
+  "result": {
+    "id": "orpiment:orpiment_amber_brick_slab",
+    "count": 2
+  }
+}

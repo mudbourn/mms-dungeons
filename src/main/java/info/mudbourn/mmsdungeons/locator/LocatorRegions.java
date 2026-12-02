@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
+import info.mudbourn.mmsdungeons.mobs.RegistryAliases;
 import java.io.BufferedReader;
 import java.util.HashMap;
 import java.util.Map;
@@ -113,7 +114,7 @@ public final class LocatorRegions {
 
     private static int heights(ServerLevel dungeon, Holder<Structure> structure) {
         Identifier id = structure.unwrapKey().map(key -> key.identifier()).orElse(null);
-        if (id == null || !id.getNamespace().equals("mms_dungeons")) {
+        if (id == null || !RegistryAliases.isOurs(id.getNamespace())) {
             return ALL;
         }
         return HEIGHT_MASKS.computeIfAbsent(id, key -> readHeights(dungeon, key));

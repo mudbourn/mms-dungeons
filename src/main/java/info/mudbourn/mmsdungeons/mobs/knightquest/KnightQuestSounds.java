@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -18,7 +17,7 @@ public final class KnightQuestSounds {
     }
 
     private static SoundEvent register(String name) {
-        Identifier id = MmsDungeons.id(name);
+        Identifier id = KnightQuest.id(name);
         return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
     }
 }

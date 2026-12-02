@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": ["minecraft:iron_axe", "fangs_n_claws:giant_feather"],
+  "result": {
+    "id": "fangs_n_claws:tomahawk"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "orpiment:orpiment_amber",
+  "result": {
+    "id": "orpiment:orpiment_amber_wall"
+  }
+}

@@ -1,6 +1,6 @@
 package info.mudbourn.mmsdungeons.client.mobs.kobolds;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.kobolds.Kobolds;
 import info.mudbourn.mmsdungeons.mobs.kobolds.entity.AbstractKobold;
 import info.mudbourn.mmsdungeons.mobs.kobolds.entity.AbstractKoboldZombie;
 import info.mudbourn.mmsdungeons.mobs.kobolds.entity.ZomboType;
@@ -71,6 +71,6 @@ final class KoboldLooks {
     }
 
     private static Identifier texture(String path) {
-        return MmsDungeons.id("textures/entity/" + path + ".png");
+        return Kobolds.id("textures/entity/" + path + ".png");
     }
 }

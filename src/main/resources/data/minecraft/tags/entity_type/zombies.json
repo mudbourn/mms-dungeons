@@ -1,13 +1,13 @@
 {
   "replace": false,
   "values": [
-    "mms_dungeons:kobold_zombie",
-    "mms_dungeons:miner_zombie",
-    "mms_dungeons:icy_zombie",
-    "mms_dungeons:swamp_zombie",
-    "mms_dungeons:dark_oak_zombie",
-    "mms_dungeons:cherry_zombie",
-    "mms_dungeons:savanna_zombie",
-    "mms_dungeons:crimson_walker"
+    "kobolds:kobold_zombie",
+    "luminous_monsters:miner_zombie",
+    "luminous_monsters:icy_zombie",
+    "luminous_monsters:swamp_zombie",
+    "luminous_monsters:dark_oak_zombie",
+    "luminous_monsters:cherry_zombie",
+    "luminous_monsters:savanna_zombie",
+    "luminous_monsters:crimson_walker"
   ]
 }

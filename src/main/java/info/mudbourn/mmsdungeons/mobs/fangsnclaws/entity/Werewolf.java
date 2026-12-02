@@ -1,6 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws.entity;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClaws;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClawsSounds;
 import info.mudbourn.mmsrendercommon.trigger.GeoTriggers;
 import net.minecraft.core.registries.Registries;
@@ -38,7 +38,7 @@ import org.jetbrains.annotations.Nullable;
 // A fast, tall wolf-man that howls at its prey, claws, then bites, and shrugs off blows that are not silver.
 public class Werewolf extends StrikeMob {
 
-    public static final TagKey<Item> BANE = TagKey.create(Registries.ITEM, MmsDungeons.id("werewolf_bane"));
+    public static final TagKey<Item> BANE = TagKey.create(Registries.ITEM, FangsNClaws.id("werewolf_bane"));
     public static final int VARIANT_COUNT = 3;
 
     private static final EntityDataAccessor<Integer> VARIANT =

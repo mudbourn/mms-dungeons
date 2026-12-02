@@ -1,7 +1,7 @@
 package info.mudbourn.mmsdungeons.client.mobs.orpiment;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.orpiment.Orpiment;
 import info.mudbourn.mmsdungeons.mobs.orpiment.entity.Wraith;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
@@ -12,9 +12,9 @@ import org.joml.Matrix4f;
 
 public class WraithRenderer extends MobRenderer<Wraith, WraithRenderState, WraithModel> {
 
-    private static final Identifier NORMAL = MmsDungeons.id("textures/entity/orpiment/wraith_v2.png");
-    private static final Identifier PHASE_2 = MmsDungeons.id("textures/entity/orpiment/wraith_phase_2.png");
-    private static final Identifier EYES = MmsDungeons.id("textures/entity/orpiment/wraith_eyes.png");
+    private static final Identifier NORMAL = Orpiment.id("textures/entity/orpiment/wraith_v2.png");
+    private static final Identifier PHASE_2 = Orpiment.id("textures/entity/orpiment/wraith_phase_2.png");
+    private static final Identifier EYES = Orpiment.id("textures/entity/orpiment/wraith_eyes.png");
 
     public WraithRenderer(EntityRendererProvider.Context context) {
         super(context, new WraithModel(context.bakeLayer(OrpimentClient.WRAITH)), 0.5f);

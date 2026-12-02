@@ -1,6 +1,6 @@
 package info.mudbourn.mmsdungeons.client.mobs.orpiment;
 
-import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.mobs.orpiment.Orpiment;
 import info.mudbourn.mmsdungeons.mobs.orpiment.entity.Sap;
 import java.util.List;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -15,8 +15,8 @@ public class SapRenderer extends CubeRenderer<Sap, SapRenderState> {
             context,
             OrpimentClient.SAP,
             OrpimentClient.CUBE_OUTER,
-            MmsDungeons.id("textures/entity/orpiment/sap.png"),
-            MmsDungeons.id("textures/entity/orpiment/sap_eyes.png")
+            Orpiment.id("textures/entity/orpiment/sap.png"),
+            Orpiment.id("textures/entity/orpiment/sap_eyes.png")
         );
         this.addLayer(new SapItemsLayer(this));
     }

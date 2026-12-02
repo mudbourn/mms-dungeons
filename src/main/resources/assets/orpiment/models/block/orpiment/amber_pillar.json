@@ -1,0 +1,13 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "orpiment:block/orpiment/amber_pillar_top_v2",
+    "up": "orpiment:block/orpiment/amber_pillar_top_v2",
+    "north": "orpiment:block/orpiment/amber_pillar_side_v1.1",
+    "east": "orpiment:block/orpiment/amber_pillar_side_v1.1",
+    "south": "orpiment:block/orpiment/amber_pillar_side_v1.1",
+    "west": "orpiment:block/orpiment/amber_pillar_side_v1.1",
+    "particle": "orpiment:block/orpiment/amber_pillar_top_v2"
+  },
+  "render_type": "solid"
+}
