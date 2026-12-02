@@ -1,20 +1,12 @@
 {
   "placement": {
     "type": "mms_dungeons:labyrinth_cell",
-    "layer": "periculum",
+    "layer": "periculum_upper",
     "salt": 611820434
   },
   "structures": [
     {
       "structure": "mms_dungeons:ddd_labyrinth_periculum",
-      "weight": 1
-    },
-    {
-      "structure": "mms_dungeons:ddd_labyrinth_desert_periculum",
-      "weight": 1
-    },
-    {
-      "structure": "mms_dungeons:ddd_labyrinth_frozen_periculum",
       "weight": 1
     }
   ]

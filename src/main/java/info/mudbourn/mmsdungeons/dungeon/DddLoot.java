@@ -33,8 +33,8 @@ public final class DddLoot implements StructureProcessor {
         this.trial = base + "trial_reward";
     }
 
-    public static DddLoot of(DddRuin ruin) {
-        return ruin.sanctuary() ? SANCTUARY : DEEP;
+    public static DddLoot of(DddRuin.Level level) {
+        return level == DddRuin.Level.SANCTUARY ? SANCTUARY : DEEP;
     }
 
     @Override

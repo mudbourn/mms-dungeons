@@ -22,6 +22,7 @@ import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import org.jspecify.annotations.Nullable;
 
 // Cuts dead ends out of labyrinths and opens a few side tunnels as entrances.
 public final class DddPruning {
@@ -40,6 +41,7 @@ public final class DddPruning {
     private static final int SHELL_REACH = 12;
     private static final int[] DROP_INTERVALS = {0, 3, 2};
 
+    private static final int TUNNEL_LENGTH = 160;
     private static final int TUNNEL_SPACING = 24;
     // Doorways farthest from the core that are tried as tunnel starts.
     private static final int MAX_DOORWAYS = 48;
@@ -47,14 +49,18 @@ public final class DddPruning {
     private DddPruning() {
     }
 
-    // A doorway block of a labyrinth and the way it faces out.
-    private record Doorway(BlockPos pos, Direction facing) {
+    // A doorway block of a labyrinth, the way it faces out and the box of the piece it belongs to.
+    public record Doorway(BlockPos pos, Direction facing, BoundingBox owner) {
     }
 
-    // Returns the surviving pieces inside the labyrinth's Y band and footprint with entrance tunnels, or an empty list when no entrance reaches cave air.
-    public static List<StructurePiece> prune(
+    // The pieces that survive pruning, entrance tunnels included, and the open doorways of the reached rooms and halls.
+    public record Pruned(List<StructurePiece> pieces, List<Doorway> doorways) {
+    }
+
+    // Returns the surviving pieces inside the layer's Y band and footprint with entrance tunnels, or null when no entrance reaches cave air.
+    public static @Nullable Pruned prune(
         List<StructurePiece> pieces,
-        DddRuin ruin,
+        DddRuin.Level level,
         ChunkGenerator generator,
         RandomState randomState,
         StructureTemplateManager templates,
@@ -62,16 +68,16 @@ public final class DddPruning {
     ) {
         int count = pieces.size();
         if (count == 0 || !(pieces.get(0) instanceof PoolElementStructurePiece)) {
-            return pieces;
+            return new Pruned(pieces, List.of());
         }
         BlockPos core = pieces.get(0).getBoundingBox().getCenter();
         LabyrinthSites.Site site = LabyrinthSites.siteAt(core.getX(), core.getZ());
-        if (site == null || !allowed(pieces.get(0), ruin, site)) {
-            return List.of();
+        if (site == null || !allowed(pieces.get(0), level, site)) {
+            return null;
         }
         Kind[] kinds = new Kind[count];
         for (int i = 0; i < count; i++) {
-            kinds[i] = i == 0 ? Kind.START : allowed(pieces.get(i), ruin, site) ? classify(pieces.get(i)) : Kind.REMOVED;
+            kinds[i] = i == 0 ? Kind.START : allowed(pieces.get(i), level, site) ? classify(pieces.get(i)) : Kind.REMOVED;
         }
         boolean[][] links = links(pieces);
         boolean[] alive = new boolean[count];
@@ -91,9 +97,10 @@ public final class DddPruning {
         }
 
         boolean[] reached = reachable(links, alive);
-        List<DddEntranceTunnel> tunnels = findTunnels(pieces, kinds, reached, ruin, generator, randomState, templates, heights);
+        List<Doorway> doorways = doorways(pieces, kinds, reached, templates);
+        List<DddEntranceTunnel> tunnels = findTunnels(pieces, doorways, reached, level, generator, randomState, heights);
         if (tunnels.isEmpty()) {
-            return List.of();
+            return null;
         }
         List<StructurePiece> kept = new ArrayList<>();
         for (int i = 0; i < count; i++) {
@@ -102,13 +109,13 @@ public final class DddPruning {
             }
         }
         kept.addAll(tunnels);
-        return kept;
+        return new Pruned(kept, doorways);
     }
 
-    // Inside the labyrinth's Y band and its own site's footprint.
-    private static boolean allowed(StructurePiece piece, DddRuin ruin, LabyrinthSites.Site site) {
+    // Inside the layer's Y band and its own site's footprint.
+    private static boolean allowed(StructurePiece piece, DddRuin.Level level, LabyrinthSites.Site site) {
         BoundingBox box = piece.getBoundingBox();
-        return box.minY() >= ruin.minY() && box.maxY() <= ruin.maxY() && LabyrinthSites.insideFootprint(box, site);
+        return box.minY() >= level.minY() && box.maxY() <= level.maxY() && LabyrinthSites.insideFootprint(box, site);
     }
 
     private static Kind classify(StructurePiece piece) {
@@ -216,23 +223,8 @@ public final class DddPruning {
         return ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
     }
 
-    // Tunnels, a few per ruin, from doorways spread around the ruin out to cave air.
-    private static List<DddEntranceTunnel> findTunnels(
-        List<StructurePiece> pieces,
-        Kind[] kinds,
-        boolean[] alive,
-        DddRuin ruin,
-        ChunkGenerator generator,
-        RandomState randomState,
-        StructureTemplateManager templates,
-        LevelHeightAccessor heights
-    ) {
-        List<BoundingBox> ruins = new ArrayList<>();
-        for (int i = 0; i < pieces.size(); i++) {
-            if (alive[i]) {
-                ruins.add(pieces.get(i).getBoundingBox());
-            }
-        }
+    // The horizontal doorways of the reached rooms and halls.
+    private static List<Doorway> doorways(List<StructurePiece> pieces, Kind[] kinds, boolean[] alive, StructureTemplateManager templates) {
         RandomSource random = RandomSource.create(0L);
         List<Doorway> doorways = new ArrayList<>();
         for (int i = 0; i < pieces.size(); i++) {
@@ -242,19 +234,38 @@ public final class DddPruning {
             for (StructureTemplate.JigsawBlockInfo doorway : pool.getElement()
                 .getShuffledJigsawBlocks(templates, pool.getPosition(), pool.getRotation(), random)) {
                 if (JigsawBlock.getFrontFacing(doorway.state()).getAxis().isHorizontal()) {
-                    doorways.add(new Doorway(doorway.pos(), JigsawBlock.getFrontFacing(doorway.state())));
+                    doorways.add(new Doorway(doorway.pos(), JigsawBlock.getFrontFacing(doorway.state()), pieces.get(i).getBoundingBox()));
                 }
             }
         }
+        return doorways;
+    }
+
+    // Tunnels, a few per layer, from doorways spread around it out to cave air.
+    private static List<DddEntranceTunnel> findTunnels(
+        List<StructurePiece> pieces,
+        List<Doorway> doorways,
+        boolean[] alive,
+        DddRuin.Level level,
+        ChunkGenerator generator,
+        RandomState randomState,
+        LevelHeightAccessor heights
+    ) {
+        List<BoundingBox> ruins = new ArrayList<>();
+        for (int i = 0; i < pieces.size(); i++) {
+            if (alive[i]) {
+                ruins.add(pieces.get(i).getBoundingBox());
+            }
+        }
         BlockPos center = pieces.get(0).getBoundingBox().getCenter();
-        return tunnels(doorways, ruins, ruin, center, generator, randomState, heights);
+        return tunnels(doorways, ruins, level, center, generator, randomState, heights);
     }
 
     // Tunnels, a few per labyrinth, from the doorways farthest from the center out to cave air.
     private static List<DddEntranceTunnel> tunnels(
         List<Doorway> doorways,
         List<BoundingBox> ruins,
-        DddRuin ruin,
+        DddRuin.Level level,
         BlockPos center,
         ChunkGenerator generator,
         RandomState randomState,
@@ -268,8 +279,8 @@ public final class DddPruning {
         for (Doorway doorway : sorted.subList(0, Math.min(MAX_DOORWAYS, sorted.size()))) {
             List<BlockPos> shortest = null;
             for (int dropEvery : DROP_INTERVALS) {
-                int limit = shortest == null ? ruin.maxTunnelLength() : shortest.size() - 2;
-                List<BlockPos> path = walk(doorway.pos(), doorway.facing(), dropEvery, limit, ruin, reachBoxes, generator, randomState, heights);
+                int limit = shortest == null ? TUNNEL_LENGTH : shortest.size() - 2;
+                List<BlockPos> path = walk(doorway.pos(), doorway.facing(), dropEvery, limit, level, reachBoxes, generator, randomState, heights);
                 if (path != null && (shortest == null || path.size() < shortest.size())) {
                     shortest = path;
                 }
@@ -283,7 +294,7 @@ public final class DddPruning {
         List<DddEntranceTunnel> tunnels = new ArrayList<>();
         for (List<BlockPos> path : candidates) {
             BlockPos door = path.get(0);
-            if (tunnels.size() >= ruin.maxTunnels() || doors.stream().anyMatch(other -> other.distSqr(door) < TUNNEL_SPACING * TUNNEL_SPACING)) {
+            if (tunnels.size() >= level.maxTunnels() || doors.stream().anyMatch(other -> other.distSqr(door) < TUNNEL_SPACING * TUNNEL_SPACING)) {
                 continue;
             }
             doors.add(door);
@@ -298,7 +309,7 @@ public final class DddPruning {
         Direction facing,
         int dropEvery,
         int maxSteps,
-        DddRuin ruin,
+        DddRuin.Level level,
         BoxIndex reachBoxes,
         ChunkGenerator generator,
         RandomState randomState,
@@ -315,7 +326,7 @@ public final class DddPruning {
             if (dropEvery > 0 && (step + 1) % dropEvery == 0) {
                 pos = pos.below();
             }
-            if (pos.getY() < ruin.minY() || pos.getY() + 3 > ruin.maxY()) {
+            if (pos.getY() < level.minY() || pos.getY() + 3 > level.maxY()) {
                 return null;
             }
         }

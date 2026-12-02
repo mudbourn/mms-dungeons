@@ -6,7 +6,6 @@ import info.mudbourn.mmsdungeons.dungeon.DddRuin;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.dungeon.DungeonOverlaps;
 import info.mudbourn.mmsdungeons.dungeon.ReachableStructures;
-import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
@@ -21,7 +20,6 @@ import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
@@ -74,11 +72,11 @@ public abstract class DddPruneMixin {
         if (ruin == null) {
             return;
         }
-        List<StructurePiece> kept = DddPruning.prune(start.getPieces(), ruin, generator, randomState, templates, heights);
-        if (kept.isEmpty()) {
+        DddPruning.Pruned kept = DddPruning.prune(start.getPieces(), ruin.level(), generator, randomState, templates, heights);
+        if (kept == null || kept.pieces().isEmpty()) {
             cir.setReturnValue(StructureStart.INVALID_START);
             return;
         }
-        cir.setReturnValue(new StructureStart(start.getStructure(), chunkPos, references, new PiecesContainer(kept)));
+        cir.setReturnValue(new StructureStart(start.getStructure(), chunkPos, references, new PiecesContainer(kept.pieces())));
     }
 }

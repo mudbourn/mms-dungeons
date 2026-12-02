@@ -5,8 +5,9 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.datafixers.util.Either;
 import info.mudbourn.mmsdungeons.dungeon.AerialPortalRoom;
 import info.mudbourn.mmsdungeons.dungeon.DddPlacement;
-import info.mudbourn.mmsdungeons.dungeon.DddRuin;
+import info.mudbourn.mmsdungeons.dungeon.DddPlacing;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
@@ -32,11 +33,15 @@ public abstract class DddPieceMixin {
             target = "Lnet/minecraft/world/level/levelgen/structure/pools/SinglePoolElement;getSettings(Lnet/minecraft/world/level/block/Rotation;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/world/level/levelgen/structure/templatesystem/LiquidSettings;Z)Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;"
         )
     )
-    private StructurePlaceSettings mmsDungeons$noSpawners(StructurePlaceSettings settings, @Local(argsOnly = true) WorldGenLevel level) {
+    private StructurePlaceSettings mmsDungeons$noSpawners(
+        StructurePlaceSettings settings,
+        @Local(argsOnly = true) WorldGenLevel level,
+        @Local(argsOnly = true, ordinal = 0) BlockPos position
+    ) {
         boolean ddd = template.left().map(DddPlacement::isDddTemplate).orElse(false);
         if (ddd && DungeonDimension.isDungeon(level.getLevel())) {
             boolean portalRoom = template.left().map(AerialPortalRoom::isRoom).orElse(false);
-            DddPlacement.addProcessors(settings, DddRuin.placing(), DddRuin.placingMaterial(), portalRoom);
+            DddPlacement.addProcessors(settings, DddPlacing.layerAt(position.getY()), portalRoom);
         }
         return settings;
     }

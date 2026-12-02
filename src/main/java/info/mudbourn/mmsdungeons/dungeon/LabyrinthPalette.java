@@ -30,6 +30,7 @@ public final class LabyrinthPalette {
     private static final List<Map<Long, Integer>> CHOICES = List.of(
         new ConcurrentHashMap<>(),
         new ConcurrentHashMap<>(),
+        new ConcurrentHashMap<>(),
         new ConcurrentHashMap<>()
     );
     private static final Map<DddMaterial, DddMaterial> LUSH_MATERIALS = new ConcurrentHashMap<>();
@@ -37,19 +38,19 @@ public final class LabyrinthPalette {
     private LabyrinthPalette() {
     }
 
-    // The block set for the labyrinth of the given kind in the site holding the given core position.
-    public static DddMaterial at(ServerLevel level, ChunkGenerator generator, BlockPos core, DddRuin ruin) {
-        return material(choiceAt(level.getSeed(), generator, level.getChunkSource().randomState(), core, ruin), ruin.periculum());
+    // The block set for the labyrinth of the given layer in the site holding the given core position.
+    public static DddMaterial at(ServerLevel level, ChunkGenerator generator, BlockPos core, DddRuin.Level layer) {
+        return material(choiceAt(level.getSeed(), generator, level.getChunkSource().randomState(), core, layer), layer.periculum());
     }
 
-    // The palette choice of the labyrinth of the given kind in the site holding the given core position, saved by pieces that build in that palette later.
-    public static int choiceAt(long seed, ChunkGenerator generator, RandomState randomState, BlockPos core, DddRuin ruin) {
+    // The palette choice of the labyrinth of the given layer in the site holding the given core position, saved by pieces that build in that palette later.
+    public static int choiceAt(long seed, ChunkGenerator generator, RandomState randomState, BlockPos core, DddRuin.Level layer) {
         LabyrinthSites.Site site = LabyrinthSites.siteAt(seed, core.getX(), core.getZ());
         if (site == null) {
             return DEFAULT;
         }
         BiomeResolver resolver = generator.getBiomeSource().createUncachedResolver(randomState);
-        return choice(resolver, site, ruin.level());
+        return choice(resolver, site, layer);
     }
 
     // The block set of a saved palette choice; periculum labyrinths use deepslate when the choice is the default.

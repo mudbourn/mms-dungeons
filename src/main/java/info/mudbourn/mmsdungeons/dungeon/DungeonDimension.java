@@ -32,7 +32,8 @@ public final class DungeonDimension {
         DeepEntities.register();
         DeepRebuild.register();
         DddEntranceTunnel.register();
-        LabyrinthCorridor.register();
+        PericulumLabyrinth.register();
+        LabyrinthStairs.register();
         CavernDisc.register();
         CavernTunnels.register();
         CavernGrid.register();

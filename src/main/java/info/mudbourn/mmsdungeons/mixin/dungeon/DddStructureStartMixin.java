@@ -4,6 +4,7 @@ import info.mudbourn.mmsdungeons.dungeon.DddPlacement;
 import info.mudbourn.mmsdungeons.dungeon.DddRuin;
 import info.mudbourn.mmsdungeons.dungeon.LabyrinthPalette;
 import info.mudbourn.mmsdungeons.dungeon.LabyrinthSites;
+import info.mudbourn.mmsdungeons.dungeon.PericulumLabyrinth;
 import net.minecraft.core.BlockPos;
 import java.util.Optional;
 import net.minecraft.core.registries.Registries;
@@ -28,7 +29,7 @@ public abstract class DddStructureStartMixin {
             return;
         }
         Identifier id = context.registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey((Structure) (Object) this);
-        if (id == null || !DddPlacement.isPlacedDdd(id)) {
+        if (id == null || id.equals(PericulumLabyrinth.ID) || !DddPlacement.isPlacedDdd(id)) {
             return;
         }
         BlockPos position = stub.get().position();

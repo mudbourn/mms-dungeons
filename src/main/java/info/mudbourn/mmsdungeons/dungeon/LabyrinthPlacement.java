@@ -63,11 +63,17 @@ public final class LabyrinthPlacement extends RandomSpreadStructurePlacement {
         return LabyrinthSites.startChunk(seed, LabyrinthSites.nearest(seed, chunkX << 4, chunkZ << 4), layer);
     }
 
+    // Whether the site has the layer built together with this one.
+    private boolean paired(LabyrinthSites.Site site) {
+        DddRuin.Level below = layer.pairedBelow();
+        return below != null && LabyrinthSites.present(site, below);
+    }
+
     @Override
     protected boolean isPlacementChunk(ChunkGeneratorStructureState state, int chunkX, int chunkZ) {
         LabyrinthSites.Site site = LabyrinthSites.siteAt(state.getLevelSeed(), chunkX << 4, chunkZ << 4);
         return site != null
             && LabyrinthSites.startChunk(state.getLevelSeed(), site, layer).equals(new ChunkPos(chunkX, chunkZ))
-            && LabyrinthSites.present(site, layer);
+            && (LabyrinthSites.present(site, layer) || paired(site));
     }
 }

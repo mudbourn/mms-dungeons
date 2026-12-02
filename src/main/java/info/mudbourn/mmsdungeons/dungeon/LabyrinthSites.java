@@ -274,15 +274,19 @@ public final class LabyrinthSites {
         return site != null && present(site, DddRuin.Level.SANCTUARY);
     }
 
-    // Whether a position is labyrinth rock: inside a present layer's footprint and band.
+    // Whether a position is labyrinth rock: inside a present layer's footprint and solid rock.
     public static boolean isSolid(int x, int y, int z) {
         Site site = siteAt(x, z);
         return site != null && solid(site, y);
     }
 
     private static boolean solid(Site site, int y) {
-        DddRuin.Level level = DddRuin.Level.at(y);
-        return level != null && present(site, level);
+        for (DddRuin.Level level : DddRuin.Level.values()) {
+            if (level.holds(y) && present(site, level)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Labyrinth rock density: 1 inside a present layer, fading with noise to -1 near the footprint's edge, and -1000 outside.
@@ -308,7 +312,7 @@ public final class LabyrinthSites {
         return site.contains(box.minX(), box.minZ()) && site.contains(box.maxX(), box.maxZ());
     }
 
-    // Whether any part of a box lies in a present layer's footprint and band.
+    // Whether any part of a box lies in a present layer's footprint and solid rock.
     public static boolean touchesLabyrinth(BoundingBox box) {
         for (int chunkX = box.minX() >> 4; chunkX <= box.maxX() >> 4; chunkX++) {
             for (int chunkZ = box.minZ() >> 4; chunkZ <= box.maxZ() >> 4; chunkZ++) {
@@ -317,7 +321,7 @@ public final class LabyrinthSites {
                     continue;
                 }
                 for (DddRuin.Level level : DddRuin.Level.values()) {
-                    if (present(site, level) && box.minY() <= level.maxY() && box.maxY() >= level.minY()) {
+                    if (present(site, level) && box.minY() <= level.solidMaxY() && box.maxY() >= level.solidMinY()) {
                         return true;
                     }
                 }
@@ -390,8 +394,10 @@ public final class LabyrinthSites {
 
         @Override
         public void carve(int x, int y, int z) {
-            DddRuin.Level level = DddRuin.Level.at(y);
-            boolean rock = level != null && (layers >> level.ordinal() & 1) != 0;
+            boolean rock = false;
+            for (DddRuin.Level level : DddRuin.Level.values()) {
+                rock |= level.holds(y) && (layers >> level.ordinal() & 1) != 0;
+            }
             if (!rock) {
                 output.carve(x, y, z);
             }

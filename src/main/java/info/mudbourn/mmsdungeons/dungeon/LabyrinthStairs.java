@@ -14,7 +14,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,44 +23,46 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
-// A 3 wide, 4 tall corridor in its labyrinth's block set, walled, floored and roofed throughout, from a labyrinth doorway to a shaft at the edge of its own band, where the adjacent layer's half meets it.
-public final class LabyrinthCorridor extends StructurePiece {
+// A 3 wide, 4 tall stairwell walled, floored and roofed in the labyrinth palettes, from a doorway of the upper Periculum labyrinth down to one of the lower, built by the structure that owns both ends.
+public final class LabyrinthStairs extends StructurePiece {
 
     public static StructurePieceType TYPE;
 
     private static final int HEIGHT = 4;
     private static final int LANTERN_EVERY = 10;
-    private static final int NO_PALETTE = -1;
 
     private final long[] path;
     private final int[] territory;
     private final int[] ruinBoxes;
-    private final int palette;
-    private final boolean periculum;
+    private final int upperPalette;
+    private final int lowerPalette;
+    private final int splitY;
 
-    public LabyrinthCorridor(List<BlockPos> path, BoundingBox territory, List<BoundingBox> ruins, int palette, boolean periculum) {
+    public LabyrinthStairs(List<BlockPos> path, BoundingBox territory, List<BoundingBox> ruins, int upperPalette, int lowerPalette, int splitY) {
         super(TYPE, 0, boundsOf(path, territory));
-        this.palette = palette;
-        this.periculum = periculum;
+        this.upperPalette = upperPalette;
+        this.lowerPalette = lowerPalette;
+        this.splitY = splitY;
         this.path = path.stream().mapToLong(BlockPos::asLong).toArray();
         this.territory = pack(List.of(territory));
         this.ruinBoxes = pack(ruins.stream().filter(box -> box.intersects(this.boundingBox)).toList());
     }
 
-    public LabyrinthCorridor(CompoundTag tag) {
+    public LabyrinthStairs(CompoundTag tag) {
         super(TYPE, tag);
         this.path = tag.getLongArray("Path").orElse(new long[0]);
         this.territory = tag.getIntArray("Territory").orElse(new int[6]);
         this.ruinBoxes = tag.getIntArray("Ruins").orElse(new int[0]);
-        this.palette = tag.getIntOr("Palette", NO_PALETTE);
-        this.periculum = tag.getBooleanOr("Periculum", false);
+        this.upperPalette = tag.getIntOr("UpperPalette", 0);
+        this.lowerPalette = tag.getIntOr("LowerPalette", 0);
+        this.splitY = tag.getIntOr("SplitY", 0);
     }
 
     public static void register() {
         TYPE = Registry.register(
             BuiltInRegistries.STRUCTURE_PIECE,
             MmsDungeons.id("labyrinth_corridor"),
-            (StructurePieceType.ContextlessType) LabyrinthCorridor::new
+            (StructurePieceType.ContextlessType) LabyrinthStairs::new
         );
     }
 
@@ -101,8 +102,9 @@ public final class LabyrinthCorridor extends StructurePiece {
         tag.putLongArray("Path", this.path);
         tag.putIntArray("Territory", this.territory);
         tag.putIntArray("Ruins", this.ruinBoxes);
-        tag.putInt("Palette", this.palette);
-        tag.putBoolean("Periculum", this.periculum);
+        tag.putInt("UpperPalette", this.upperPalette);
+        tag.putInt("LowerPalette", this.lowerPalette);
+        tag.putInt("SplitY", this.splitY);
     }
 
     @Override
@@ -117,9 +119,8 @@ public final class LabyrinthCorridor extends StructurePiece {
     ) {
         BoundingBox own = unpack(this.territory).get(0);
         BoxIndex ruins = new BoxIndex(unpack(this.ruinBoxes));
-        DddMaterial material = this.palette == NO_PALETTE
-            ? savedBeforePalettes()
-            : LabyrinthPalette.material(this.palette, this.periculum);
+        DddMaterial upper = LabyrinthPalette.material(this.upperPalette, true);
+        DddMaterial lower = LabyrinthPalette.material(this.lowerPalette, true);
 
         LongOpenHashSet interior = new LongOpenHashSet();
         // Only path cells whose 3 by 3 cross section, plus its wall, reaches into this chunk.
@@ -132,14 +133,12 @@ public final class LabyrinthCorridor extends StructurePiece {
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
                     for (int dy = 0; dy < HEIGHT; dy++) {
-                        long block = BlockPos.asLong(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
-                        interior.add(block);
+                        interior.add(BlockPos.asLong(center.getX() + dx, center.getY() + dy, center.getZ() + dz));
                     }
                 }
             }
         }
 
-        BlockState wall = material.apply(Blocks.STONE_BRICKS.defaultBlockState());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (long packed : interior) {
             pos.set(packed);
@@ -149,7 +148,7 @@ public final class LabyrinthCorridor extends StructurePiece {
             for (Direction side : Direction.values()) {
                 BlockPos next = pos.relative(side);
                 if (!interior.contains(next.asLong()) && writable(next, chunkBB, own, ruins)) {
-                    level.setBlock(next, wall, 2);
+                    level.setBlock(next, materialAt(next.getY(), upper, lower).apply(Blocks.STONE_BRICKS.defaultBlockState()), 2);
                 }
             }
         }
@@ -157,11 +156,8 @@ public final class LabyrinthCorridor extends StructurePiece {
         for (int i = 1; i < this.path.length; i++) {
             BlockPos from = BlockPos.of(this.path[i - 1]);
             BlockPos to = BlockPos.of(this.path[i]);
-            if (from.getX() == to.getX() && from.getZ() == to.getZ()) {
-                ladder(level, from, interior, chunkBB, own, ruins);
-                ladder(level, to, interior, chunkBB, own, ruins);
-            } else if (from.getY() != to.getY()) {
-                stairs(level, from, to, material, chunkBB, own, ruins);
+            if (from.getY() != to.getY()) {
+                stairs(level, from, to, materialAt(Math.min(from.getY(), to.getY()), upper, lower), chunkBB, own, ruins);
             }
         }
 
@@ -172,26 +168,21 @@ public final class LabyrinthCorridor extends StructurePiece {
             }
             BlockPos lamp = center.above(HEIGHT - 1);
             if (writable(lamp, chunkBB, own, ruins) && level.getBlockState(lamp).isAir()) {
-                level.setBlock(lamp, material.apply(Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true)), 2);
+                BlockState lantern = Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
+                level.setBlock(lamp, materialAt(lamp.getY(), upper, lower).apply(lantern), 2);
             }
         }
     }
 
-    // The block set a piece saved before palettes were recorded takes from the structure being placed.
-    private static DddMaterial savedBeforePalettes() {
-        DddMaterial material = DddRuin.placingMaterial();
-        if (material != null) {
-            return material;
-        }
-        DddRuin ruin = DddRuin.placing();
-        return ruin != null ? DddMaterial.of(ruin) : DddMaterial.STONE;
+    private DddMaterial materialAt(int y, DddMaterial upper, DddMaterial lower) {
+        return y >= this.splitY ? upper : lower;
     }
 
     private static boolean writable(BlockPos pos, BoundingBox chunkBB, BoundingBox own, BoxIndex ruins) {
         return chunkBB.isInside(pos) && own.isInside(pos) && !ruins.contains(pos.getX(), pos.getY(), pos.getZ());
     }
 
-    // A row of stairs across the corridor on the upper step's floor, climbing toward it.
+    // A row of stairs across the stairwell on the upper step's floor, climbing toward it.
     private static void stairs(
         WorldGenLevel level,
         BlockPos from,
@@ -210,31 +201,6 @@ public final class LabyrinthCorridor extends StructurePiece {
             BlockPos pos = new BlockPos(high.getX(), low.getY(), high.getZ()).relative(across, offset);
             if (writable(pos, chunkBB, own, ruins)) {
                 level.setBlock(pos, step, 2);
-            }
-        }
-    }
-
-    // A ladder step only where the block behind it is, or is about to become, the shaft's own wall or other solid rock.
-    private static void ladder(
-        WorldGenLevel level,
-        BlockPos center,
-        LongOpenHashSet interior,
-        BoundingBox chunkBB,
-        BoundingBox own,
-        BoxIndex ruins
-    ) {
-        for (int dy = 0; dy < HEIGHT; dy++) {
-            BlockPos pos = center.offset(0, dy, -1);
-            BlockPos behind = pos.north();
-            boolean wallBuilt = !interior.contains(behind.asLong())
-                && own.isInside(behind)
-                && !ruins.contains(behind.getX(), behind.getY(), behind.getZ());
-            if (!writable(pos, chunkBB, own, ruins)) {
-                continue;
-            }
-            boolean backed = wallBuilt || chunkBB.isInside(behind) && level.getBlockState(behind).isFaceSturdy(level, behind, Direction.SOUTH);
-            if (backed && level.getBlockState(pos).isAir()) {
-                level.setBlock(pos, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH), 2);
             }
         }
     }

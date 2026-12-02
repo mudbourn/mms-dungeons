@@ -41,10 +41,6 @@ public final class DddMaterial implements StructureProcessor {
         return accent;
     }
 
-    public static DddMaterial of(DddRuin ruin) {
-        return ruin.periculum() ? DEEPSLATE : STONE;
-    }
-
     @Override
     public StructureTemplate.@Nullable StructureBlockInfo processBlock(
         LevelReader level,
