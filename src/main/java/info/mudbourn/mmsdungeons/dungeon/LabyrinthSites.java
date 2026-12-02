@@ -34,8 +34,8 @@ public final class LabyrinthSites {
 
     private static final long SALT = 0x6C616279726E7468L;
     private static final long RING_SALT = 0x72696E6773L;
-    // Sites whose center is this close to an Aerial Hell cavern center lose the layers that meet its band.
-    private static final double CAVERN_CLEARANCE = FOOTPRINT_BLOCKS * 0.71 + 120.0;
+    // Sites whose footprint comes this close to an Aerial Hell cavern center, the reach of its tunnels, lose the layers that meet its band.
+    private static final double CAVERN_CLEARANCE = 120.0;
     private static final int CAVERN_BOTTOM = -125;
     private static final int CAVERN_TOP = -80;
 
@@ -328,7 +328,17 @@ public final class LabyrinthSites {
 
     private static boolean clearOfCaverns(Site site, DddRuin.Level level) {
         boolean meetsCavern = level.minY() <= CAVERN_TOP && level.maxY() >= CAVERN_BOTTOM;
-        return !meetsCavern || CavernGrid.distanceToCenter(site.centerX(), site.centerZ()) > CAVERN_CLEARANCE;
+        if (!meetsCavern) {
+            return true;
+        }
+        long center = CavernGrid.nearestCenter(site.centerX(), site.centerZ());
+        if (center == CavernGrid.NONE) {
+            return true;
+        }
+        double half = FOOTPRINT_BLOCKS / 2.0;
+        double outsideX = Math.max(0.0, Math.abs(CavernGrid.centerX(center) - site.centerX()) - half);
+        double outsideZ = Math.max(0.0, Math.abs(CavernGrid.centerZ(center) - site.centerZ()) - half);
+        return Math.sqrt(outsideX * outsideX + outsideZ * outsideZ) > CAVERN_CLEARANCE;
     }
 
     // Whether no Alex's Caves biome shows at the footprint's center or quarter points at the layer's check heights.
