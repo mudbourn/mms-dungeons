@@ -45,7 +45,7 @@ public final class DddPlacement {
         settings.addProcessor(DddTrialBoss.INSTANCE);
         settings.getProcessors().add(0, OpenDoorways.INSTANCE);
         if (portalRoom) {
-            settings.getProcessors().add(0, new AerialPortalRoom(ruin == null));
+            settings.getProcessors().add(0, new AerialPortalRoom());
         }
         if (ruin == null) {
             settings.addProcessor(new RemovedBlocks(null));

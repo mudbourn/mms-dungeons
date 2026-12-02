@@ -2,14 +2,12 @@ package info.mudbourn.mmsdungeons.dungeon;
 
 import com.mojang.serialization.MapCodec;
 import info.mudbourn.mmsdungeons.MmsDungeons;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -17,17 +15,15 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.JigsawBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.jspecify.annotations.Nullable;
 
-// Turns Deadly Deadly Dungeon's ruined Nether portal trial room into a ruined Aerial Hell portal room with a stellar lighter reward.
+// Turns Deadly Deadly Dungeon's ruined Nether portal trial room into a ruined Aerial Hell portal room with a stellar lighter and frame blocks as the reward.
 public final class AerialPortalRoom implements StructureProcessor {
 
     public static final String NORMAL_LOOT = MmsDungeons.MOD_ID + ":aerial_portal/trial_normal";
@@ -41,41 +37,40 @@ public final class AerialPortalRoom implements StructureProcessor {
         "aerialhell:mud_golem",
         "aerialhell:stellar_stone_automaton"
     );
-    private static final List<String> STONES = List.of(
-        "aerialhell:stellar_cobblestone",
-        "aerialhell:stellar_cobblestone",
-        "aerialhell:stellar_cobblestone",
-        "aerialhell:stellar_cobblestone",
-        "aerialhell:mossy_stellar_cobblestone",
-        "aerialhell:mossy_stellar_cobblestone",
-        "aerialhell:mossy_stellar_cobblestone",
-        "aerialhell:stellar_stone",
-        "aerialhell:stellar_stone",
-        "aerialhell:stellar_stone"
+    // Ground blocks around Aerial Hell's ground portal ruins, weighted as its first ruin uses them.
+    private static final Map<String, Integer> GROUND = Map.of(
+        "aerialhell:stellar_dirt", 37,
+        "aerialhell:stellar_coarse_dirt", 13,
+        "aerialhell:stellar_stone_bricks", 10,
+        "aerialhell:stellar_cobblestone", 10,
+        "aerialhell:mossy_stellar_cobblestone", 5,
+        "aerialhell:polished_glaucophanite", 4
     );
-    private static final int DOOR_WIDTH = 1;
-    private static final int DOOR_HEIGHT = 3;
-    private static final int DOOR_DEPTH = 2;
 
-    private final boolean openDoors;
+    // Blocks that fill the missing frame slots of Aerial Hell's ruined portals.
+    private static final List<String> JUNK = List.of("aerialhell:stellar_cobblestone", "aerialhell:mossy_stellar_cobblestone");
+
     private final Map<Block, Block> swaps = new HashMap<>();
-    private final List<Block> stones = new ArrayList<>();
-    private final List<Door> doors = new ArrayList<>();
+    private final List<Block> groundMix = new ArrayList<>();
+    private final List<Block> junk = new ArrayList<>();
 
-    // openDoors cuts a doorway where each hall of the room would have connected, for a room standing alone.
-    public AerialPortalRoom(boolean openDoors) {
-        this.openDoors = openDoors;
+    public AerialPortalRoom() {
         swap(Blocks.OBSIDIAN, "aerialhell:stellar_portal_frame_block");
-        swap(Blocks.CRYING_OBSIDIAN, "aerialhell:stellar_portal_frame_ore");
-        swap(Blocks.MAGMA_BLOCK, "aerialhell:magmatic_gel_block");
-        swap(Blocks.FIRE, "aerialhell:crystallized_fire");
-        swap(Blocks.LAVA, "aerialhell:liquid_of_the_gods");
-        for (String id : STONES) {
+        swap(Blocks.MAGMA_BLOCK, "aerialhell:stellar_coarse_dirt");
+        swap(Blocks.LAVA, "aerialhell:stellar_coarse_dirt");
+        swap(Blocks.FIRE, "aerialhell:fluorite_lantern");
+        for (String id : JUNK) {
             Block block = block(id);
             if (block != null) {
-                stones.add(block);
+                junk.add(block);
             }
         }
+        GROUND.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+            Block block = block(entry.getKey());
+            for (int i = 0; block != null && i < entry.getValue(); i++) {
+                groundMix.add(block);
+            }
+        });
     }
 
     public static boolean isRoom(Identifier template) {
@@ -106,17 +101,11 @@ public final class AerialPortalRoom implements StructureProcessor {
         if (state.is(Blocks.TRIAL_SPAWNER) && nbt != null) {
             return swapSpawner(info, nbt);
         }
-        if (state.is(Blocks.JIGSAW) && nbt != null && openDoors) {
-            // The block state is still in template space here; only the position has been moved, so turn the facing to match.
-            Direction front = JigsawBlock.getFrontFacing(state.mirror(settings.getMirror()).rotate(settings.getRotation()));
-            if (front.getAxis().isHorizontal() && nbt.getStringOr("pool", "").contains("/halls_")) {
-                doors.add(new Door(info.pos(), front));
-            }
-            return info;
+        if (state.is(Blocks.NETHERRACK) && !groundMix.isEmpty()) {
+            return pick(info, groundMix);
         }
-        if (state.is(Blocks.NETHERRACK) && !stones.isEmpty()) {
-            Block stone = stones.get(Math.floorMod((int) Mth.getSeed(info.pos()), stones.size()));
-            return new StructureTemplate.StructureBlockInfo(info.pos(), stone.defaultBlockState(), info.nbt());
+        if (state.is(Blocks.CRYING_OBSIDIAN) && !junk.isEmpty()) {
+            return pick(info, junk);
         }
         Block target = swaps.get(state.getBlock());
         if (target == null) {
@@ -126,38 +115,13 @@ public final class AerialPortalRoom implements StructureProcessor {
     }
 
     @Override
-    public List<StructureTemplate.StructureBlockInfo> finalizeProcessing(
-        ServerLevelAccessor level,
-        BlockPos offset,
-        BlockPos pivot,
-        List<StructureTemplate.StructureBlockInfo> originals,
-        List<StructureTemplate.StructureBlockInfo> processed,
-        StructurePlaceSettings settings
-    ) {
-        if (doors.isEmpty()) {
-            return processed;
-        }
-        int floor = Integer.MAX_VALUE;
-        for (StructureTemplate.StructureBlockInfo info : processed) {
-            floor = Math.min(floor, info.pos().getY());
-        }
-        LongOpenHashSet cells = new LongOpenHashSet();
-        for (Door door : doors) {
-            if (door.pos().getY() == floor) {
-                door.addCells(cells);
-            }
-        }
-        List<StructureTemplate.StructureBlockInfo> out = new ArrayList<>(processed.size());
-        for (StructureTemplate.StructureBlockInfo info : processed) {
-            boolean cut = cells.contains(info.pos().asLong());
-            out.add(cut ? new StructureTemplate.StructureBlockInfo(info.pos(), Blocks.AIR.defaultBlockState(), null) : info);
-        }
-        return out;
-    }
-
-    @Override
     public MapCodec<? extends StructureProcessor> codec() {
         return MapCodec.unit(this);
+    }
+
+    private static StructureTemplate.StructureBlockInfo pick(StructureTemplate.StructureBlockInfo info, List<Block> blocks) {
+        Block block = blocks.get(Math.floorMod((int) Mth.getSeed(info.pos()), blocks.size()));
+        return new StructureTemplate.StructureBlockInfo(info.pos(), block.defaultBlockState(), info.nbt());
     }
 
     private void swap(Block from, String to) {
@@ -204,20 +168,5 @@ public final class AerialPortalRoom implements StructureProcessor {
     private static boolean mobExists(String id) {
         Identifier key = Identifier.tryParse(id);
         return key != null && BuiltInRegistries.ENTITY_TYPE.containsKey(key);
-    }
-
-    private record Door(BlockPos pos, Direction front) {
-
-        void addCells(LongOpenHashSet cells) {
-            Direction inward = front.getOpposite();
-            Direction side = front.getClockWise();
-            for (int depth = 0; depth <= DOOR_DEPTH; depth++) {
-                for (int height = 1; height <= DOOR_HEIGHT; height++) {
-                    for (int across = -DOOR_WIDTH; across <= DOOR_WIDTH; across++) {
-                        cells.add(pos.relative(inward, depth).above(height).relative(side, across).asLong());
-                    }
-                }
-            }
-        }
     }
 }
