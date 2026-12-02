@@ -4,12 +4,15 @@ import com.mojang.serialization.MapCodec;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
@@ -80,7 +83,7 @@ public final class DddTrialBoss implements StructureProcessor {
         if (nbt == null || !info.state().is(Blocks.TRIAL_SPAWNER) || AerialPortalRoom.isPortalSpawner(nbt)) {
             return info;
         }
-        String biome = level.getBiome(targetPosition).unwrapKey().map(key -> key.identifier().toString()).orElse("");
+        String biome = biomeAt(level, targetPosition);
         Boss boss = pick(BY_BIOME.getOrDefault(biome, FALLBACK), targetPosition);
         CompoundTag copy = nbt.copy();
         copy.remove("spawn_data");
@@ -94,6 +97,18 @@ public final class DddTrialBoss implements StructureProcessor {
     @Override
     public MapCodec<? extends StructureProcessor> codec() {
         return MapCodec.unit(this);
+    }
+
+    // Asks the biome source instead of the level: a spawner can sit outside the chunks the generation region holds,
+    // and reading the level there throws "Requested chunk unavailable during world generation".
+    private static String biomeAt(LevelReader level, BlockPos pos) {
+        if (!(level instanceof WorldGenLevel region)) {
+            return "";
+        }
+        ServerChunkCache chunks = region.getLevel().getChunkSource();
+        return chunks.getGenerator().getBiomeSource().createUncachedResolver(chunks.randomState())
+            .getNoiseBiome(QuartPos.fromBlock(pos.getX()), QuartPos.fromBlock(pos.getY()), QuartPos.fromBlock(pos.getZ()))
+            .unwrapKey().map(key -> key.identifier().toString()).orElse("");
     }
 
     private static Boss pick(List<Boss> options, BlockPos pos) {

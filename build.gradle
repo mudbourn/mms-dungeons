@@ -71,11 +71,14 @@ def netherDescentBiomes = [
 tasks.register("generateNetherDescentPack") {
     def dataDir = file("src/main/resources/data/mms_dungeons")
     def branches = file("src/nether_descent/material_rule_branches.json")
+    // Lowers Nether Descent's share of the vanilla nether from its default weight of 10.
+    def region = file("src/nether_descent/nether_descent_region.json")
     def packDir = layout.buildDirectory.dir("generated/nether_descent")
     inputs.files(
         new File(dataDir, "dimension/dungeon.json"),
         new File(dataDir, "worldgen/material_rule/dungeon.json"),
-        branches
+        branches,
+        region
     )
     inputs.property "biomes", netherDescentBiomes
     outputs.dir(packDir)
@@ -99,14 +102,7 @@ tasks.register("generateNetherDescentPack") {
         def dimension = slurper.parse(new File(dataDir, "dimension/dungeon.json"))
         def entries = dimension.generator.biome_source.biomes
         netherDescentBiomes.each { vanilla, descent ->
-            entries.findAll { it.biome == vanilla }.each { cell ->
-                def range = cell.parameters.continentalness
-                def middle = (range[0] + range[1]) / 2
-                def upper = new LinkedHashMap(cell.parameters)
-                upper.continentalness = [middle, range[1]]
-                cell.parameters.continentalness = [range[0], middle]
-                entries << [biome: descent, parameters: upper]
-            }
+            entries.findAll { it.biome == vanilla }.each { it.biome = descent }
         }
         write(new File(root, "data/mms_dungeons/dimension/dungeon.json"), dimension)
 
@@ -114,6 +110,7 @@ tasks.register("generateNetherDescentPack") {
         def at = rule.sequence.indexOf("minecraft:overworld/copper_ore_vein")
         rule.sequence.addAll(at, slurper.parse(branches))
         write(new File(root, "data/mms_dungeons/worldgen/material_rule/dungeon.json"), rule)
+        write(new File(root, "data/netherdescent/lithostitched/region/nether_descent.json"), slurper.parse(region))
     }
 }
 

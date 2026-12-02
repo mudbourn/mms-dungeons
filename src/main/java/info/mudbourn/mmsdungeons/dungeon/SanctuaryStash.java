@@ -81,13 +81,20 @@ public final class SanctuaryStash {
                 IO.execute(() -> write(tag, file));
             }
         }
+        // C2ME calls this on a worker thread, and PoiManager is only safe on the server thread.
+        // The chunk reaches full status on the server thread later, so this runs before it adds new points of interest.
+        level.getServer().execute(() -> clearDeepPoi(poi, pos));
+        DungeonGeneration.claim(pos);
+        return new ProtoChunk(pos, UpgradeData.EMPTY, level, data.containerFactory(), null);
+    }
+
+    // Removes the stale Deep Region's points of interest from a rebuilt chunk.
+    private static void clearDeepPoi(PoiManager poi, ChunkPos pos) {
         List<BlockPos> deepPoi = poi.getInChunk(type -> true, pos, PoiManager.Occupancy.ANY)
             .map(PoiRecord::getPos)
             .filter(at -> at.getY() < BOTTOM)
             .toList();
         deepPoi.forEach(poi::remove);
-        DungeonGeneration.claim(pos);
-        return new ProtoChunk(pos, UpgradeData.EMPTY, level, data.containerFactory(), null);
     }
 
     // Puts a stashed Sanctuary back over a rebuilt chunk before its light is worked out.

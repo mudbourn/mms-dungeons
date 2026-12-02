@@ -1,0 +1,11 @@
+{
+  "biomes": [
+    "netherdescent:sythian_torrids",
+    "netherdescent:crimson_gardens",
+    "netherdescent:arisian_undergrowth",
+    "netherdescent:embur_bog",
+    "netherdescent:wailing_garth"
+  ],
+  "dimension": "minecraft:the_nether",
+  "weight": 3
+}

@@ -107,7 +107,7 @@ public abstract class PericulumSpreadMixin {
             return biome;
         }
         Climate.TargetPoint target = sampler.sample(x, y, z);
-        OptionalLong cell = NetherPatches.cell(x, z, mmsDungeons$vanillaCount());
+        OptionalLong cell = NetherPatches.cell(x, z, mmsDungeons$poolCount());
         if (cell.isPresent()) {
             Holder<Biome> paired = mmsDungeons$pair(cell.getAsLong(), target.continentalness() >= PAIR_SPLIT);
             if (paired != null) {
@@ -126,28 +126,28 @@ public abstract class PericulumSpreadMixin {
 
     @Unique
     private Holder<Biome> mmsDungeons$pair(long cell, boolean second) {
-        List<Holder<Biome>> vanilla = mmsDungeons$netherBiomes().stream().filter(h -> mmsDungeons$isVanilla(h)).toList();
-        List<Holder<Biome>> descent = mmsDungeons$netherBiomes().stream().filter(h -> !mmsDungeons$isVanilla(h)).toList();
-        if (vanilla.isEmpty()) {
+        List<Holder<Biome>> pool = mmsDungeons$pool();
+        if (pool.isEmpty()) {
             return null;
         }
-        int first = NetherPatches.leader(cell, vanilla.size());
-        if (!second) {
-            return vanilla.get(first);
+        int first = NetherPatches.leader(cell, pool.size());
+        if (!second || pool.size() < 2) {
+            return pool.get(first);
         }
         long other = cell >>> 24;
-        if (!descent.isEmpty()) {
-            return descent.get((int) Math.floorMod(other, (long) descent.size()));
-        }
-        if (vanilla.size() < 2) {
-            return vanilla.get(first);
-        }
-        return vanilla.get((first + 1 + (int) Math.floorMod(other, (long) vanilla.size() - 1)) % vanilla.size());
+        return pool.get((first + 1 + (int) Math.floorMod(other, (long) pool.size() - 1)) % pool.size());
+    }
+
+    // Nether Descent biomes when it is installed, otherwise the vanilla nether biomes.
+    @Unique
+    private List<Holder<Biome>> mmsDungeons$pool() {
+        List<Holder<Biome>> descent = mmsDungeons$netherBiomes().stream().filter(h -> !mmsDungeons$isVanilla(h)).toList();
+        return descent.isEmpty() ? mmsDungeons$netherBiomes() : descent;
     }
 
     @Unique
-    private int mmsDungeons$vanillaCount() {
-        return Math.max(1, (int) mmsDungeons$netherBiomes().stream().filter(h -> mmsDungeons$isVanilla(h)).count());
+    private int mmsDungeons$poolCount() {
+        return Math.max(1, mmsDungeons$pool().size());
     }
 
     @Unique
