@@ -23,7 +23,7 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
-// A 3 wide, 4 tall stairwell walled, floored and roofed in the labyrinth palettes, from a doorway of the upper Periculum labyrinth down to one of the lower, built by the structure that owns both ends.
+// A 3 wide, 4 tall stairwell walled, floored and roofed in the labyrinth palettes, from a doorway of the upper Periculum labyrinth down to one of the lower, built by the structure that owns both ends. Each doorway is cut to the stairwell's full width.
 public final class LabyrinthStairs extends StructurePiece {
 
     public static StructurePieceType TYPE;
@@ -123,6 +123,8 @@ public final class LabyrinthStairs extends StructurePiece {
         DddMaterial lower = LabyrinthPalette.material(this.lowerPalette, true);
 
         LongOpenHashSet interior = new LongOpenHashSet();
+        // The doorway cells at both ends, opened to the stairwell's full width even through the ruin's own wall.
+        LongOpenHashSet openings = new LongOpenHashSet();
         // Only path cells whose 3 by 3 cross section, plus its wall, reaches into this chunk.
         BoundingBox near = chunkBB.inflatedBy(2);
         for (int i = 0; i < this.path.length; i++) {
@@ -133,7 +135,11 @@ public final class LabyrinthStairs extends StructurePiece {
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
                     for (int dy = 0; dy < HEIGHT; dy++) {
-                        interior.add(BlockPos.asLong(center.getX() + dx, center.getY() + dy, center.getZ() + dz));
+                        long cell = BlockPos.asLong(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+                        interior.add(cell);
+                        if (i == 0 || i == this.path.length - 1) {
+                            openings.add(cell);
+                        }
                     }
                 }
             }
@@ -142,7 +148,8 @@ public final class LabyrinthStairs extends StructurePiece {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (long packed : interior) {
             pos.set(packed);
-            if (writable(pos, chunkBB, own, ruins)) {
+            boolean opening = openings.contains(packed) && chunkBB.isInside(pos) && own.isInside(pos);
+            if (opening || writable(pos, chunkBB, own, ruins)) {
                 level.setBlock(pos, Blocks.CAVE_AIR.defaultBlockState(), 2);
             }
             for (Direction side : Direction.values()) {

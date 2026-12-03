@@ -62,7 +62,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
@@ -187,7 +186,6 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
     private ItemStack stowedMelee = ItemStack.EMPTY;
     private int tier = 1;
     private boolean classChosen;
-    private static final Identifier LEADER_HEALTH = MmsDungeons.id("warband_leader_health");
 
     // Offsets within two blocks, nearest first, tried when pushing a stuck member out of a wall.
     private static final List<BlockPos> UNSTICK_OFFSETS = BlockPos.betweenClosedStream(-2, -1, -2, 2, 2, 2)
@@ -947,14 +945,14 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         return this.warband;
     }
 
-    // Makes the founder its warband's titled leader, with twice the health.
+    // Makes the founder its warband's titled leader.
     private void takeCommand() {
         this.setCustomName(FactionWarbands.leaderTitle(this.faction));
-        AttributeInstance health = this.getAttribute(Attributes.MAX_HEALTH);
-        if (health != null) {
-            health.addOrReplacePermanentModifier(new AttributeModifier(LEADER_HEALTH, 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-            this.setHealth(this.getMaxHealth());
-        }
+    }
+
+    // Whether it founded and leads a warband.
+    public boolean leadsWarband() {
+        return this.leader && this.warband && this.leaderId == null;
     }
 
     // Neutral in the Overworld by day: it starts no fights then and only answers whoever attacks its crew. At night it hunts as it does in the dungeon.
@@ -1133,6 +1131,8 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         removeStandIn(this.getAttribute(Attributes.SCALE), "fairy_scale");
         removeStandIn(this.getAttribute(Attributes.ARMOR), "shulk_armor");
         removeStandIn(this.getAttribute(Attributes.ARMOR_TOUGHNESS), "gilded_bearing");
+        removeStandIn(this.getAttribute(Attributes.MAX_HEALTH), "warband_leader_health");
+        this.setHealth(Math.min(this.getHealth(), this.getMaxHealth()));
         FactionOrigin origin = this.origin();
         if (FactionOrigin.POWERS && origin != FactionOrigin.NONE && !FactionOriginPowers.granted(this)) {
             FactionOriginPowers.grant(this, origin);
@@ -1342,15 +1342,16 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
             this.setFactionClass(origin == FactionOrigin.NONE ? FactionClass.pick(random) : origin.pickRole(random));
         }
         this.entityData.set(DATA_SKIN, random.nextInt(this.faction.skins().size()));
-        this.tier = FactionGear.rollTier(random);
-        boolean inCavern = level.getBiome(this.blockPosition()).is(AERIAL_HELL_CAVERN);
-        if (this.faction == Faction.GUILDSMAN && inCavern && random.nextFloat() < LUNAR_CHANCE) {
-            this.tier = FactionGear.LUNAR_TIER;
+        FactionSpawns.Crew crew = groupData instanceof FactionSpawns.Crew joined ? joined : null;
+        boolean founder = crew == null && FactionSpawns.formsCrew(reason);
+        boolean lunar = this.faction == Faction.GUILDSMAN && level.getBiome(this.blockPosition()).is(AERIAL_HELL_CAVERN);
+        if (founder) {
+            this.tier = lunar ? FactionGear.LUNAR_TIER : FactionGear.TOP_TIER;
+        } else {
+            this.tier = lunar && random.nextFloat() < LUNAR_CHANCE ? FactionGear.LUNAR_TIER : FactionGear.rollTier(random);
         }
         this.setOrigin(origin);
         this.powers.onSpawn();
-        FactionSpawns.Crew crew = groupData instanceof FactionSpawns.Crew joined ? joined : null;
-        boolean founder = crew == null && FactionSpawns.formsCrew(reason);
         if (crew != null) {
             this.leaderId = crew.leader();
         } else {
@@ -1369,11 +1370,11 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         if (FactionOrigin.POWERS && origin != FactionOrigin.NONE) {
             FactionOriginPowers.obey(this, this.supplies);
         }
+        this.warband = founder || crew != null && crew.leader() != null;
         FactionCover.apply(this, random);
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             this.setDropChance(slot, DROP_CHANCE[this.faction.ordinal()]);
         }
-        this.warband = founder || crew != null && crew.leader() != null;
         if (founder) {
             this.takeCommand();
             FactionWarbands.enlist(this);

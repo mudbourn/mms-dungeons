@@ -22,6 +22,7 @@ import net.minecraft.world.item.Items;
 // Arms and armors a faction member for its faction, class and tier.
 public final class FactionGear {
 
+    public static final int TOP_TIER = 3;
     public static final int LUNAR_TIER = 4;
 
     private static final TagKey<Item> GATE_BOWS = TagKey.create(Registries.ITEM, MmsDungeons.id("gate_bows"));
@@ -43,7 +44,7 @@ public final class FactionGear {
     // Tier 1 to 3 weighted towards the low end.
     public static int rollTier(RandomSource random) {
         int roll = random.nextInt(20);
-        return roll < 10 ? 1 : roll < 17 ? 2 : 3;
+        return roll < 10 ? 1 : roll < 17 ? 2 : TOP_TIER;
     }
 
     public static void equip(FactionMember mob, RandomSource random) {

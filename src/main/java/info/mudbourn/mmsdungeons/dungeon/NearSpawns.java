@@ -53,12 +53,10 @@ public final class NearSpawns {
     private static final int SEARCH_LIMIT = 6000;
     // Radius around a player in which monsters count against the local cap.
     private static final double CAP_RADIUS = 40.0;
-    private static final int CAP_AT_ROOF = 4;
-    private static final int CAP_AT_FLOOR = 10;
+    // The local cap before DepthSpawns scales it.
+    private static final int BASE_CAP = 7;
     // Open caves run every other cycle with half the local cap.
     private static final int CAVE_DIVISOR = 2;
-    private static final int ROOF_Y = 157;
-    private static final int FLOOR_Y = -128;
     // How far out to look for unseen monsters to move closer.
     private static final double GATHER_RADIUS = 96.0;
     // How far a player can be to count as watching.
@@ -124,10 +122,9 @@ public final class NearSpawns {
         return level.getEntitiesOfClass(Monster.class, new AABB(player.blockPosition()).inflate(CAP_RADIUS)).size();
     }
 
-    // The local cap rises evenly from the roof to the floor.
+    // The local cap rises with depth, from 5 at the roof to 11 at the floor.
     private static int capAt(int y) {
-        float depth = Mth.clamp((float) (ROOF_Y - y) / (ROOF_Y - FLOOR_Y), 0.0f, 1.0f);
-        return Math.round(Mth.lerp(depth, CAP_AT_ROOF, CAP_AT_FLOOR));
+        return Math.round(BASE_CAP * DepthSpawns.multiplier(y));
     }
 
     // Roomy spots in range that a mob can walk to the player from.

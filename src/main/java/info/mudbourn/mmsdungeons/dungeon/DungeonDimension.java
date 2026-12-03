@@ -42,6 +42,7 @@ public final class DungeonDimension {
         LabyrinthPlacement.register();
         NetherInfectionCore.register();
         HostOres.register();
+        BiomeCensus.register();
     }
 
     public static boolean isDungeon(Level level) {

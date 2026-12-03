@@ -272,6 +272,7 @@ public final class DddPruning {
         LevelHeightAccessor heights
     ) {
         BoxIndex reachBoxes = new BoxIndex(ruins.stream().map(box -> box.inflatedBy(SHELL_REACH)).toList());
+        TerrainFluid fluid = new TerrainFluid(generator, randomState);
         List<Doorway> sorted = new ArrayList<>(doorways);
         sorted.sort(Comparator.comparingDouble((Doorway doorway) -> doorway.pos().distSqr(center)).reversed());
 
@@ -280,7 +281,18 @@ public final class DddPruning {
             List<BlockPos> shortest = null;
             for (int dropEvery : DROP_INTERVALS) {
                 int limit = shortest == null ? TUNNEL_LENGTH : shortest.size() - 2;
-                List<BlockPos> path = walk(doorway.pos(), doorway.facing(), dropEvery, limit, level, reachBoxes, generator, randomState, heights);
+                List<BlockPos> path = walk(
+                    doorway.pos(),
+                    doorway.facing(),
+                    dropEvery,
+                    limit,
+                    level,
+                    reachBoxes,
+                    fluid,
+                    generator,
+                    randomState,
+                    heights
+                );
                 if (path != null && (shortest == null || path.size() < shortest.size())) {
                     shortest = path;
                 }
@@ -303,7 +315,7 @@ public final class DddPruning {
         return tunnels;
     }
 
-    // Steps outward from a doorway until two stacked air blocks lie outside every ruin reach box.
+    // Steps outward from a doorway until two stacked air blocks lie outside every ruin reach box, giving up at water or lava.
     private static List<BlockPos> walk(
         BlockPos doorway,
         Direction facing,
@@ -311,6 +323,7 @@ public final class DddPruning {
         int maxSteps,
         DddRuin.Level level,
         BoxIndex reachBoxes,
+        TerrainFluid fluid,
         ChunkGenerator generator,
         RandomState randomState,
         LevelHeightAccessor heights
@@ -319,6 +332,9 @@ public final class DddPruning {
         BlockPos pos = doorway.relative(facing);
         for (int step = 0; step <= maxSteps; step++) {
             path.add(pos);
+            if (floods(pos, fluid)) {
+                return null;
+            }
             if (!reachBoxes.contains(pos.getX(), pos.getY(), pos.getZ()) && openAir(pos, generator, randomState, heights)) {
                 return path;
             }
@@ -331,6 +347,20 @@ public final class DddPruning {
             }
         }
         return null;
+    }
+
+    // Whether water or lava fills any block of the 3 by 3 passage around this step.
+    private static boolean floods(BlockPos pos, TerrainFluid fluid) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dy = 0; dy <= 2; dy++) {
+                    if (fluid.isLiquid(pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean openAir(BlockPos pos, ChunkGenerator generator, RandomState randomState, LevelHeightAccessor heights) {

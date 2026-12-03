@@ -73,6 +73,10 @@ public final class FactionCover {
     }
 
     public static void apply(FactionMember mob, RandomSource random) {
+        if (mob.leadsWarband()) {
+            coverFull(mob, random);
+            return;
+        }
         switch (mob.faction()) {
             case GUILDSMAN -> coverGuildsman(mob, random);
             case MERCENARY -> {
@@ -97,6 +101,15 @@ public final class FactionCover {
         String set = pickSet(lowlands, random);
         for (int i = 0; i < ARMOR.length; i++) {
             mob.setCover(ARMOR[i], i < invisibleSlots ? invisiblePiece(i) : piece(lowlands, set, i));
+        }
+    }
+
+    // Warband leaders: a whole visible set.
+    private static void coverFull(FactionMember mob, RandomSource random) {
+        boolean lowlands = random.nextBoolean();
+        String set = pickSet(lowlands, random);
+        for (int i = 0; i < ARMOR.length; i++) {
+            mob.setCover(ARMOR[i], piece(lowlands, set, i));
         }
     }
 

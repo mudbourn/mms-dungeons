@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// Keeps bosses out of the Sanctuary and rare below it: a natural spawn of anything in c:bosses passes one roll in
+// Keeps bosses out of the Sanctuary, except from commands and spawn eggs, and rare below it: a natural spawn of anything in c:bosses passes one roll in
 // RARITY and needs no other boss within BOSS_RANGE blocks. Useless Reptile's dragons spawn in their own mob category in every
 // shared cave biome, so a Moleclaw rolls again in MOLECLAW_RARITY, and the dragons never spawn with a new chunk,
 // which would also read past the chunk.
@@ -51,8 +51,8 @@ public abstract class DragonSpawnSpacingMixin {
         }
         Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(type);
         boolean dragon = "uselessreptile".equals(id.getNamespace());
-        if (DungeonDimension.isSanctuary(level.getLevel(), pos) && (reason == EntitySpawnReason.NATURAL
-            || reason == EntitySpawnReason.CHUNK_GENERATION || reason == EntitySpawnReason.STRUCTURE)) {
+        boolean placedByPlayer = reason == EntitySpawnReason.COMMAND || reason == EntitySpawnReason.SPAWN_ITEM_USE;
+        if (DungeonDimension.isSanctuary(level.getLevel(), pos) && !placedByPlayer) {
             cir.setReturnValue(false);
             return;
         }

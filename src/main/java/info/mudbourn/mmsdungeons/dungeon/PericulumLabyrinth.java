@@ -55,6 +55,11 @@ public final class PericulumLabyrinth extends Structure {
     private static final int HEIGHT = 4;
     // Blocks from a stairwell cell's center to the outside of its wall.
     private static final int WALL = 2;
+    // Two stretches of the stairwell closer than this across, or this up or down, would cut into each other.
+    private static final int APART_ACROSS = 2 * WALL;
+    private static final int APART_UP = HEIGHT + 1;
+    // Steps of slack before an earlier cell counts as another stretch rather than the one just walked.
+    private static final int BEND_SLACK = 2;
 
     public PericulumLabyrinth(Structure.StructureSettings settings) {
         super(settings);
@@ -257,7 +262,7 @@ public final class PericulumLabyrinth extends Structure {
                 for (int dy = 0; dy >= (node.y() > goal.getY() ? -1 : 0); dy--) {
                     Node next = new Node(node.x() + dir.getStepX(), node.y() + dy, node.z() + dir.getStepZ(), dir, dy < 0);
                     int cost = entry.cost() + 1;
-                    if (cost < costs.getOrDefault(next, Integer.MAX_VALUE) && open(next, blocked, site)) {
+                    if (cost < costs.getOrDefault(next, Integer.MAX_VALUE) && open(next, blocked, site) && clearOfItself(next, node, parents)) {
                         costs.put(next, cost);
                         parents.put(next, node);
                         open.add(new Entry(next, cost, cost + heuristic(next, goal)));
@@ -266,6 +271,20 @@ public final class PericulumLabyrinth extends Structure {
             }
         }
         return null;
+    }
+
+    // Whether a new cell keeps clear of every earlier stretch of its own path, so a switchback never cuts into the flight above or beside it.
+    private static boolean clearOfItself(Node next, Node parent, Map<Node, Node> parents) {
+        int back = 1;
+        for (Node earlier = parent; earlier != null; earlier = parents.get(earlier), back++) {
+            int dx = Math.abs(next.x() - earlier.x());
+            int dz = Math.abs(next.z() - earlier.z());
+            boolean overlaps = dx < APART_ACROSS && dz < APART_ACROSS && Math.abs(next.y() - earlier.y()) < APART_UP;
+            if (overlaps && back > dx + dz + BEND_SLACK) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean open(Node node, BoxIndex blocked, LabyrinthSites.Site site) {
@@ -285,20 +304,20 @@ public final class PericulumLabyrinth extends Structure {
         return Math.max(across, node.y() - goal.getY());
     }
 
-    // The doorway's cells, the searched cells, then the lower doorway's cells in order.
+    // Each doorway's own cell, its straight run, the searched cells, then the lower doorway's run and cell in order.
     private static List<BlockPos> trace(Map<Node, Node> parents, Node end, DddPruning.Doorway top, DddPruning.Doorway bottom) {
         List<BlockPos> middle = new ArrayList<>();
         for (Node node = end; node != null; node = parents.get(node)) {
             middle.add(new BlockPos(node.x(), node.y(), node.z()));
         }
         List<BlockPos> path = new ArrayList<>();
-        for (int step = 1; step < LEAD; step++) {
+        for (int step = 0; step < LEAD; step++) {
             path.add(top.pos().relative(top.facing(), step));
         }
         for (int i = middle.size() - 1; i >= 0; i--) {
             path.add(middle.get(i));
         }
-        for (int step = LEAD - 1; step >= 1; step--) {
+        for (int step = LEAD - 1; step >= 0; step--) {
             path.add(bottom.pos().relative(bottom.facing(), step));
         }
         return path;
