@@ -63,10 +63,9 @@ public final class LabyrinthPlacement extends RandomSpreadStructurePlacement {
         return LabyrinthSites.startChunk(seed, LabyrinthSites.nearest(seed, chunkX << 4, chunkZ << 4), layer);
     }
 
-    // Whether the site has the layer built together with this one.
+    // Whether the site has a layer built together with this one.
     private boolean paired(LabyrinthSites.Site site) {
-        DddRuin.Level below = layer.pairedBelow();
-        return below != null && LabyrinthSites.present(site, below);
+        return layer.pairedBelow().stream().anyMatch(below -> LabyrinthSites.present(site, below));
     }
 
     @Override

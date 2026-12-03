@@ -81,7 +81,7 @@ public final class FactionCover {
             case GUILDSMAN -> coverGuildsman(mob, random);
             case MERCENARY -> {
                 if (mob.isLeader() || random.nextFloat() < FeaturesConfig.get().mercenaryCoverChance) {
-                    coverLegs(mob, random);
+                    coverFull(mob, random);
                 }
             }
             case BANDIT -> {
@@ -104,21 +104,13 @@ public final class FactionCover {
         }
     }
 
-    // Warband leaders: a whole visible set.
+    // Warband leaders and covered mercenaries: a whole visible set.
     private static void coverFull(FactionMember mob, RandomSource random) {
         boolean lowlands = random.nextBoolean();
         String set = pickSet(lowlands, random);
         for (int i = 0; i < ARMOR.length; i++) {
             mob.setCover(ARMOR[i], piece(lowlands, set, i));
         }
-    }
-
-    // Mercenaries: a set's leggings and boots only.
-    private static void coverLegs(FactionMember mob, RandomSource random) {
-        boolean lowlands = random.nextBoolean();
-        String set = pickSet(lowlands, random);
-        mob.setCover(EquipmentSlot.LEGS, piece(lowlands, set, 2));
-        mob.setCover(EquipmentSlot.FEET, piece(lowlands, set, 3));
     }
 
     private static String pickSet(boolean lowlands, RandomSource random) {

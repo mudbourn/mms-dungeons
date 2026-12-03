@@ -65,7 +65,7 @@ public abstract class DddStructurePlaceMixin {
         if (ruin != null) {
             levels = List.of(ruin.level());
         } else if (id.equals(PericulumLabyrinth.ID)) {
-            levels = List.of(DddRuin.Level.PERICULUM_UPPER, DddRuin.Level.PERICULUM_LOWER);
+            levels = List.of(DddRuin.Level.DEEP, DddRuin.Level.PERICULUM_UPPER, DddRuin.Level.PERICULUM_LOWER);
         } else {
             return null;
         }

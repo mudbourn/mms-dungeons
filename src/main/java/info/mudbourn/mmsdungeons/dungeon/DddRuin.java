@@ -2,15 +2,13 @@ package info.mudbourn.mmsdungeons.dungeon;
 
 import com.mojang.serialization.Codec;
 import info.mudbourn.mmsdungeons.MmsDungeons;
+import java.util.List;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 import org.jspecify.annotations.Nullable;
 
-// The kinds of single-layer labyrinth dungeon: a template theme for the Deep and Sanctuary layers of a site. The Periculum pair is the PericulumLabyrinth structure.
+// The kinds of single-layer labyrinth dungeon: a template theme for the Sanctuary layer of a site. The Deep and Periculum layers are the PericulumLabyrinth structure.
 public enum DddRuin {
-    LABYRINTH("ddd_labyrinth", Theme.PLAINS, Level.DEEP),
-    LABYRINTH_DESERT("ddd_labyrinth_desert", Theme.DESERT, Level.DEEP),
-    LABYRINTH_FROZEN("ddd_labyrinth_frozen", Theme.FROZEN, Level.DEEP),
     LABYRINTH_SANCTUARY("ddd_labyrinth_sanctuary", Theme.PLAINS, Level.SANCTUARY),
     LABYRINTH_DESERT_SANCTUARY("ddd_labyrinth_desert_sanctuary", Theme.DESERT, Level.SANCTUARY),
     LABYRINTH_FROZEN_SANCTUARY("ddd_labyrinth_frozen_sanctuary", Theme.FROZEN, Level.SANCTUARY);
@@ -94,9 +92,9 @@ public enum DddRuin {
             return ordinal() == 0 ? null : ALL[ordinal() - 1];
         }
 
-        // The layer built together with this one in a single structure, or null.
-        public @Nullable Level pairedBelow() {
-            return this == PERICULUM_UPPER ? PERICULUM_LOWER : null;
+        // The layers built together with this one in a single structure.
+        public List<Level> pairedBelow() {
+            return this == PERICULUM_UPPER ? List.of(DEEP, PERICULUM_LOWER) : List.of();
         }
 
         public boolean periculum() {
