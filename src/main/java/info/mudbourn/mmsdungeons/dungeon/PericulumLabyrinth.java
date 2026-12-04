@@ -236,7 +236,9 @@ public final class PericulumLabyrinth extends Structure {
             path,
             new BoundingBox(site.minX(), LANDING_Y - 1, site.minZ(), site.maxX(), DddRuin.Level.SANCTUARY.maxY(), site.maxZ()),
             sanctuaryBoxes,
+            DddRuin.Level.SANCTUARY,
             sanctuaryPalette,
+            DddRuin.Level.DEEP,
             deepPalette,
             DungeonDimension.SANCTUARY_BOTTOM
         ));
@@ -245,7 +247,9 @@ public final class PericulumLabyrinth extends Structure {
             flight.path(),
             new BoundingBox(site.minX(), band.minY(), site.minZ(), site.maxX(), band.maxY(), site.maxZ()),
             clear,
+            DddRuin.Level.DEEP,
             deepPalette,
+            DddRuin.Level.DEEP,
             deepPalette,
             DddRuin.Level.DEEP.solidMinY()
         ));
@@ -347,9 +351,12 @@ public final class PericulumLabyrinth extends Structure {
         BoundingBox territory = new BoundingBox(site.minX(), band.minY(), site.minZ(), site.maxX(), band.maxY(), site.maxZ());
         builder.addPiece(new LabyrinthStairs(
             path,
+            List.of(),
             territory,
             boxes,
+            topLevel,
             LabyrinthPalette.choiceAt(context.seed(), context.chunkGenerator(), context.randomState(), core, topLevel),
+            bottomLevel,
             LabyrinthPalette.choiceAt(context.seed(), context.chunkGenerator(), context.randomState(), core, bottomLevel),
             topLevel.solidMinY()
         ));

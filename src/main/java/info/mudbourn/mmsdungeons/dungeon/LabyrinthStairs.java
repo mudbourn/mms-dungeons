@@ -40,24 +40,27 @@ public final class LabyrinthStairs extends StructurePiece {
     private final int[] ruinBoxes;
     private final int upperPalette;
     private final int lowerPalette;
+    // Whether each end's palette is a Periculum one, whose default block set is deepslate rather than stone.
+    private final boolean upperPericulum;
+    private final boolean lowerPericulum;
     private final int splitY;
-
-    public LabyrinthStairs(List<BlockPos> path, BoundingBox territory, List<BoundingBox> ruins, int upperPalette, int lowerPalette, int splitY) {
-        this(path, List.of(), territory, ruins, upperPalette, lowerPalette, splitY);
-    }
 
     public LabyrinthStairs(
         List<BlockPos> path,
         List<BlockPos> neighbour,
         BoundingBox territory,
         List<BoundingBox> ruins,
+        DddRuin.Level upperLevel,
         int upperPalette,
+        DddRuin.Level lowerLevel,
         int lowerPalette,
         int splitY
     ) {
         super(TYPE, 0, boundsOf(path, territory));
         this.upperPalette = upperPalette;
         this.lowerPalette = lowerPalette;
+        this.upperPericulum = upperLevel.periculum();
+        this.lowerPericulum = lowerLevel.periculum();
         this.splitY = splitY;
         this.path = path.stream().mapToLong(BlockPos::asLong).toArray();
         this.neighbour = neighbour.stream().mapToLong(BlockPos::asLong).toArray();
@@ -73,6 +76,8 @@ public final class LabyrinthStairs extends StructurePiece {
         this.ruinBoxes = tag.getIntArray("Ruins").orElse(new int[0]);
         this.upperPalette = tag.getIntOr("UpperPalette", 0);
         this.lowerPalette = tag.getIntOr("LowerPalette", 0);
+        this.upperPericulum = tag.getBooleanOr("UpperPericulum", true);
+        this.lowerPericulum = tag.getBooleanOr("LowerPericulum", true);
         this.splitY = tag.getIntOr("SplitY", 0);
     }
 
@@ -130,6 +135,8 @@ public final class LabyrinthStairs extends StructurePiece {
         tag.putIntArray("Ruins", this.ruinBoxes);
         tag.putInt("UpperPalette", this.upperPalette);
         tag.putInt("LowerPalette", this.lowerPalette);
+        tag.putBoolean("UpperPericulum", this.upperPericulum);
+        tag.putBoolean("LowerPericulum", this.lowerPericulum);
         tag.putInt("SplitY", this.splitY);
     }
 
@@ -145,8 +152,8 @@ public final class LabyrinthStairs extends StructurePiece {
     ) {
         BoundingBox own = unpack(this.territory).get(0);
         BoxIndex ruins = new BoxIndex(unpack(this.ruinBoxes));
-        DddMaterial upper = LabyrinthPalette.material(this.upperPalette, true);
-        DddMaterial lower = LabyrinthPalette.material(this.lowerPalette, true);
+        DddMaterial upper = LabyrinthPalette.material(this.upperPalette, this.upperPericulum);
+        DddMaterial lower = LabyrinthPalette.material(this.lowerPalette, this.lowerPericulum);
 
         // Only path cells whose 3 by 3 cross section, plus its walls, reaches into this chunk.
         BoundingBox near = chunkBB.inflatedBy(1 + WALL);
