@@ -99,10 +99,13 @@ public final class FactionCaster {
         }
         Holder<Spell> chosen = spells.get(this.mob.getRandom().nextInt(spells.size()));
         float range = range(chosen);
-        if (target != this.mob && this.mob.distanceTo(target) > range) {
+        boolean onEnemy = target == enemy;
+        double distance = onEnemy ? this.mob.sight().distance() : this.mob.distanceTo(target);
+        if (target != this.mob && distance > range) {
             return false;
         }
-        if (target != this.mob && !this.mob.getSensing().hasLineOfSight(target)) {
+        boolean sees = onEnemy ? this.mob.sight().sees() : this.mob.getSensing().hasLineOfSight(target);
+        if (target != this.mob && !sees) {
             return false;
         }
         Spell value = chosen.value();

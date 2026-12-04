@@ -182,9 +182,12 @@ final class FactionPowers {
         if (!FactionOrigin.POWERS) {
             return;
         }
-        boolean sees = this.mob.getSensing().hasLineOfSight(target);
+        if (!this.mob.sight().noticed()) {
+            return;
+        }
+        boolean sees = this.mob.sight().sees();
         this.unseenTicks = sees ? 0 : this.unseenTicks + 1;
-        double distance = this.mob.distanceTo(target);
+        double distance = this.mob.sight().distance();
         boolean melee = this.mob.factionClass().melee();
         switch (this.mob.origin()) {
             case ARACHNID -> this.arachnid(target, sees, distance, melee);
@@ -271,7 +274,7 @@ final class FactionPowers {
         }
     }
 
-    // Enderian: an ender pearl thrown away from a foe that closes in.
+    // Enderian: an ender pearl thrown away from a foe seen closing in, a reaction time after it did.
     private void enderian(LivingEntity target, double distance) {
         if (distance > PEARL_THREAT || this.holding()) {
             return;

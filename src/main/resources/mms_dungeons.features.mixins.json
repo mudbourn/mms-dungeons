@@ -15,6 +15,7 @@
     "LivingEntityRelationsMixin",
     "MannequinAccessor",
     "MobAccessor",
+    "MobEffectInstanceAccessor",
     "MobShriekerMixin",
     "PowderSnowFurMixin",
     "RegistryAliasMixin",

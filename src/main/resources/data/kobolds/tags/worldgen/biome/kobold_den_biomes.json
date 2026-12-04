@@ -1,5 +1,6 @@
 {
   "values": [
-    "mms_dungeons:dungeon_caves"
+    "mms_dungeons:dungeon_caves",
+    "#mms_dungeons:dungeon_cave_monsters"
   ]
 }

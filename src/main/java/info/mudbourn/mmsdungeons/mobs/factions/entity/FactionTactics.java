@@ -108,7 +108,7 @@ final class FactionTactics {
         if (this.mob.tickCount % RETHINK_TICKS == 0) {
             this.rethinkTarget(level, target);
         }
-        boolean sees = this.mob.getSensing().hasLineOfSight(target);
+        boolean sees = this.mob.sight().sees();
         this.unseenTicks = sees ? 0 : this.unseenTicks + 1;
         if (this.tickDig(level, target, sees)) {
             return true;
@@ -127,7 +127,7 @@ final class FactionTactics {
         if (this.mob.tickCount < this.rollReady || !this.mob.onGround() || this.mob.crawling() || !sees) {
             return false;
         }
-        double distance = this.mob.distanceTo(target);
+        double distance = this.mob.sight().distance();
         FactionClass type = this.mob.factionClass();
         boolean hurt = this.mob.getHealth() < this.mob.getMaxHealth() * LOW_HEALTH && distance < 4.0;
         boolean shielded = this.mob.getOffhandItem().has(DataComponents.BLOCKS_ATTACKS);
@@ -348,7 +348,7 @@ final class FactionTactics {
         if (health >= SUPPLY_HEALTH || this.mob.isUsingItem() && !this.mob.getUseItem().has(DataComponents.BLOCKS_ATTACKS)) {
             return false;
         }
-        double distance = this.mob.distanceTo(target);
+        double distance = this.mob.sight().distance();
         boolean drink = this.mob.hasSupply(true) && (health < EMERGENCY_HEALTH || distance >= DRINK_DISTANCE || !sees);
         if (drink && this.mob.startConsuming(true)) {
             this.mob.caster().stop();
@@ -374,7 +374,7 @@ final class FactionTactics {
         if (this.mob.getHealth() >= this.mob.getMaxHealth() * RETREAT_HEALTH || this.mob.factionClass() == FactionClass.PRIEST) {
             return false;
         }
-        double distance = this.mob.distanceTo(target);
+        double distance = this.mob.sight().distance();
         if (distance < 2.5) {
             return false;
         }

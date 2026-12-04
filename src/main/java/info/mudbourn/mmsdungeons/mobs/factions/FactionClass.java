@@ -23,6 +23,11 @@ public enum FactionClass {
         return this.id;
     }
 
+    // Fights from range with a bow, staff or wand, and keeps a dagger put away for a foe that closes in.
+    public boolean daggerSidearm() {
+        return this == ARCHER || this == MAGE || this == PRIEST;
+    }
+
     public boolean melee() {
         return this == KNIGHT || this == PALADIN;
     }

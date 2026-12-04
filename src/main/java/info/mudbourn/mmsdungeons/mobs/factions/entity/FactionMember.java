@@ -97,6 +97,10 @@ import net.minecraft.world.level.block.Block;
 // A player-shaped human of one faction: its class, skin, gear tier, cosmetic cover and group.
 public class FactionMember extends Monster implements RangedAttackMob, FeudAware {
 
+    // A human's reaction time, 250 ms: how long a member takes to act on what it has just seen.
+    static final int REACTION_TICKS = 5;
+    private final FactionSight sight = new FactionSight(this);
+
     public static final byte ACTION_NONE = 0;
     public static final byte ACTION_CHARGE = 1;
     public static final byte ACTION_CAST = 2;
@@ -729,11 +733,12 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
         this.setSharedFlag(FLAG_FALL_FLYING, gliding);
     }
 
-    // Keeps the glide for as long as the member's wings hold it, with no elytra to wear down.
+    // Keeps the glide for as long as the member's wings hold it, with no elytra to wear down. Only the server knows
+    // the glide; a client that cleared the flag here would drop the gliding pose until the server changed it again.
     @Override
     protected void updateFallFlying() {
         this.checkFallDistanceAccumulation();
-        if (!this.flight.gliding()) {
+        if (!this.level().isClientSide() && !this.flight.gliding()) {
             this.setGliding(false);
         }
     }
@@ -798,6 +803,10 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
 
     FactionDowned downedState() {
         return this.downedState;
+    }
+
+    FactionSight sight() {
+        return this.sight;
     }
 
     // Down on the ground waiting to be revived, synced for the renderer.

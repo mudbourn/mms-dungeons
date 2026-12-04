@@ -81,6 +81,14 @@ public class FactionCombatGoal extends Goal {
     private static final double SIDEARM_HOLSTER = 4.0;
     private static final int SIDEARM_CALM_TICKS = 40;
     private static final double DAGGER_DRAW = 3.0;
+    // A spear's running charge: started at a target this far off, run at sprint speed, given up after CHARGE_TICKS.
+    private static final double CHARGE_MIN = 6.0;
+    private static final double CHARGE_MAX = 16.0;
+    private static final double CHARGE_SPEED = 1.4;
+    private static final double CHARGE_HIT = 3.0;
+    private static final double CHARGE_END = 1.5;
+    private static final int CHARGE_TICKS = 60;
+    private static final int CHARGE_GAP = 60;
     private static final double DAGGER_HOLSTER = 5.0;
 
     private final FactionMember mob;
@@ -98,6 +106,11 @@ public class FactionCombatGoal extends Goal {
     private int guardTicks;
     private int guardRest;
     private int calmTicks;
+    private boolean charging;
+    private boolean chargeReached;
+    private int chargeTicks;
+    private int chargeGap;
+    private float chargeHealth;
     private int sidearmCalm;
 
     public FactionCombatGoal(FactionMember mob) {
@@ -137,6 +150,9 @@ public class FactionCombatGoal extends Goal {
         this.guardTicks = 0;
         this.guardRest = 0;
         this.calmTicks = 0;
+        this.charging = false;
+        this.chargeGap = 0;
+        this.mob.sight().clear();
         this.mob.tactics().reset();
     }
 
@@ -151,6 +167,7 @@ public class FactionCombatGoal extends Goal {
         if (!this.mob.tactics().rolling()) {
             this.look(target);
         }
+        this.mob.sight().track(target);
         if (this.hitDelay > 0 && --this.hitDelay == 0) {
             this.landHit(level, target);
         }
@@ -171,12 +188,12 @@ public class FactionCombatGoal extends Goal {
         }
         this.mob.powers().tick(level, target);
         FactionClass type = this.mob.factionClass();
+        if (type.daggerSidearm() && this.updateDagger(target)) {
+            this.tickMelee(level, target);
+            return;
+        }
         if (type == FactionClass.ARCHER) {
-            if (this.updateDagger(target)) {
-                this.tickMelee(level, target);
-            } else {
-                this.tickArcher(target);
-            }
+            this.tickArcher(target);
             return;
         }
         if (this.updateSidearm(target)) {
@@ -219,9 +236,9 @@ public class FactionCombatGoal extends Goal {
         return false;
     }
 
-    // An archer draws its dagger against a target that closes in, and goes back to the bow once it has room again.
+    // An archer, mage or priest draws its dagger against a target that closes in, and goes back to the bow once it has room again.
     private boolean updateDagger(LivingEntity target) {
-        double distance = this.mob.distanceTo(target);
+        double distance = this.mob.sight().distance();
         if (this.mob.sidearmDrawn()) {
             if (distance > DAGGER_HOLSTER) {
                 this.mob.holsterSidearm();
@@ -230,7 +247,8 @@ public class FactionCombatGoal extends Goal {
             }
             return true;
         }
-        if (this.mob.hasSidearm() && distance < DAGGER_DRAW && !this.mob.weaponThrown() && this.skill == Skill.NONE) {
+        if (this.mob.hasSidearm() && distance < DAGGER_DRAW && !this.mob.weaponThrown() && this.skill == Skill.NONE
+            && !this.mob.caster().busy()) {
             this.mob.stowTool();
             this.mob.drawSidearm();
             this.bowTicks = 0;
@@ -249,7 +267,7 @@ public class FactionCombatGoal extends Goal {
     // Whether a creature fights from range: a ranged weapon or staff in hand, or a kind that shoots or casts.
     private static boolean rangedFighter(LivingEntity target) {
         if (target instanceof FactionMember member) {
-            if (member.factionClass() == FactionClass.ARCHER) {
+            if (member.factionClass().daggerSidearm()) {
                 return !member.sidearmDrawn();
             }
             return !member.factionClass().melee() || member.sidearmDrawn();
@@ -304,12 +322,48 @@ public class FactionCombatGoal extends Goal {
         }
     }
 
+    // A spear raised and run at a target a little way off, as a jouster on foot: the spear's own charge hits on the way in, and a target it did not hurt, though the run reached it, takes a plain hit.
+    private boolean tickCharge(ServerLevel level, LivingEntity target, ItemStack main, double distance) {
+        this.chargeGap--;
+        if (!this.charging) {
+            boolean ready = this.chargeGap <= 0 && main.has(DataComponents.KINETIC_WEAPON) && this.mob.sight().sees()
+                && this.mob.onGround() && !this.mob.isUsingItem() && distance >= CHARGE_MIN && distance <= CHARGE_MAX;
+            if (!ready) {
+                return false;
+            }
+            this.charging = true;
+            this.chargeReached = false;
+            this.chargeTicks = 0;
+            this.chargeHealth = target.getHealth();
+            this.mob.startUsingItem(InteractionHand.MAIN_HAND);
+        }
+        double live = this.mob.distanceTo(target);
+        this.chargeReached |= live <= CHARGE_HIT;
+        this.chargeTicks++;
+        if (live <= CHARGE_END || this.chargeTicks > CHARGE_TICKS || !main.has(DataComponents.KINETIC_WEAPON)) {
+            this.charging = false;
+            this.chargeGap = CHARGE_GAP;
+            this.mob.stopUsingItem();
+            this.mob.setSprinting(false);
+            if (this.chargeReached && target.isAlive() && target.getHealth() >= this.chargeHealth) {
+                this.swingAt(level, target);
+            }
+            return false;
+        }
+        this.mob.setSprinting(true);
+        this.mob.getNavigation().moveTo(target, CHARGE_SPEED);
+        return true;
+    }
+
     private void tickMelee(ServerLevel level, LivingEntity target) {
         if (this.mob.flight().lancer() && this.mob.flight().airborne()) {
             return;
         }
-        double distance = this.mob.distanceTo(target);
+        double distance = this.mob.sight().distance();
         ItemStack main = this.mob.getMainHandItem();
+        if (this.tickCharge(level, target, main, distance)) {
+            return;
+        }
         double reach = FactionWeapons.reach(main) + target.getBbWidth() * 0.5;
         if (distance > reach * 0.8) {
             Vec3 approach = this.mob.tactics().approachPoint(level, target);
@@ -320,7 +374,7 @@ public class FactionCombatGoal extends Goal {
         } else {
             this.mob.getNavigation().stop();
         }
-        boolean sees = this.mob.getSensing().hasLineOfSight(target);
+        boolean sees = this.mob.sight().sees();
         if (this.skillCooldown <= 0 && sees && this.mob.getRandom().nextFloat() < SKILL_CHANCE) {
             boolean lowPlayer = target instanceof Player && target.getHealth() <= target.getMaxHealth() * LOW_HEALTH;
             if (lowPlayer && distance >= THROW_MIN && distance <= THROW_MAX && !main.isEmpty()) {
@@ -464,8 +518,8 @@ public class FactionCombatGoal extends Goal {
     }
 
     private void tickArcher(LivingEntity target) {
-        double distance = this.mob.distanceTo(target);
-        boolean sees = this.mob.getSensing().hasLineOfSight(target);
+        double distance = this.mob.sight().distance();
+        boolean sees = this.mob.sight().sees();
         if (!sees || distance > ARCHER_MAX) {
             this.mob.getNavigation().moveTo(target, 1.0);
         } else if (distance < ARCHER_MIN) {
@@ -530,11 +584,11 @@ public class FactionCombatGoal extends Goal {
 
     private void tickCaster(ServerLevel level, LivingEntity target) {
         FactionCaster caster = this.mob.caster();
-        double distance = this.mob.distanceTo(target);
+        double distance = this.mob.sight().distance();
         double preferred = caster.preferredRange();
         if (caster.busy()) {
             this.mob.getNavigation().stop();
-        } else if (distance > preferred + 3.0 || !this.mob.getSensing().hasLineOfSight(target)) {
+        } else if (distance > preferred + 3.0 || !this.mob.sight().sees()) {
             this.mob.getNavigation().moveTo(target, 1.0);
         } else if (distance < preferred - 4.0) {
             this.mob.getNavigation().stop();
@@ -550,7 +604,7 @@ public class FactionCombatGoal extends Goal {
 
     // A cleric stands back like a mage and throws buff potions at allies; it only swings when an enemy is on top of it.
     private void tickCleric(ServerLevel level, LivingEntity target) {
-        double distance = this.mob.distanceTo(target);
+        double distance = this.mob.sight().distance();
         if (distance < CLERIC_RANGE - 4.0) {
             this.mob.getNavigation().stop();
             this.mob.getMoveControl().strafe(-0.6f, 0.0f);
@@ -602,7 +656,7 @@ public class FactionCombatGoal extends Goal {
     private void bash(ServerLevel level, LivingEntity target) {
         this.lowerGuard();
         this.skillCooldown = 100;
-        if (this.mob.distanceTo(target) > BASH_RANGE) {
+        if (this.mob.sight().distance() > BASH_RANGE) {
             return;
         }
         this.mob.swing(InteractionHand.OFF_HAND, this.mob.getItemInHand(InteractionHand.OFF_HAND).getAttackAnimation(), true);

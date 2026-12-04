@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.factions.entity;
 
+import java.util.ArrayDeque;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -9,6 +10,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 // An avian's wings as an elytra: the game's own fall-flying carries the member, and this only turns it, pulls it up while it has speed to spend, and surges to win speed back.
+// It flies cautiously, as one whose bones break against a wall: it acts on what it saw a quarter second ago, so it keeps its speed down, dives shallow and looks far enough ahead to cover the delay.
 final class FactionGlide {
 
     enum Intent {
@@ -17,19 +19,21 @@ final class FactionGlide {
         PASS
     }
 
+    // A quarter second, between seeing something and moving the wings for it.
+    private static final int REACTION_TICKS = FactionMember.REACTION_TICKS;
     private static final float MAX_STAMINA = 1360.0f;
     private static final float SURGE_COST = 100.0f;
     private static final float TAKEOFF_STAMINA = 400.0f;
     private static final float REFILL_TICKS = 300.0f;
     private static final int SURGE_COOLDOWN = 20;
     private static final double SURGE_BOOST = 0.8;
-    private static final double SURGE_CAP = 1.9;
+    private static final double SURGE_CAP = 1.4;
     private static final double SURGE_BELOW = 0.9;
-    private static final double MAX_SPEED = 2.4;
+    private static final double MAX_SPEED = 1.6;
     private static final double STALL_SPEED = 0.5;
     private static final double CLIMB_SPEED = 1.1;
     private static final float MAX_CLIMB_ANGLE = 50.0f;
-    private static final float MAX_DIVE_ANGLE = 60.0f;
+    private static final float MAX_DIVE_ANGLE = 40.0f;
     private static final float RECOVER_DIVE = 35.0f;
     private static final float SURGE_CLIMB_PITCH = 10.0f;
     private static final float YAW_RATE = 9.0f;
@@ -38,13 +42,14 @@ final class FactionGlide {
     private static final double LAUNCH_SPEED = 1.0;
     private static final double JUMP_LIFT = 0.42;
     private static final int LAUNCH_GRACE = 12;
-    private static final double PROBE_TICKS = 8.0;
+    // Ticks of flight it looks ahead: the reaction delay, then the time a turn or pull-up takes.
+    private static final double PROBE_TICKS = REACTION_TICKS + 10.0;
     private static final double PROBE_MIN = 5.0;
-    private static final double PROBE_MAX = 24.0;
+    private static final double PROBE_MAX = 32.0;
     private static final float AVOID_PITCH = 45.0f;
     private static final float AVOID_TURN = 60.0f;
-    private static final double SIDE_PROBE = 8.0;
-    private static final double FLARE_HEIGHT = 5.0;
+    private static final double SIDE_PROBE = 12.0;
+    private static final double FLARE_HEIGHT = 8.0;
     private static final float FLARE_PITCH = 40.0f;
     private static final double FLARE_SPEED = 0.35;
     private static final double TOUCH_HEIGHT = 1.2;
@@ -57,6 +62,8 @@ final class FactionGlide {
     private int surgeCooldown;
     private int ticks;
     private boolean active;
+    // Each tick's chosen yaw and pitch, acted on REACTION_TICKS later.
+    private final ArrayDeque<float[]> decisions = new ArrayDeque<>();
 
     FactionGlide(FactionMember mob) {
         this.mob = mob;
@@ -91,6 +98,7 @@ final class FactionGlide {
         this.face(yaw, -LAUNCH_PITCH);
         this.active = true;
         this.ticks = 0;
+        this.decisions.clear();
         this.stamina -= SURGE_COST;
         this.surgeCooldown = SURGE_COOLDOWN;
         this.mob.setGliding(true);
@@ -100,6 +108,7 @@ final class FactionGlide {
     // Folds the wings.
     void end() {
         this.active = false;
+        this.decisions.clear();
         this.mob.setGliding(false);
     }
 
@@ -156,8 +165,13 @@ final class FactionGlide {
                 pitch = -FLARE_PITCH;
             }
         }
-        this.face(yaw + turn(yaw, wantYaw, YAW_RATE), this.mob.getXRot() + Mth.clamp(pitch - this.mob.getXRot(), -PITCH_RATE, PITCH_RATE));
-        this.surgeIfSlow(level, speed, pitch, intent);
+        this.decisions.addLast(new float[] {wantYaw, pitch});
+        if (this.decisions.size() <= REACTION_TICKS) {
+            return;
+        }
+        float[] decided = this.decisions.pollFirst();
+        this.face(yaw + turn(yaw, decided[0], YAW_RATE), this.mob.getXRot() + Mth.clamp(decided[1] - this.mob.getXRot(), -PITCH_RATE, PITCH_RATE));
+        this.surgeIfSlow(level, this.speed(), decided[1], intent);
         if (speed > MAX_SPEED) {
             this.mob.setDeltaMovement(velocity.scale(MAX_SPEED / speed));
         }

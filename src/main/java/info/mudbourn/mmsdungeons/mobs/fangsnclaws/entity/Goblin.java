@@ -87,6 +87,11 @@ public class Goblin extends Monster {
     }
 
     @Override
+    public int getMaxSpawnClusterSize() {
+        return 10;
+    }
+
+    @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 8.0f));

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -29,6 +30,7 @@ public final class FactionGear {
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final String[] ARMOR_NAMES = {"helmet", "chestplate", "leggings", "boots"};
     private static final String[] LUNAR_ARMOR = {"lunatic_helmet", "lunatic_chestplate", "lunatic_leggings", "lunatic_boots"};
+    private static final Set<String> LIGHT_BLADES = Set.of("dagger", "sickle", "shortsword", "short_sword", "twin_blade_sword");
     private static final String[] LUNAR_WEAPONS = {"lunatic_sword", "lunatic_axe", "lunatic_spear"};
     private static final String[] SCHOOLS = {"arcane", "fire", "frost"};
     private static final float DUAL_WIELD_CHANCE = 0.25f;
@@ -165,10 +167,10 @@ public final class FactionGear {
         }
         mob.setItemSlot(EquipmentSlot.MAINHAND, main);
         mob.setItemSlot(EquipmentSlot.OFFHAND, off);
-        if (type == FactionClass.ARCHER) {
-            ItemStack dagger = dagger(faction);
+        if (type.daggerSidearm()) {
+            ItemStack dagger = lightBlade(faction, random);
             mob.setSidearm(enchant ? enchant(dagger, random, access) : dagger);
-        } else if (type != FactionClass.MAGE && !lancer(mob)) {
+        } else if (!lancer(mob)) {
             ItemStack sidearm = sidearm(faction, random);
             mob.setSidearm(enchant ? enchant(sidearm, random, access) : sidearm);
         }
@@ -235,8 +237,19 @@ public final class FactionGear {
     }
 
     // The dagger an archer keeps put away for targets that close in, in the faction's material.
-    private static ItemStack dagger(Faction faction) {
+    // The light blade an archer, mage or priest keeps put away: any dagger, sickle, shortsword or twin blade in the pack made of the faction's material, else a plain dagger.
+    private static ItemStack lightBlade(Faction faction, RandomSource random) {
         String material = upperMaterial(faction);
+        List<Item> blades = new ArrayList<>();
+        for (Item item : BuiltInRegistries.ITEM) {
+            String path = BuiltInRegistries.ITEM.getKey(item).getPath();
+            if (path.startsWith(material + "_") && LIGHT_BLADES.contains(path.substring(material.length() + 1))) {
+                blades.add(item);
+            }
+        }
+        if (!blades.isEmpty()) {
+            return new ItemStack(blades.get(random.nextInt(blades.size())));
+        }
         return stack("expanded_weaponry:" + material + "_dagger", "basicweapons:" + material + "_dagger");
     }
 

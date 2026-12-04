@@ -67,6 +67,11 @@ public class EvilBat extends Monster {
     }
 
     @Override
+    public int getMaxSpawnClusterSize() {
+        return 10;
+    }
+
+    @Override
     protected PathNavigation createNavigation(Level level) {
         return new FlyingPathNavigation(this, level);
     }
