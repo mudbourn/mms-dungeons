@@ -57,6 +57,8 @@ public final class DddPruning {
     private static final int TUNNEL_SPACING = 24;
     // Doorways farthest from the core that are tried as tunnel starts.
     private static final int MAX_DOORWAYS = 48;
+    // Fluid samples one labyrinth's tunnel search may take; past it every further passage counts as flooded.
+    private static final int FLUID_BUDGET = 40_000;
 
     private DddPruning() {
     }
@@ -94,7 +96,7 @@ public final class DddPruning {
         }
         Kind[] kinds = new Kind[count];
         for (int i = 0; i < count; i++) {
-            kinds[i] = i == 0 ? Kind.START : allowed(pieces.get(i), level, site) ? classify(pieces.get(i)) : Kind.REMOVED;
+            kinds[i] = i == 0 ? Kind.START : allowed(pieces.get(i), level, site) ? classify(pieces.get(i), level) : Kind.REMOVED;
         }
         boolean[][] links = links(pieces);
         boolean[] alive = new boolean[count];
@@ -136,9 +138,13 @@ public final class DddPruning {
         return box.minY() >= level.minY() && box.maxY() <= level.maxY() && LabyrinthSites.insideFootprint(box, site);
     }
 
-    private static Kind classify(StructurePiece piece) {
+    // Aerial Hell portal rooms stay only in the Periculum lower layer.
+    private static Kind classify(StructurePiece piece, DddRuin.Level level) {
         if (!(piece instanceof PoolElementStructurePiece pool) || !(pool.getElement() instanceof SinglePoolElement single)) {
             return Kind.ATTACHMENT;
+        }
+        if (level != DddRuin.Level.PERICULUM_LOWER && AerialPortalRoom.isRoom(single.getTemplateLocation())) {
+            return Kind.REMOVED;
         }
         String path = single.getTemplateLocation().getPath();
         for (String roadblock : ROADBLOCKS) {
@@ -417,6 +423,9 @@ public final class DddPruning {
             long key = floor.asLong();
             if (flooded.containsKey(key)) {
                 return flooded.get(key);
+            }
+            if (fluid.samples() >= FLUID_BUDGET) {
+                return true;
             }
             boolean result = false;
             for (int dx = -1; dx <= 1 && !result; dx++) {

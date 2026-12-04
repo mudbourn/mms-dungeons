@@ -265,7 +265,8 @@ public final class LabyrinthSites {
                 mask |= 1 << level.ordinal();
             }
         }
-        return mask;
+        int periculum = 1 << DddRuin.Level.PERICULUM_UPPER.ordinal() | 1 << DddRuin.Level.PERICULUM_LOWER.ordinal();
+        return (mask & periculum) == periculum ? mask : mask & ~periculum;
     }
 
     // Whether a Sanctuary layer's footprint holds the block column.

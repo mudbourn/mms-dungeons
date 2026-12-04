@@ -89,8 +89,10 @@ public final class PericulumLabyrinth extends Structure {
         if (site == null) {
             return Optional.empty();
         }
-        Part upper = part(context, site, DddRuin.Level.PERICULUM_UPPER, UPPER_START, VERTICAL_REACH);
-        Part lower = part(context, site, DddRuin.Level.PERICULUM_LOWER, LOWER_START, VERTICAL_REACH);
+        Part upperStart = part(context, site, DddRuin.Level.PERICULUM_UPPER, UPPER_START, VERTICAL_REACH);
+        Part lowerStart = part(context, site, DddRuin.Level.PERICULUM_LOWER, LOWER_START, VERTICAL_REACH);
+        Part upper = lowerStart == null ? null : upperStart;
+        Part lower = upperStart == null ? null : lowerStart;
         Part deep = part(
             at(context, LabyrinthSites.startChunk(context.seed(), site, DddRuin.Level.DEEP)),
             site,
@@ -148,7 +150,7 @@ public final class PericulumLabyrinth extends Structure {
         return jigsaw.findGenerationPoint(context).map(stub -> new Part(level, stub)).orElse(null);
     }
 
-    // Prunes each layer on its own, then adds each stairwell only when both of its layers survived and a path joins them.
+    // Prunes each layer on its own, keeps the two Periculum layers only together, then adds each stairwell only when both of its layers survived and a path joins them.
     private void assemble(
         StructurePiecesBuilder builder,
         GenerationContext context,
@@ -157,8 +159,11 @@ public final class PericulumLabyrinth extends Structure {
         Part lower,
         Part deep
     ) {
-        DddPruning.Pruned top = prune(context, upper);
-        DddPruning.Pruned bottom = prune(context, lower);
+        DddPruning.Pruned upperKept = prune(context, upper);
+        DddPruning.Pruned lowerKept = prune(context, lower);
+        boolean pair = upperKept != null && lowerKept != null;
+        DddPruning.Pruned top = pair ? upperKept : null;
+        DddPruning.Pruned bottom = pair ? lowerKept : null;
         DddPruning.Pruned middle = prune(context, deep);
         for (DddPruning.Pruned kept : new DddPruning.Pruned[] {middle, top, bottom}) {
             if (kept != null) {

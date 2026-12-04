@@ -1,8 +1,10 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
 import info.mudbourn.mmsdungeons.mixin.dungeon.NoiseGeneratorAccessor;
+import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -25,6 +27,7 @@ public final class TerrainFluid {
     private final NoiseGeneratorSettings settings;
     private final Aquifer.FluidPicker picker;
     private final Long2ObjectMap<Aquifer> aquifers = new Long2ObjectOpenHashMap<>();
+    private final Long2BooleanOpenHashMap liquid = new Long2BooleanOpenHashMap();
 
     public TerrainFluid(ChunkGenerator generator, RandomState randomState) {
         this.randomState = randomState;
@@ -42,6 +45,21 @@ public final class TerrainFluid {
         if (this.settings == null) {
             return false;
         }
+        long key = BlockPos.asLong(x, y, z);
+        if (this.liquid.containsKey(key)) {
+            return this.liquid.get(key);
+        }
+        boolean result = sample(x, y, z);
+        this.liquid.put(key, result);
+        return result;
+    }
+
+    // Blocks sampled so far, each once.
+    public int samples() {
+        return this.liquid.size();
+    }
+
+    private boolean sample(int x, int y, int z) {
         double value = this.randomState.sampleBlockValueUncached(this.density, x, y, z);
         if (value > 0.0) {
             return false;

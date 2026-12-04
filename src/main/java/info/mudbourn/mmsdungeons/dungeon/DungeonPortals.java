@@ -3,7 +3,10 @@ package info.mudbourn.mmsdungeons.dungeon;
 import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.guild.GuildPortals;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -64,6 +67,10 @@ public final class DungeonPortals {
     private static final int ROOM_DEPTH = 5;
     // How far from a walled-in exit room its tunnel looks for open space.
     private static final int TUNNEL_REACH = 48;
+    // Blocks above or below the door a walled-in exit room's tunnel may end.
+    private static final int TUNNEL_DROP = 48;
+    // Open floor spots the space a tunnel ends in needs, so it does not end in a small pocket.
+    private static final int OPEN_AREA = 64;
     // Chunks loaded around an exit's chunk.
     private static final int EXIT_LOAD_RADIUS = 4;
     // Blocks kept inside the loaded area for a tunnel step's 3x3 footprint.
@@ -372,6 +379,7 @@ public final class DungeonPortals {
             for (int dz = -ROOM_MARGIN; dz <= ROOM_MARGIN; dz++) {
                 dungeon.setBlockAndUpdate(new BlockPos(x + dx, floor - 1, z + dz), stone);
                 for (int dy = 0; dy < MIN_HEADROOM; dy++) {
+                    sealBeside(dungeon, new BlockPos(x + dx, floor + dy, z + dz));
                     dungeon.setBlockAndUpdate(new BlockPos(x + dx, floor + dy, z + dz), air);
                 }
             }
@@ -396,6 +404,7 @@ public final class DungeonPortals {
             for (int dz = 1; dz <= ROOM_DEPTH; dz++) {
                 dungeon.setBlockAndUpdate(new BlockPos(x + dx, floor - 1, z + dz), stone);
                 for (int dy = 0; dy < MIN_HEADROOM; dy++) {
+                    sealBeside(dungeon, new BlockPos(x + dx, floor + dy, z + dz));
                     dungeon.setBlockAndUpdate(new BlockPos(x + dx, floor + dy, z + dz), air);
                 }
             }
@@ -420,29 +429,73 @@ public final class DungeonPortals {
         }
     }
 
-    // The nearest floor within TUNNEL_REACH of the door, outside its room, with headroom and a solid floor, or null when there is none.
+    // The nearest floor within TUNNEL_REACH of the door, outside its room, in an open space of at least OPEN_AREA floor spots, or null when there is none.
     private static BlockPos nearestOpen(ServerLevel dungeon, BlockPos door) {
         int clear = ROOM_DEPTH + OPENING + ROOM_MARGIN;
-        BlockPos best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (int y = EXIT_BOTTOM; y <= SEARCH_TOP; y++) {
+        List<BlockPos> floors = new ArrayList<>();
+        int bottom = Math.max(SEARCH_BOTTOM, door.getY() - TUNNEL_DROP);
+        int top = Math.min(SEARCH_TOP, door.getY() + TUNNEL_DROP);
+        for (int y = bottom; y <= top; y++) {
             for (int dx = -TUNNEL_REACH; dx <= TUNNEL_REACH; dx += 2) {
                 for (int dz = -TUNNEL_REACH; dz <= TUNNEL_REACH; dz += 2) {
-                    if (Math.abs(dx) <= clear && Math.abs(dz) <= clear) {
-                        continue;
-                    }
                     BlockPos feet = new BlockPos(door.getX() + dx, y, door.getZ() + dz);
-                    double distance = feet.distSqr(door);
-                    if (distance < bestDistance && hasHeadroom(dungeon, feet)
-                        && dungeon.getBlockState(feet.below()).isFaceSturdy(dungeon, feet.below(), Direction.UP)
-                        && isDry(dungeon, feet)) {
-                        best = feet;
-                        bestDistance = distance;
+                    if ((Math.abs(dx) > clear || Math.abs(dz) > clear) && openFloor(dungeon, feet)) {
+                        floors.add(feet);
                     }
                 }
             }
         }
-        return best;
+        floors.sort(Comparator.comparingDouble(feet -> feet.distSqr(door)));
+        Set<BlockPos> small = new HashSet<>();
+        for (BlockPos feet : floors) {
+            if (!small.contains(feet) && largeArea(dungeon, door, feet, small)) {
+                return feet;
+            }
+        }
+        return null;
+    }
+
+    // Whether the open floor around a spot reaches OPEN_AREA spots, adding the spots of a smaller one to small.
+    private static boolean largeArea(ServerLevel dungeon, BlockPos door, BlockPos start, Set<BlockPos> small) {
+        int bound = TUNNEL_REACH + ROOM_DEPTH;
+        Set<BlockPos> seen = new HashSet<>();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        seen.add(start);
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            if (seen.size() >= OPEN_AREA) {
+                return true;
+            }
+            BlockPos feet = queue.poll();
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    BlockPos next = feet.relative(direction).above(dy);
+                    if (Math.abs(next.getX() - door.getX()) <= bound && Math.abs(next.getZ() - door.getZ()) <= bound
+                        && !seen.contains(next) && openFloor(dungeon, next)) {
+                        seen.add(next);
+                        queue.add(next);
+                    }
+                }
+            }
+        }
+        small.addAll(seen);
+        return false;
+    }
+
+    private static boolean openFloor(ServerLevel dungeon, BlockPos feet) {
+        return hasHeadroom(dungeon, feet)
+            && dungeon.getBlockState(feet.below()).isFaceSturdy(dungeon, feet.below(), Direction.UP)
+            && isDry(dungeon, feet);
+    }
+
+    // Turns water or lava beside a block about to be carved into stone, so it cannot pour in.
+    private static void sealBeside(ServerLevel dungeon, BlockPos pos) {
+        for (Direction direction : Direction.values()) {
+            BlockPos side = pos.relative(direction);
+            if (!dungeon.getFluidState(side).isEmpty()) {
+                dungeon.setBlockAndUpdate(side, Blocks.STONE.defaultBlockState());
+            }
+        }
     }
 
     // Carves a winding tunnel from one point to another, turning toward the target with a random wander, staying inside the chunks loaded around the site.
@@ -467,7 +520,7 @@ public final class DungeonPortals {
             heading += Math.toRadians(turn) * 0.3 + (random.nextDouble() - 0.5) * 0.6;
             x += Math.cos(heading);
             z += Math.sin(heading);
-            y += Mth.clamp(to.getY() - y, -0.5, 0.5);
+            y += Mth.clamp(to.getY() - y, -0.75, 0.75);
             if (!carveTunnelStep(dungeon, BlockPos.containing(x, y, z), minX, maxX, minZ, maxZ)) {
                 return;
             }
@@ -503,6 +556,7 @@ public final class DungeonPortals {
                 BlockPos column = feet.offset(dx, 0, dz);
                 for (int dy = 0; dy < TUNNEL_HEIGHT; dy++) {
                     BlockPos pos = column.above(dy);
+                    sealBeside(dungeon, pos);
                     BlockState state = dungeon.getBlockState(pos);
                     if (!state.isAir() && !state.is(Blocks.BEDROCK) && !state.is(DungeonBlocks.DUNGEON_PORTAL)) {
                         dungeon.setBlockAndUpdate(pos, air);

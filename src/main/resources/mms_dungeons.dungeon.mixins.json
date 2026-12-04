@@ -8,6 +8,7 @@
     "AlexsCavesRarityMixin",
     "CavernPlacementMixin",
     "CavernSpawnGroundMixin",
+    "ChasmFloodMixin",
     "CommandsMixin",
     "DddPieceMixin",
     "DddPruneMixin",
