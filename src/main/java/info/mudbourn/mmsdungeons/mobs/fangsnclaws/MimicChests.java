@@ -5,27 +5,23 @@ import info.mudbourn.mmsdungeons.dungeon.DddPlacement;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.entity.Mimic;
 import java.util.ArrayList;
-import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.storage.loot.LootTable;
 
-// Swaps a share of the chests in Deadly Deadly Dungeon structures for Mimics the first time each dungeon chunk
+// Swaps a share of the unopened labyrinth chests for Mimics the first time each dungeon chunk
 // loads. A saved mark on the chunk keeps it to once, so chunks generated before this ran get their turn too.
 public final class MimicChests {
 
-    private static final float SHARE = 0.2f;
+    private static final float SHARE = 0.35f;
 
     private static AttachmentType<Boolean> SWAPPED;
 
@@ -50,40 +46,20 @@ public final class MimicChests {
         if (chunk.hasAttached(SWAPPED)) {
             return;
         }
-        List<StructureStart> starts = new ArrayList<>();
-        for (var entry : chunk.getAllReferences().entrySet()) {
-            Identifier key = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey(entry.getKey());
-            if (key == null || !DddPlacement.isPlacedDdd(key)) {
-                continue;
-            }
-            // A start lives in the chunk it began in. When that chunk is not loaded, the swap waits for this chunk's
-            // next load, so nothing waits on a chunk.
-            for (long packed : entry.getValue()) {
-                LevelChunk owner = level.getChunkSource().getChunkNow(ChunkPos.getX(packed), ChunkPos.getZ(packed));
-                if (owner == null) {
-                    return;
-                }
-                StructureStart start = owner.getStartForStructure(entry.getKey());
-                if (start != null && start.isValid()) {
-                    starts.add(start);
-                }
-            }
-        }
         chunk.setAttached(SWAPPED, true);
         chunk.markUnsaved();
-        if (starts.isEmpty()) {
-            return;
-        }
         for (BlockEntity entity : new ArrayList<>(chunk.getBlockEntities().values())) {
-            BlockPos pos = entity.getBlockPos();
-            if (entity instanceof ChestBlockEntity && level.getRandom().nextFloat() < SHARE && inside(starts, pos)) {
-                replace(level, pos);
+            if (entity instanceof ChestBlockEntity chest && fromLabyrinth(chest) && level.getRandom().nextFloat() < SHARE) {
+                replace(level, entity.getBlockPos());
             }
         }
     }
 
-    private static boolean inside(List<StructureStart> starts, BlockPos pos) {
-        return starts.stream().anyMatch(start -> start.getBoundingBox().isInside(pos));
+    // Whether a chest still holds an unrolled labyrinth loot table, which marks it as part of a Deadly Deadly Dungeon
+    // piece without looking up the structure, whose start may sit in a chunk that is not loaded.
+    private static boolean fromLabyrinth(ChestBlockEntity chest) {
+        ResourceKey<LootTable> table = chest.getLootTable();
+        return table != null && DddPlacement.isPlacedDdd(table.identifier());
     }
 
     private static void replace(ServerLevel level, BlockPos pos) {

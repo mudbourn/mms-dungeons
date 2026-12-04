@@ -46,6 +46,8 @@ public final class DddPruning {
     private static final int SHELL_REACH = 12;
 
     private static final int TUNNEL_LENGTH = 160;
+    // How far a junction's ground height may sit outside the box of the piece it joins.
+    private static final int JUNCTION_SLACK = 2;
     // Floor to ceiling blocks above a tunnel's floor cell, the roof being one more.
     private static final int TUNNEL_HEIGHT = 4;
     private static final int[] FLAT_RUNS = {0, 2, 4, 8, 12, 16, 24, 32};
@@ -190,6 +192,7 @@ public final class DddPruning {
         return seen;
     }
 
+    // Links a piece to another only where the doorway between them lies in both, horizontally and vertically, so a room stacked on another floor is not joined to the one beneath it.
     private static boolean[][] links(List<StructurePiece> pieces) {
         int count = pieces.size();
         boolean[][] links = new boolean[count][count];
@@ -216,6 +219,7 @@ public final class DddPruning {
                 for (JigsawJunction junction : pool.getJunctions()) {
                     int x = junction.getSourceX();
                     int z = junction.getSourceZ();
+                    int y = junction.getSourceGroundY();
                     IntArrayList near = columns.get(column(x >> 4, z >> 4));
                     if (near == null) {
                         continue;
@@ -225,6 +229,7 @@ public final class DddPruning {
                         if (b != a && !links[a][b]
                             && x >= reach[b].minX() && x <= reach[b].maxX()
                             && z >= reach[b].minZ() && z <= reach[b].maxZ()
+                            && y >= reach[b].minY() - JUNCTION_SLACK && y <= reach[b].maxY() + JUNCTION_SLACK
                             && reach[a].intersects(pieces.get(b).getBoundingBox())) {
                             links[a][b] = true;
                             links[b][a] = true;
