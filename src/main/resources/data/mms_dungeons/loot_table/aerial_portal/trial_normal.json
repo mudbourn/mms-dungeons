@@ -30,20 +30,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:trial_key",
-          "functions": [
-            {
-              "function": "minecraft:set_components",
-              "components": {
-                "minecraft:item_name": "Rotten Key",
-                "minecraft:custom_model_data": {
-                  "strings": [
-                    "rotten_key"
-                  ]
-                }
-              }
-            }
-          ]
+          "name": "minecraft:trial_key"
         }
       ]
     }

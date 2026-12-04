@@ -1,7 +1,9 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -11,6 +13,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.JigsawBlock;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -20,6 +24,7 @@ import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.jspecify.annotations.Nullable;
@@ -39,9 +44,16 @@ public final class DddPruning {
     private static final String[] ROADBLOCKS = {"dungeon_obstructed_hall", "fallen_hall", "floded_hall", "death_stairs"};
 
     private static final int SHELL_REACH = 12;
-    private static final int[] DROP_INTERVALS = {0, 3, 2};
 
     private static final int TUNNEL_LENGTH = 160;
+    // Floor to ceiling blocks above a tunnel's floor cell, the roof being one more.
+    private static final int TUNNEL_HEIGHT = 4;
+    private static final int[] FLAT_RUNS = {0, 2, 4, 8, 12, 16, 24, 32};
+    private static final int[] FLIGHT_DROPS = {1, 2, 3, 4, 6, 8};
+    private static final List<boolean[]> ONE_FLIGHT = oneFlight();
+    private static final List<boolean[]> TWO_FLIGHTS = twoFlights();
+    // Blocks a person can stand in or walk through at a doorway.
+    private static final Block[] PASSABLE = {Blocks.AIR, Blocks.CAVE_AIR, Blocks.SNOW, Blocks.CARPET.red()};
     private static final int TUNNEL_SPACING = 24;
     // Doorways farthest from the core that are tried as tunnel starts.
     private static final int MAX_DOORWAYS = 48;
@@ -49,8 +61,12 @@ public final class DddPruning {
     private DddPruning() {
     }
 
-    // A doorway block of a labyrinth, the way it faces out and the box of the piece it belongs to.
-    public record Doorway(BlockPos pos, Direction facing, BoundingBox owner) {
+    // A doorway block of a labyrinth, the way it faces out, the box of the piece it belongs to and whether its template is open there.
+    public record Doorway(BlockPos pos, Direction facing, BoundingBox owner, boolean open) {
+
+        public Doorway(BlockPos pos, Direction facing, BoundingBox owner) {
+            this(pos, facing, owner, true);
+        }
     }
 
     // The pieces that survive pruning, entrance tunnels included, and the open doorways of the reached rooms and halls.
@@ -61,6 +77,7 @@ public final class DddPruning {
     public static @Nullable Pruned prune(
         List<StructurePiece> pieces,
         DddRuin.Level level,
+        long seed,
         ChunkGenerator generator,
         RandomState randomState,
         StructureTemplateManager templates,
@@ -98,7 +115,8 @@ public final class DddPruning {
 
         boolean[] reached = reachable(links, alive);
         List<Doorway> doorways = doorways(pieces, kinds, reached, templates);
-        List<DddEntranceTunnel> tunnels = findTunnels(pieces, doorways, reached, level, generator, randomState, heights);
+        int palette = LabyrinthPalette.choiceAt(seed, generator, randomState, core, level);
+        List<DddEntranceTunnel> tunnels = findTunnels(pieces, doorways, reached, level, palette, generator, randomState, heights);
         if (tunnels.isEmpty()) {
             return null;
         }
@@ -231,14 +249,41 @@ public final class DddPruning {
             if (!alive[i] || kinds[i] == Kind.ATTACHMENT || !(pieces.get(i) instanceof PoolElementStructurePiece pool)) {
                 continue;
             }
+            LongOpenHashSet passable = passableCells(pool, templates);
             for (StructureTemplate.JigsawBlockInfo doorway : pool.getElement()
                 .getShuffledJigsawBlocks(templates, pool.getPosition(), pool.getRotation(), random)) {
-                if (JigsawBlock.getFrontFacing(doorway.state()).getAxis().isHorizontal()) {
-                    doorways.add(new Doorway(doorway.pos(), JigsawBlock.getFrontFacing(doorway.state()), pieces.get(i).getBoundingBox()));
+                Direction facing = JigsawBlock.getFrontFacing(doorway.state());
+                if (facing.getAxis().isHorizontal()) {
+                    doorways.add(new Doorway(doorway.pos(), facing, pieces.get(i).getBoundingBox(), opens(doorway.pos(), facing, passable)));
                 }
             }
         }
         return doorways;
+    }
+
+    // Where the piece's template holds a block a person can pass through, in world positions.
+    private static LongOpenHashSet passableCells(PoolElementStructurePiece pool, StructureTemplateManager templates) {
+        LongOpenHashSet cells = new LongOpenHashSet();
+        if (!(pool.getElement() instanceof SinglePoolElement single)) {
+            return cells;
+        }
+        StructureTemplate template = templates.getOrCreate(single.getTemplateLocation());
+        StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(pool.getRotation());
+        for (Block block : PASSABLE) {
+            for (StructureTemplate.StructureBlockInfo info : template.filterBlocks(pool.getPosition(), settings, block, true)) {
+                cells.add(info.pos().asLong());
+            }
+        }
+        return cells;
+    }
+
+    // Whether the two blocks above the doorway and the two above the cell inside it are passable.
+    private static boolean opens(BlockPos door, Direction facing, LongOpenHashSet passable) {
+        BlockPos inside = door.relative(facing.getOpposite());
+        return passable.contains(door.above().asLong())
+            && passable.contains(door.above(2).asLong())
+            && passable.contains(inside.above().asLong())
+            && passable.contains(inside.above(2).asLong());
     }
 
     // Tunnels, a few per layer, from doorways spread around it out to cave air.
@@ -247,6 +292,7 @@ public final class DddPruning {
         List<Doorway> doorways,
         boolean[] alive,
         DddRuin.Level level,
+        int palette,
         ChunkGenerator generator,
         RandomState randomState,
         LevelHeightAccessor heights
@@ -258,109 +304,179 @@ public final class DddPruning {
             }
         }
         BlockPos center = pieces.get(0).getBoundingBox().getCenter();
-        return tunnels(doorways, ruins, level, center, generator, randomState, heights);
+        return tunnels(doorways, ruins, level, palette, center, generator, randomState, heights);
     }
 
-    // Tunnels, a few per labyrinth, from the doorways farthest from the center out to cave air.
+    // Tunnels, a few per labyrinth, from the open doorways farthest from the center out to cave air.
     private static List<DddEntranceTunnel> tunnels(
         List<Doorway> doorways,
         List<BoundingBox> ruins,
         DddRuin.Level level,
+        int palette,
         BlockPos center,
         ChunkGenerator generator,
         RandomState randomState,
         LevelHeightAccessor heights
     ) {
+        BoxIndex alive = new BoxIndex(ruins);
         BoxIndex reachBoxes = new BoxIndex(ruins.stream().map(box -> box.inflatedBy(SHELL_REACH)).toList());
-        TerrainFluid fluid = new TerrainFluid(generator, randomState);
-        List<Doorway> sorted = new ArrayList<>(doorways);
-        sorted.sort(Comparator.comparingDouble((Doorway doorway) -> doorway.pos().distSqr(center)).reversed());
-
-        List<List<BlockPos>> candidates = new ArrayList<>();
-        for (Doorway doorway : sorted.subList(0, Math.min(MAX_DOORWAYS, sorted.size()))) {
-            List<BlockPos> shortest = null;
-            for (int dropEvery : DROP_INTERVALS) {
-                int limit = shortest == null ? TUNNEL_LENGTH : shortest.size() - 2;
-                List<BlockPos> path = walk(
-                    doorway.pos(),
-                    doorway.facing(),
-                    dropEvery,
-                    limit,
-                    level,
-                    reachBoxes,
-                    fluid,
-                    generator,
-                    randomState,
-                    heights
-                );
-                if (path != null && (shortest == null || path.size() < shortest.size())) {
-                    shortest = path;
-                }
-            }
-            if (shortest != null) {
-                candidates.add(shortest);
+        Search search = new Search(reachBoxes, new TerrainFluid(generator, randomState), generator, randomState, heights);
+        List<Doorway> usable = new ArrayList<>();
+        for (Doorway doorway : doorways) {
+            BlockPos first = doorway.pos().relative(doorway.facing());
+            if (doorway.open() && !alive.contains(first.getX(), first.getY() + 1, first.getZ())) {
+                usable.add(doorway);
             }
         }
-        candidates.sort(Comparator.comparingInt(List::size));
+        usable.sort(Comparator.comparingDouble((Doorway doorway) -> doorway.pos().distSqr(center)).reversed());
+
+        List<Candidate> candidates = new ArrayList<>();
+        for (Doorway doorway : usable.subList(0, Math.min(MAX_DOORWAYS, usable.size()))) {
+            List<BlockPos> shortest = shortest(doorway, ONE_FLIGHT, level, search);
+            if (shortest == null) {
+                shortest = shortest(doorway, TWO_FLIGHTS, level, search);
+            }
+            if (shortest != null) {
+                candidates.add(new Candidate(shortest, doorway.facing()));
+            }
+        }
+        candidates.sort(Comparator.comparingInt((Candidate candidate) -> candidate.path().size()));
         List<BlockPos> doors = new ArrayList<>();
         List<DddEntranceTunnel> tunnels = new ArrayList<>();
-        for (List<BlockPos> path : candidates) {
-            BlockPos door = path.get(0);
+        for (Candidate candidate : candidates) {
+            BlockPos door = candidate.path().get(0);
             if (tunnels.size() >= level.maxTunnels() || doors.stream().anyMatch(other -> other.distSqr(door) < TUNNEL_SPACING * TUNNEL_SPACING)) {
                 continue;
             }
             doors.add(door);
-            tunnels.add(new DddEntranceTunnel(path, ruins));
+            tunnels.add(new DddEntranceTunnel(candidate.path(), candidate.facing(), ruins, palette, level.periculum()));
         }
         return tunnels;
     }
 
-    // Steps outward from a doorway until two stacked air blocks lie outside every ruin reach box, giving up at water or lava.
-    private static List<BlockPos> walk(
-        BlockPos doorway,
-        Direction facing,
-        int dropEvery,
-        int maxSteps,
-        DddRuin.Level level,
-        BoxIndex reachBoxes,
-        TerrainFluid fluid,
-        ChunkGenerator generator,
-        RandomState randomState,
-        LevelHeightAccessor heights
-    ) {
+    private record Candidate(List<BlockPos> path, Direction facing) {
+    }
+
+    // The shortest path any of the profiles gives, or null when none reaches cave air.
+    private static @Nullable List<BlockPos> shortest(Doorway doorway, List<boolean[]> profiles, DddRuin.Level level, Search search) {
+        List<BlockPos> shortest = null;
+        for (boolean[] drops : profiles) {
+            int limit = shortest == null ? TUNNEL_LENGTH : shortest.size() - 2;
+            List<BlockPos> path = walk(doorway, drops, limit, level, search);
+            if (path != null) {
+                shortest = path;
+            }
+        }
+        return shortest;
+    }
+
+    // Steps outward from a doorway, descending on the steps the profile marks, until the passage opens into cave air outside every reach box, giving up at water or lava or the Y band.
+    private static @Nullable List<BlockPos> walk(Doorway doorway, boolean[] drops, int maxSteps, DddRuin.Level level, Search search) {
         List<BlockPos> path = new ArrayList<>();
-        BlockPos pos = doorway.relative(facing);
+        BlockPos pos = doorway.pos().relative(doorway.facing());
         for (int step = 0; step <= maxSteps; step++) {
-            path.add(pos);
-            if (floods(pos, fluid)) {
+            if (pos.getY() < level.minY() || pos.getY() + TUNNEL_HEIGHT + 1 > level.maxY()) {
                 return null;
             }
-            if (!reachBoxes.contains(pos.getX(), pos.getY(), pos.getZ()) && openAir(pos, generator, randomState, heights)) {
+            path.add(pos);
+            if (search.floods(pos)) {
+                return null;
+            }
+            if (!search.reach.contains(pos.getX(), pos.getY(), pos.getZ()) && search.open(pos)) {
                 return path;
             }
-            pos = pos.relative(facing);
-            if (dropEvery > 0 && (step + 1) % dropEvery == 0) {
+            pos = pos.relative(doorway.facing());
+            if (drops[step]) {
                 pos = pos.below();
-            }
-            if (pos.getY() < level.minY() || pos.getY() + 3 > level.maxY()) {
-                return null;
             }
         }
         return null;
     }
 
-    // Whether water or lava fills any block of the 3 by 3 passage around this step.
-    private static boolean floods(BlockPos pos, TerrainFluid fluid) {
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                for (int dy = 0; dy <= 2; dy++) {
-                    if (fluid.isLiquid(pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz)) {
-                        return true;
+    // Cached fluid and cave air lookups at path cells.
+    private static final class Search {
+
+        private final BoxIndex reach;
+        private final TerrainFluid fluid;
+        private final ChunkGenerator generator;
+        private final RandomState randomState;
+        private final LevelHeightAccessor heights;
+        private final Long2BooleanOpenHashMap flooded = new Long2BooleanOpenHashMap();
+        private final Long2BooleanOpenHashMap opened = new Long2BooleanOpenHashMap();
+
+        private Search(BoxIndex reach, TerrainFluid fluid, ChunkGenerator generator, RandomState randomState, LevelHeightAccessor heights) {
+            this.reach = reach;
+            this.fluid = fluid;
+            this.generator = generator;
+            this.randomState = randomState;
+            this.heights = heights;
+        }
+
+        // Whether water or lava fills any block of the 3 wide passage above this floor cell.
+        private boolean floods(BlockPos floor) {
+            long key = floor.asLong();
+            if (flooded.containsKey(key)) {
+                return flooded.get(key);
+            }
+            boolean result = false;
+            for (int dx = -1; dx <= 1 && !result; dx++) {
+                for (int dz = -1; dz <= 1 && !result; dz++) {
+                    for (int dy = 1; dy <= TUNNEL_HEIGHT && !result; dy++) {
+                        result = fluid.isLiquid(floor.getX() + dx, floor.getY() + dy, floor.getZ() + dz);
+                    }
+                }
+            }
+            flooded.put(key, result);
+            return result;
+        }
+
+        // Whether the two blocks above this floor cell are cave air.
+        private boolean open(BlockPos floor) {
+            long key = floor.asLong();
+            if (opened.containsKey(key)) {
+                return opened.get(key);
+            }
+            boolean result = openAir(floor.above(), generator, randomState, heights);
+            opened.put(key, result);
+            return result;
+        }
+    }
+
+    private static List<boolean[]> oneFlight() {
+        List<boolean[]> profiles = new ArrayList<>();
+        profiles.add(new boolean[TUNNEL_LENGTH + 1]);
+        for (int run : FLAT_RUNS) {
+            for (int drop : FLIGHT_DROPS) {
+                boolean[] drops = new boolean[TUNNEL_LENGTH + 1];
+                addFlight(drops, run, drop);
+                profiles.add(drops);
+            }
+        }
+        return profiles;
+    }
+
+    private static List<boolean[]> twoFlights() {
+        List<boolean[]> profiles = new ArrayList<>();
+        for (int run : new int[] {2, 6, 12, 20}) {
+            for (int first : new int[] {2, 4}) {
+                for (int gap : new int[] {4, 10}) {
+                    for (int second : new int[] {2, 4}) {
+                        boolean[] drops = new boolean[TUNNEL_LENGTH + 1];
+                        addFlight(drops, run, first);
+                        addFlight(drops, run + first + gap, second);
+                        profiles.add(drops);
                     }
                 }
             }
         }
-        return false;
+        return profiles;
+    }
+
+    // Marks the steps from start that descend, one block each.
+    private static void addFlight(boolean[] drops, int start, int length) {
+        for (int i = start; i < start + length && i < drops.length; i++) {
+            drops[i] = true;
+        }
     }
 
     private static boolean openAir(BlockPos pos, ChunkGenerator generator, RandomState randomState, LevelHeightAccessor heights) {

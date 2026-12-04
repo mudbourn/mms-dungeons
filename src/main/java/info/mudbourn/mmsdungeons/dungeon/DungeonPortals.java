@@ -14,9 +14,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
@@ -44,6 +46,8 @@ public final class DungeonPortals {
     private static final int SEARCH_TOP = ROOF_Y - ROOF_GAP - MIN_HEADROOM;
     // Arrivals stay in the Sanctuary Region, never deeper.
     private static final int SEARCH_BOTTOM = DungeonDimension.SANCTUARY_BOTTOM;
+    // The lowest floor an exit portal stands on.
+    private static final int EXIT_BOTTOM = 130;
     // Where an exit portal and its chamber are carved when no open space is found.
     private static final int FALLBACK_Y = 140;
     // Width and height of a portal's opening.
@@ -56,6 +60,16 @@ public final class DungeonPortals {
     private static final int SITE_ATTEMPTS = 24;
     // Open floor kept on every side of an exit portal's frame.
     private static final int ROOM_MARGIN = 2;
+    // Depth of the room in front of an exit portal set into rock.
+    private static final int ROOM_DEPTH = 5;
+    // How far from a walled-in exit room its tunnel looks for open space.
+    private static final int TUNNEL_REACH = 48;
+    // Chunks loaded around an exit's chunk.
+    private static final int EXIT_LOAD_RADIUS = 4;
+    // Blocks kept inside the loaded area for a tunnel step's 3x3 footprint.
+    private static final int TUNNEL_MARGIN = 2;
+    // Height of the tunnel from a walled-in exit room.
+    private static final int TUNNEL_HEIGHT = 3;
     // How far around a portal to look for somewhere to stand.
     private static final int STAND_RADIUS = 4;
 
@@ -117,7 +131,7 @@ public final class DungeonPortals {
                         continue;
                     }
                     dungeon.getChunk((x + dx) >> 4, (z + dz) >> 4);
-                    int floor = highestOpenFloor(dungeon, x + dx, z + dz);
+                    int floor = highestOpenFloor(dungeon, x + dx, z + dz, SEARCH_BOTTOM);
                     BlockPos feet = new BlockPos(x + dx, floor, z + dz);
                     if (hasHeadroom(dungeon, feet) && dungeon.getBlockState(feet.below()).isFaceSturdy(dungeon, feet.below(), Direction.UP)) {
                         return Vec3.atBottomCenterOf(feet);
@@ -173,7 +187,7 @@ public final class DungeonPortals {
         BlockPos exit = links.exitFor(surface);
         if (exit != null && !arrivalLoaded(dungeon, exit)) {
             LOG.debug("The portal at {} waits for its exit chunks at {} to load", surface, exit);
-            player.sendSystemMessage(OPENING_MESSAGE, true);
+            waitInPortal(player);
             return null;
         }
         if (exit == null || !dungeon.getBlockState(exit).is(DungeonBlocks.DUNGEON_PORTAL)) {
@@ -181,10 +195,16 @@ public final class DungeonPortals {
                 LOG.info("Opening a dungeon exit for the portal at {}, linked exit {}", surface, exit);
                 openExit(dungeon, surface);
             }
-            player.sendSystemMessage(OPENING_MESSAGE, true);
+            waitInPortal(player);
             return null;
         }
         return transition(player, dungeon, Vec3.atBottomCenterOf(standingSpotNear(dungeon, exit)));
+    }
+
+    // Tells the player the portal is opening and lets it try again next tick.
+    private static void waitInPortal(ServerPlayer player) {
+        player.sendSystemMessage(OPENING_MESSAGE, true);
+        player.setPortalCooldown(0);
     }
 
     private static TeleportTransition turnBack(ServerPlayer player, ServerLevel level, BlockPos anchor, Component message) {
@@ -198,7 +218,7 @@ public final class DungeonPortals {
         GlobalPos surface = PortalLinks.get(player.level().getServer()).surfaceFor(anchor);
         ServerLevel target = surface == null ? null : player.level().getServer().getLevel(surface.dimension());
         if (target != null && !arrivalLoaded(target, surface.pos())) {
-            player.sendSystemMessage(OPENING_MESSAGE, true);
+            waitInPortal(player);
             return null;
         }
         PORTAL_MOVES.add(player.getUUID());
@@ -246,7 +266,7 @@ public final class DungeonPortals {
     // Loads the exit chunk and its neighbours off the main thread, then builds and links the exit portal on it.
     private static void openExit(ServerLevel dungeon, GlobalPos surface) {
         ChunkPos chunk = exitChunk(dungeon.getRandom());
-        dungeon.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, chunk, 1).whenCompleteAsync(
+        dungeon.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, chunk, EXIT_LOAD_RADIUS).whenCompleteAsync(
             (loaded, error) -> {
                 OPENING_EXITS.remove(surface);
                 if (error != null) {
@@ -254,7 +274,8 @@ public final class DungeonPortals {
                     return;
                 }
                 try {
-                    BlockPos exit = buildExit(dungeon, findExitSite(dungeon, chunk));
+                    BlockPos site = findExitSite(dungeon, chunk);
+                    BlockPos exit = roomIsSafe(dungeon, site) ? buildExit(dungeon, site) : buildWalledExit(dungeon, site);
                     PortalLinks.get(dungeon.getServer()).link(surface, exit);
                     LOG.info("Opened the dungeon exit at {} for the portal at {}", exit, surface);
                 } catch (RuntimeException exception) {
@@ -290,7 +311,7 @@ public final class DungeonPortals {
         for (int attempt = 0; attempt < SITE_ATTEMPTS; attempt++) {
             int x = random.nextIntBetweenInclusive(minX, maxX);
             int z = random.nextIntBetweenInclusive(minZ, maxZ);
-            site = new BlockPos(x, highestOpenFloor(dungeon, x, z), z);
+            site = new BlockPos(x, highestOpenFloor(dungeon, x, z, EXIT_BOTTOM), z);
             if (roomIsSafe(dungeon, site)) {
                 return site;
             }
@@ -320,7 +341,6 @@ public final class DungeonPortals {
         int floor = site.getY();
         dungeon.getChunk(x >> 4, z >> 4);
         BlockState air = Blocks.AIR.defaultBlockState();
-        BlockState bedrock = Blocks.BEDROCK.defaultBlockState();
         BlockState stone = Blocks.STONE.defaultBlockState();
         for (int dx = -1 - ROOM_MARGIN; dx <= OPENING + ROOM_MARGIN; dx++) {
             for (int dz = -ROOM_MARGIN; dz <= ROOM_MARGIN; dz++) {
@@ -330,6 +350,41 @@ public final class DungeonPortals {
                 }
             }
         }
+        placePortal(dungeon, x, floor, z);
+        return new BlockPos(x, floor, z);
+    }
+
+    // Sets a bedrock-framed exit portal into a rock wall, carves a room in front of it and a tunnel out to the nearest open space, and returns its anchor.
+    private static BlockPos buildWalledExit(ServerLevel dungeon, BlockPos site) {
+        int x = site.getX();
+        int z = site.getZ();
+        int floor = site.getY();
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        for (int dx = -1; dx <= OPENING; dx++) {
+            for (int dy = -1; dy <= OPENING; dy++) {
+                dungeon.setBlockAndUpdate(new BlockPos(x + dx, floor + dy, z - 1), stone);
+            }
+        }
+        for (int dx = -1 - ROOM_MARGIN; dx <= OPENING + ROOM_MARGIN; dx++) {
+            for (int dz = 1; dz <= ROOM_DEPTH; dz++) {
+                dungeon.setBlockAndUpdate(new BlockPos(x + dx, floor - 1, z + dz), stone);
+                for (int dy = 0; dy < MIN_HEADROOM; dy++) {
+                    dungeon.setBlockAndUpdate(new BlockPos(x + dx, floor + dy, z + dz), air);
+                }
+            }
+        }
+        placePortal(dungeon, x, floor, z);
+        BlockPos door = new BlockPos(x + 1, floor, z + ROOM_DEPTH);
+        BlockPos open = nearestOpen(dungeon, door);
+        if (open != null) {
+            digTunnel(dungeon, site, door, open);
+        }
+        return new BlockPos(x, floor, z);
+    }
+
+    private static void placePortal(ServerLevel dungeon, int x, int floor, int z) {
+        BlockState bedrock = Blocks.BEDROCK.defaultBlockState();
         for (int dx = -1; dx <= OPENING; dx++) {
             for (int dy = -1; dy <= OPENING; dy++) {
                 boolean frame = dx == -1 || dx == OPENING || dy == -1 || dy == OPENING;
@@ -337,18 +392,127 @@ public final class DungeonPortals {
                 dungeon.setBlockAndUpdate(new BlockPos(x + dx, floor + dy, z), state);
             }
         }
-        return new BlockPos(x, floor, z);
+    }
+
+    // The nearest floor within TUNNEL_REACH of the door, outside its room, with headroom and a solid floor, or null when there is none.
+    private static BlockPos nearestOpen(ServerLevel dungeon, BlockPos door) {
+        int clear = ROOM_DEPTH + OPENING + ROOM_MARGIN;
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (int y = EXIT_BOTTOM; y <= SEARCH_TOP; y++) {
+            for (int dx = -TUNNEL_REACH; dx <= TUNNEL_REACH; dx += 2) {
+                for (int dz = -TUNNEL_REACH; dz <= TUNNEL_REACH; dz += 2) {
+                    if (Math.abs(dx) <= clear && Math.abs(dz) <= clear) {
+                        continue;
+                    }
+                    BlockPos feet = new BlockPos(door.getX() + dx, y, door.getZ() + dz);
+                    double distance = feet.distSqr(door);
+                    if (distance < bestDistance && hasHeadroom(dungeon, feet)
+                        && dungeon.getBlockState(feet.below()).isFaceSturdy(dungeon, feet.below(), Direction.UP)
+                        && isDry(dungeon, feet)) {
+                        best = feet;
+                        bestDistance = distance;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    // Carves a winding tunnel from one point to another, turning toward the target with a random wander, staying inside the chunks loaded around the site.
+    private static void digTunnel(ServerLevel dungeon, BlockPos site, BlockPos from, BlockPos to) {
+        RandomSource random = dungeon.getRandom();
+        double x = from.getX() + 0.5;
+        double y = from.getY();
+        double z = from.getZ() + 0.5;
+        double heading = Math.atan2(to.getZ() + 0.5 - z, to.getX() + 0.5 - x);
+        int loaded = 16 * EXIT_LOAD_RADIUS;
+        int minX = SectionPos.blockToSectionCoord(site.getX()) * 16 - loaded + TUNNEL_MARGIN;
+        int maxX = SectionPos.blockToSectionCoord(site.getX()) * 16 + 15 + loaded - TUNNEL_MARGIN;
+        int minZ = SectionPos.blockToSectionCoord(site.getZ()) * 16 - loaded + TUNNEL_MARGIN;
+        int maxZ = SectionPos.blockToSectionCoord(site.getZ()) * 16 + 15 + loaded - TUNNEL_MARGIN;
+        for (int step = 0; step < TUNNEL_REACH * 3; step++) {
+            double towardX = to.getX() + 0.5 - x;
+            double towardZ = to.getZ() + 0.5 - z;
+            if (towardX * towardX + towardZ * towardZ < 4.0 && Math.abs(to.getY() - y) < 1.0) {
+                return;
+            }
+            double turn = Mth.wrapDegrees(Math.toDegrees(Math.atan2(towardZ, towardX) - heading));
+            heading += Math.toRadians(turn) * 0.3 + (random.nextDouble() - 0.5) * 0.6;
+            x += Math.cos(heading);
+            z += Math.sin(heading);
+            y += Mth.clamp(to.getY() - y, -0.5, 0.5);
+            if (!carveTunnelStep(dungeon, BlockPos.containing(x, y, z), minX, maxX, minZ, maxZ)) {
+                return;
+            }
+        }
+    }
+
+    // Carves one 3x3 tunnel step, returning false when it leaves the loaded area or meets fluid.
+    private static boolean carveTunnelStep(ServerLevel dungeon, BlockPos feet, int minX, int maxX, int minZ, int maxZ) {
+        if (feet.getX() < minX || feet.getX() > maxX || feet.getZ() < minZ || feet.getZ() > maxZ) {
+            return false;
+        }
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                BlockPos column = feet.offset(dx, 0, dz);
+                LevelChunk chunk = dungeon.getChunkSource().getChunkNow(
+                    SectionPos.blockToSectionCoord(column.getX()),
+                    SectionPos.blockToSectionCoord(column.getZ())
+                );
+                if (chunk == null) {
+                    return false;
+                }
+                for (int dy = 0; dy < TUNNEL_HEIGHT; dy++) {
+                    if (!chunk.getBlockState(column.above(dy)).getFluidState().isEmpty()) {
+                        return false;
+                    }
+                }
+            }
+        }
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                BlockPos column = feet.offset(dx, 0, dz);
+                for (int dy = 0; dy < TUNNEL_HEIGHT; dy++) {
+                    BlockPos pos = column.above(dy);
+                    BlockState state = dungeon.getBlockState(pos);
+                    if (!state.isAir() && !state.is(Blocks.BEDROCK) && !state.is(DungeonBlocks.DUNGEON_PORTAL)) {
+                        dungeon.setBlockAndUpdate(pos, air);
+                    }
+                }
+                BlockPos below = column.below();
+                BlockState under = dungeon.getBlockState(below);
+                if (under.isAir() || !under.getFluidState().isEmpty()) {
+                    dungeon.setBlockAndUpdate(below, stone);
+                }
+            }
+        }
+        return true;
     }
 
     // The highest Y in the column with MIN_HEADROOM open blocks above something solid.
-    private static int highestOpenFloor(ServerLevel level, int x, int z) {
-        for (int y = SEARCH_TOP; y > SEARCH_BOTTOM; y--) {
+    private static int highestOpenFloor(ServerLevel level, int x, int z, int bottom) {
+        for (int y = SEARCH_TOP; y >= bottom; y--) {
             BlockPos feet = new BlockPos(x, y, z);
             if (hasHeadroom(level, feet) && level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP)) {
                 return y;
             }
         }
         return FALLBACK_Y;
+    }
+
+    private static boolean isDry(ServerLevel level, BlockPos feet) {
+        if (!level.getFluidState(feet.below()).isEmpty()) {
+            return false;
+        }
+        for (int dy = 0; dy < MIN_HEADROOM; dy++) {
+            if (!level.getFluidState(feet.above(dy)).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean hasHeadroom(ServerLevel level, BlockPos feet) {

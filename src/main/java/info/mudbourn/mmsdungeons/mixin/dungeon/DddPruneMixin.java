@@ -72,7 +72,7 @@ public abstract class DddPruneMixin {
         if (ruin == null) {
             return;
         }
-        DddPruning.Pruned kept = DddPruning.prune(start.getPieces(), ruin.level(), generator, randomState, templates, heights);
+        DddPruning.Pruned kept = DddPruning.prune(start.getPieces(), ruin.level(), seed, generator, randomState, templates, heights);
         if (kept == null || kept.pieces().isEmpty()) {
             cir.setReturnValue(StructureStart.INVALID_START);
             return;

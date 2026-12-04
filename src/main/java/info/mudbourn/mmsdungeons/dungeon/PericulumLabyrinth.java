@@ -372,6 +372,7 @@ public final class PericulumLabyrinth extends Structure {
         return DddPruning.prune(
             pieces,
             part.level(),
+            context.seed(),
             context.chunkGenerator(),
             context.randomState(),
             context.structureTemplateManager(),

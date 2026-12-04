@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -33,6 +34,9 @@ public final class AerialPortalRoom implements StructureProcessor {
         "ddd:vault/normal_pig", MmsDungeons.MOD_ID + ":aerial_portal/vault_normal",
         "ddd:vault/ominous_pig", MmsDungeons.MOD_ID + ":aerial_portal/vault_ominous"
     );
+
+    // DDD's Rotten Key components on the vault's key, removed so a plain trial key opens it.
+    private static final Pattern ROTTEN_KEY = Pattern.compile(",components:\\{\"minecraft:item_name\":\"(Ominous )?Rotten Key\",\"minecraft:custom_model_data\":\\{strings:\\[\"(ominous_)?rotten_key\"]}}");
 
     private static final String DDD_NAMESPACE = "ddd";
     private static final Set<String> ROOMS = Set.of("dungeon_hall_plains_rotten_3", "dungeon_hall_plains_rotten_4");
@@ -159,6 +163,7 @@ public final class AerialPortalRoom implements StructureProcessor {
         }
         String mob = present.get(Math.floorMod((int) Mth.getSeed(info.pos()), present.size()));
         CompoundTag copy = nbt.copy();
+        copy.remove("spawn_data");
         copy.put("normal_config", swapConfig(copy.getCompoundOrEmpty("normal_config"), mob, 500, NORMAL_LOOT));
         if (copy.contains("ominous_config")) {
             copy.put("ominous_config", swapConfig(copy.getCompoundOrEmpty("ominous_config"), mob, 1000, OMINOUS_LOOT));
@@ -172,6 +177,7 @@ public final class AerialPortalRoom implements StructureProcessor {
         for (Map.Entry<String, String> entry : VAULT_LOOT.entrySet()) {
             swapped = swapped.replace("\"" + entry.getKey() + "\"", "\"" + entry.getValue() + "\"");
         }
+        swapped = ROTTEN_KEY.matcher(swapped).replaceAll("");
         if (swapped.equals(command)) {
             return info;
         }
