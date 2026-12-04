@@ -75,6 +75,10 @@ public final class DungeonPortals {
 
     // Players a portal is moving, so ForcedArrivals leaves that move alone.
     private static final Set<UUID> PORTAL_MOVES = new HashSet<>();
+    // Chunk radius loaded around an arrival column before the search runs.
+    private static final int ARRIVAL_RADIUS = 3;
+    // Players waiting for their arrival chunks to load.
+    private static final Set<UUID> PENDING_ARRIVALS = new HashSet<>();
 
     // Surface portals whose exit chunk is loading off the main thread.
     private static final Set<GlobalPos> OPENING_EXITS = new HashSet<>();
@@ -119,8 +123,28 @@ public final class DungeonPortals {
             : new BlockPos(x, 0, site.maxZ() + ARRIVAL_CLEARANCE);
     }
 
-    // Where a player forced into the dungeon at this column lands, never inside a Sanctuary labyrinth.
-    static Vec3 arrivalSpot(ServerLevel dungeon, int requestedX, int requestedZ) {
+    // Loads the chunks around the arrival column for this spot, then moves the player there and runs the follow-up.
+    static void sendToArrival(ServerPlayer player, ServerLevel dungeon, int requestedX, int requestedZ, Runnable after) {
+        if (!PENDING_ARRIVALS.add(player.getUUID())) {
+            return;
+        }
+        BlockPos column = arrivalColumn(requestedX, requestedZ);
+        ChunkPos chunk = new ChunkPos(column.getX() >> 4, column.getZ() >> 4);
+        dungeon.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, chunk, ARRIVAL_RADIUS).whenCompleteAsync(
+            (loaded, error) -> {
+                PENDING_ARRIVALS.remove(player.getUUID());
+                if (error == null && !player.hasDisconnected() && player.level() == dungeon) {
+                    Vec3 spot = arrivalSpot(dungeon, requestedX, requestedZ);
+                    player.teleportTo(spot.x, spot.y, spot.z);
+                    after.run();
+                }
+            },
+            dungeon.getServer()
+        );
+    }
+
+    // Where a player forced into the dungeon at this column lands, never inside a Sanctuary labyrinth, searching only loaded chunks.
+    private static Vec3 arrivalSpot(ServerLevel dungeon, int requestedX, int requestedZ) {
         BlockPos column = arrivalColumn(requestedX, requestedZ);
         int x = column.getX();
         int z = column.getZ();
@@ -130,7 +154,9 @@ public final class DungeonPortals {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != ring || LabyrinthSites.isSanctuaryColumn(x + dx, z + dz)) {
                         continue;
                     }
-                    dungeon.getChunk((x + dx) >> 4, (z + dz) >> 4);
+                    if (dungeon.getChunkSource().getChunkNow((x + dx) >> 4, (z + dz) >> 4) == null) {
+                        continue;
+                    }
                     int floor = highestOpenFloor(dungeon, x + dx, z + dz, SEARCH_BOTTOM);
                     BlockPos feet = new BlockPos(x + dx, floor, z + dz);
                     if (hasHeadroom(dungeon, feet) && dungeon.getBlockState(feet.below()).isFaceSturdy(dungeon, feet.below(), Direction.UP)) {

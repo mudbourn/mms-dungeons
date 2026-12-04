@@ -7,7 +7,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.Vec3;
 
 // The portal lets in iron-level players, but only those who meet the original bar may go below the Sanctuary Region.
 // Anyone else who drops into the Deep Region is put back on the Sanctuary floor above.
@@ -46,10 +45,10 @@ public final class DeepGate {
             if (passedAt != null && now - passedAt < GRACE_TICKS) {
                 continue;
             }
-            Vec3 spot = DungeonPortals.arrivalSpot(level, player.getBlockX(), player.getBlockZ());
-            player.teleportTo(spot.x, spot.y, spot.z);
-            player.resetFallDistance();
-            player.sendSystemMessage(GateCheck.shortfall(true), true);
+            DungeonPortals.sendToArrival(player, level, player.getBlockX(), player.getBlockZ(), () -> {
+                player.resetFallDistance();
+                player.sendSystemMessage(GateCheck.shortfall(true), true);
+            });
         }
     }
 }

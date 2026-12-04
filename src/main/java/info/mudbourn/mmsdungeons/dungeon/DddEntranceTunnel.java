@@ -196,7 +196,7 @@ public final class DddEntranceTunnel extends StructurePiece {
         }
     }
 
-    private static BlockState brick(RandomSource random, DddMaterial material) {
+    static BlockState brick(RandomSource random, DddMaterial material) {
         int roll = random.nextInt(100);
         if (roll < 8) {
             return material.apply(Blocks.CRACKED_STONE_BRICKS.defaultBlockState());

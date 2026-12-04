@@ -187,9 +187,10 @@ public final class PericulumRules extends SavedData {
         if (player.level() instanceof ServerLevel level && DungeonDimension.isDungeon(level)) {
             Vec3 spot = deepSpotNear(level, player.blockPosition());
             if (spot == null) {
-                spot = DungeonPortals.arrivalSpot(level, player.getBlockX(), player.getBlockZ());
+                DungeonPortals.sendToArrival(player, level, player.getBlockX(), player.getBlockZ(), () -> { });
+            } else {
+                player.teleportTo(spot.x, spot.y, spot.z);
             }
-            player.teleportTo(spot.x, spot.y, spot.z);
         }
         player.sendSystemMessage(Component.literal(message));
     }

@@ -29,7 +29,7 @@ public final class LabyrinthStairs extends StructurePiece {
     public static StructurePieceType TYPE;
 
     private static final int HEIGHT = 4;
-    private static final int LANTERN_EVERY = 10;
+    private static final int LANTERN_EVERY = 8;
 
     private final long[] path;
     private final int[] territory;
@@ -155,7 +155,7 @@ public final class LabyrinthStairs extends StructurePiece {
             for (Direction side : Direction.values()) {
                 BlockPos next = pos.relative(side);
                 if (!interior.contains(next.asLong()) && writable(next, chunkBB, own, ruins)) {
-                    level.setBlock(next, materialAt(next.getY(), upper, lower).apply(Blocks.STONE_BRICKS.defaultBlockState()), 2);
+                    level.setBlock(next, DddEntranceTunnel.brick(random, materialAt(next.getY(), upper, lower)), 2);
                 }
             }
         }
@@ -168,11 +168,8 @@ public final class LabyrinthStairs extends StructurePiece {
             }
         }
 
-        for (int i = LANTERN_EVERY / 2; i + 1 < this.path.length; i += LANTERN_EVERY) {
+        for (int i = LANTERN_EVERY / 2; i < this.path.length; i += LANTERN_EVERY) {
             BlockPos center = BlockPos.of(this.path[i]);
-            if (center.getY() != BlockPos.of(this.path[i + 1]).getY() || center.getY() != BlockPos.of(this.path[i - 1]).getY()) {
-                continue;
-            }
             BlockPos lamp = center.above(HEIGHT - 1);
             if (writable(lamp, chunkBB, own, ruins) && level.getBlockState(lamp).isAir()) {
                 BlockState lantern = Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
