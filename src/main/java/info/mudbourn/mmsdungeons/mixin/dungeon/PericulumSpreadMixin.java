@@ -69,10 +69,7 @@ public abstract class PericulumSpreadMixin {
     private static final int SPLIT_SPREAD = 200_000;
 
     @Unique
-    private Climate.Sampler mmsDungeons$splitSampler;
-
-    @Unique
-    private long[] mmsDungeons$splits;
+    private volatile long[] mmsDungeons$splits;
 
     @Unique
     private List<Holder<Biome>> mmsDungeons$even;
@@ -149,30 +146,32 @@ public abstract class PericulumSpreadMixin {
         return value < low ? 0 : value < high ? 1 : 2;
     }
 
-    // Temperature and humidity thirds, measured once per sampler from a fixed scatter of points.
+    // Temperature and humidity thirds, measured once from a fixed scatter of points.
     @Unique
-    private synchronized long[] mmsDungeons$splits(Climate.Sampler sampler) {
-        if (mmsDungeons$splitSampler != sampler) {
-            long[] temperature = new long[SPLIT_SAMPLES];
-            long[] humidity = new long[SPLIT_SAMPLES];
-            RandomSource random = RandomSource.create(SPLIT_SAMPLES);
-            for (int i = 0; i < SPLIT_SAMPLES; i++) {
-                Climate.TargetPoint target = sampler.sample(
-                    QuartPos.fromBlock(random.nextInt(2 * SPLIT_SPREAD) - SPLIT_SPREAD),
-                    0,
-                    QuartPos.fromBlock(random.nextInt(2 * SPLIT_SPREAD) - SPLIT_SPREAD));
-                temperature[i] = target.temperature();
-                humidity[i] = target.humidity();
-            }
-            Arrays.sort(temperature);
-            Arrays.sort(humidity);
-            mmsDungeons$splits = new long[] {
-                temperature[SPLIT_SAMPLES / 3], temperature[2 * SPLIT_SAMPLES / 3],
-                humidity[SPLIT_SAMPLES / 3], humidity[2 * SPLIT_SAMPLES / 3]
-            };
-            mmsDungeons$splitSampler = sampler;
+    private long[] mmsDungeons$splits(Climate.Sampler sampler) {
+        long[] splits = mmsDungeons$splits;
+        if (splits != null) {
+            return splits;
         }
-        return mmsDungeons$splits;
+        long[] temperature = new long[SPLIT_SAMPLES];
+        long[] humidity = new long[SPLIT_SAMPLES];
+        RandomSource random = RandomSource.create(SPLIT_SAMPLES);
+        for (int i = 0; i < SPLIT_SAMPLES; i++) {
+            Climate.TargetPoint target = sampler.sample(
+                QuartPos.fromBlock(random.nextInt(2 * SPLIT_SPREAD) - SPLIT_SPREAD),
+                0,
+                QuartPos.fromBlock(random.nextInt(2 * SPLIT_SPREAD) - SPLIT_SPREAD));
+            temperature[i] = target.temperature();
+            humidity[i] = target.humidity();
+        }
+        Arrays.sort(temperature);
+        Arrays.sort(humidity);
+        splits = new long[] {
+            temperature[SPLIT_SAMPLES / 3], temperature[2 * SPLIT_SAMPLES / 3],
+            humidity[SPLIT_SAMPLES / 3], humidity[2 * SPLIT_SAMPLES / 3]
+        };
+        mmsDungeons$splits = splits;
+        return splits;
     }
 
     @Unique
