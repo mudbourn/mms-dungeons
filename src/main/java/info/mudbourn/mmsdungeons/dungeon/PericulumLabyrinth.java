@@ -42,17 +42,19 @@ public final class PericulumLabyrinth extends Structure {
     private static final int LOWER_START = -106;
     private static final int JIGSAW_DEPTH = 8;
     private static final int REACH = 64;
-    private static final int VERTICAL_REACH = 48;
+    private static final int VERTICAL_REACH = 51;
     private static final int DEEP_START = 20;
-    private static final int DEEP_VERTICAL_REACH = 53;
+    private static final int DEEP_VERTICAL_REACH = 57;
     private static final int SANCTUARY_START = 95;
     private static final int SANCTUARY_VERTICAL_REACH = 47;
     // The landing cell's roof sits just under the permanent rows of the Sanctuary.
     private static final int LANDING_Y = DungeonDimension.SANCTUARY_BOTTOM - 1 - 4;
     private static final DimensionPadding PADDING = new DimensionPadding(10, 10);
 
-    // Floor-level doorways of an upper hub within this many blocks of its lowest, and of a lower hub of its highest, are tried as stairwell ends.
+    // Floor-level doorways of an upper hub within this many blocks of its lowest are tried as stairwell ends.
     private static final int DOORWAY_SPREAD = 3;
+    // Doorways of a lower hub within this many blocks of its highest are tried as a stairwell's lower end.
+    private static final int LANDING_SPREAD = 16;
     private static final int MAX_PAIRS = 12;
     private static final int MAX_NODES = 40000;
     // Blocks a stairwell cell stays inside its site's footprint, past the fade at the footprint's edge.
@@ -242,7 +244,7 @@ public final class PericulumLabyrinth extends Structure {
         ));
     }
 
-    // A straight flight down from a doorway on the Sanctuary's lowest floor to the landing, found from the Sanctuary's pieces alone, or null.
+    // A flight down from a doorway on the Sanctuary's lowest floor to the landing, found from the Sanctuary's pieces alone, or null.
     private static Flight flight(List<DddPruning.Doorway> doorways, List<BoundingBox> sanctuaryBoxes, LabyrinthSites.Site site) {
         if (doorways.isEmpty()) {
             return null;
@@ -252,27 +254,64 @@ public final class PericulumLabyrinth extends Structure {
         BoxIndex blocked = blocked(sanctuaryBoxes);
         List<DddPruning.Doorway> candidates = doorways.stream()
             .filter(doorway -> doorway.pos().getY() <= lowest + DOORWAY_SPREAD)
+            .filter(doorway -> doorway.pos().getY() >= LANDING_Y && leadClear(doorway, sanctuaryBoxes, site, band))
             .sorted(Comparator
                 .comparingInt((DddPruning.Doorway doorway) -> doorway.pos().getY())
                 .thenComparingInt(doorway -> doorway.pos().getX())
                 .thenComparingInt(doorway -> doorway.pos().getZ())
                 .thenComparingInt(doorway -> doorway.facing().ordinal()))
             .toList();
-        for (DddPruning.Doorway doorway : candidates) {
-            int drop = doorway.pos().getY() - LANDING_Y;
-            if (drop < 0 || !leadClear(doorway, sanctuaryBoxes, site, band)) {
+        for (int i = 0; i < Math.min(MAX_PAIRS, candidates.size()); i++) {
+            Flight flight = descend(candidates.get(i), blocked, site, band);
+            if (flight != null) {
+                return flight;
+            }
+        }
+        return null;
+    }
+
+    // Searches from a doorway down to the first flat cell at the landing's height, with the same steps and turns as a stairwell.
+    private static Flight descend(DddPruning.Doorway top, BoxIndex blocked, LabyrinthSites.Site site, Band band) {
+        BlockPos start = top.pos().relative(top.facing(), LEAD);
+        Map<Node, Node> parents = new HashMap<>();
+        Map<Node, Integer> costs = new HashMap<>();
+        PriorityQueue<Entry> open = new PriorityQueue<>(Comparator.comparingInt(Entry::estimate));
+        Node first = new Node(start.getX(), start.getY(), start.getZ(), top.facing(), false);
+        costs.put(first, 0);
+        open.add(new Entry(first, 0, first.y() - LANDING_Y));
+        int expanded = 0;
+        while (!open.isEmpty() && expanded++ < MAX_NODES) {
+            Entry entry = open.poll();
+            Node node = entry.node();
+            if (entry.cost() > costs.getOrDefault(node, Integer.MAX_VALUE)) {
                 continue;
             }
-            List<BlockPos> path = new ArrayList<>();
-            boolean clear = true;
-            for (int step = 0; step <= LEAD + drop && clear; step++) {
-                BlockPos cell = doorway.pos().relative(doorway.facing(), step).below(Math.max(0, step - LEAD));
-                path.add(cell);
-                clear = open(new Node(cell.getX(), cell.getY(), cell.getZ(), doorway.facing(), false), blocked, site, band);
-            }
-            if (clear) {
+            if (node.y() == LANDING_Y && !node.stepped()) {
+                List<BlockPos> path = new ArrayList<>();
+                for (int step = 0; step < LEAD; step++) {
+                    path.add(top.pos().relative(top.facing(), step));
+                }
+                List<BlockPos> searched = new ArrayList<>();
+                for (Node at = node; at != null; at = parents.get(at)) {
+                    searched.add(new BlockPos(at.x(), at.y(), at.z()));
+                }
+                path.addAll(searched.reversed());
                 BlockPos end = path.getLast();
-                return new Flight(path, new DddPruning.Doorway(end, doorway.facing(), new BoundingBox(end)));
+                return new Flight(path, new DddPruning.Doorway(end, node.dir(), new BoundingBox(end)));
+            }
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                if (node.stepped() ? dir != node.dir() : dir == node.dir().getOpposite()) {
+                    continue;
+                }
+                for (int dy = 0; dy >= (node.y() > LANDING_Y ? -1 : 0); dy--) {
+                    Node next = new Node(node.x() + dir.getStepX(), node.y() + dy, node.z() + dir.getStepZ(), dir, dy < 0);
+                    int cost = entry.cost() + 1;
+                    if (cost < costs.getOrDefault(next, Integer.MAX_VALUE) && open(next, blocked, site, band) && clearOfItself(next, node, parents)) {
+                        costs.put(next, cost);
+                        parents.put(next, node);
+                        open.add(new Entry(next, cost, cost + next.y() - LANDING_Y));
+                    }
+                }
             }
         }
         return null;
@@ -340,7 +379,7 @@ public final class PericulumLabyrinth extends Structure {
         );
     }
 
-    // The cells of a stairwell from a doorway on the upper labyrinth's lowest floor to one on the lower's highest, or null when no pair of doorways can be joined.
+    // The cells of a stairwell from a doorway on the upper labyrinth's lowest floor to one on the lower's top floors, or null when no pair of doorways can be joined.
     private static List<BlockPos> stairwell(
         List<DddPruning.Doorway> upper,
         List<DddPruning.Doorway> lower,
@@ -357,7 +396,7 @@ public final class PericulumLabyrinth extends Structure {
             .filter(doorway -> doorway.pos().getY() <= lowestUpper + DOORWAY_SPREAD && leadClear(doorway, boxes, site, band))
             .toList();
         List<DddPruning.Doorway> bottoms = lower.stream()
-            .filter(doorway -> doorway.pos().getY() >= highestLower - DOORWAY_SPREAD && leadClear(doorway, boxes, site, band))
+            .filter(doorway -> doorway.pos().getY() >= highestLower - LANDING_SPREAD && leadClear(doorway, boxes, site, band))
             .toList();
         List<DddPruning.Doorway[]> pairs = new ArrayList<>();
         for (DddPruning.Doorway top : tops) {

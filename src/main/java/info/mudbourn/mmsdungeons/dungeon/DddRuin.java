@@ -15,10 +15,10 @@ public enum DddRuin {
 
     // The four layers stacked in a site, top to bottom, each with its build band, the solid rock it owns, tunnel count, loot and the heights its biomes are read at.
     public enum Level implements StringRepresentable {
-        SANCTUARY("sanctuary", 89, 142, 89, 142, 4, true, 115, new int[] {95, 115, 135}),
-        DEEP("deep", 8, 73, 8, 73, 4, false, 40, new int[] {15, 40, 65}),
+        SANCTUARY("sanctuary", 85, 142, 85, 142, 4, true, 115, new int[] {95, 115, 135}),
+        DEEP("deep", 4, 77, 4, 77, 4, false, 40, new int[] {15, 40, 65}),
         // The upper Periculum layer owns the 6 rows of divider rock under its band.
-        PERICULUM_UPPER("periculum_upper", -57, -8, -63, -8, 6, true, -35, new int[] {-50, -20}),
+        PERICULUM_UPPER("periculum_upper", -57, -4, -63, -4, 6, true, -35, new int[] {-50, -20}),
         PERICULUM_LOWER("periculum_lower", -113, -64, -113, -58, 6, true, -90, new int[] {-100, -75});
 
         public static final Codec<Level> CODEC = StringRepresentable.fromEnum(Level::values);
