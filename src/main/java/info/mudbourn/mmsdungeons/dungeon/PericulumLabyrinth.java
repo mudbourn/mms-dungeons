@@ -233,6 +233,7 @@ public final class PericulumLabyrinth extends Structure {
         int deepPalette = LabyrinthPalette.choiceAt(context.seed(), context.chunkGenerator(), context.randomState(), core, DddRuin.Level.DEEP);
         builder.addPiece(new LabyrinthStairs(
             flight.path(),
+            path,
             new BoundingBox(site.minX(), LANDING_Y - 1, site.minZ(), site.maxX(), DddRuin.Level.SANCTUARY.maxY(), site.maxZ()),
             sanctuaryBoxes,
             sanctuaryPalette,
@@ -241,6 +242,7 @@ public final class PericulumLabyrinth extends Structure {
         ));
         builder.addPiece(new LabyrinthStairs(
             path,
+            flight.path(),
             new BoundingBox(site.minX(), band.minY(), site.minZ(), site.maxX(), band.maxY(), site.maxZ()),
             clear,
             deepPalette,

@@ -1,6 +1,9 @@
 package info.mudbourn.mmsdungeons.locator;
 
 import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.dungeon.AerialPortalRoom;
+import info.mudbourn.mmsdungeons.dungeon.DddEntranceTunnel;
+import info.mudbourn.mmsdungeons.dungeon.LabyrinthStairs;
 import java.util.List;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
@@ -16,6 +19,9 @@ public final class Locators {
 
     public static final List<LocatorTarget> TARGETS = List.of(
         LocatorTarget.presetStructure("labyrinth"),
+        LocatorTarget.presetPiece("labyrinth_stairwell", "labyrinth", piece -> piece instanceof LabyrinthStairs),
+        LocatorTarget.presetPiece("labyrinth_corridor", "labyrinth", piece -> piece instanceof DddEntranceTunnel),
+        LocatorTarget.presetPiece("aerial_portal_room", "labyrinth", AerialPortalRoom::isRoom),
         LocatorTarget.presetStructure("kobold_den"),
         LocatorTarget.presetStructure("orpiment_catacombs"),
         LocatorTarget.presetStructure("orpiment_arid_sanctum"),

@@ -19,6 +19,9 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -47,6 +50,8 @@ public final class AerialPortalRoom implements StructureProcessor {
         "aerialhell:mud_golem",
         "aerialhell:stellar_stone_automaton"
     );
+    // Gatekeepers the spawner sends, all at once.
+    private static final int GATEKEEPERS = 2;
     // Gatekeeper stats each spawned mob gets in place of its own.
     private static final Map<String, Double> GATEKEEPER = Map.of(
         "minecraft:armor", 10.0,
@@ -88,6 +93,10 @@ public final class AerialPortalRoom implements StructureProcessor {
                 groundMix.add(block);
             }
         });
+    }
+
+    public static boolean isRoom(StructurePiece piece) {
+        return piece instanceof PoolElementStructurePiece pool && pool.getElement() instanceof SinglePoolElement single && isRoom(single.getTemplateLocation());
     }
 
     public static boolean isRoom(Identifier template) {
@@ -198,6 +207,10 @@ public final class AerialPortalRoom implements StructureProcessor {
         ListTag tables = new ListTag();
         tables.add(ejected);
         config.put("loot_tables_to_eject", tables);
+        config.putFloat("total_mobs", GATEKEEPERS);
+        config.putFloat("simultaneous_mobs", GATEKEEPERS);
+        config.putFloat("total_mobs_added_per_player", 0);
+        config.putFloat("simultaneous_mobs_added_per_player", 0);
         return config;
     }
 

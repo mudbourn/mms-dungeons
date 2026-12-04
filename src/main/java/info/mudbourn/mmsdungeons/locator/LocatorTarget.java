@@ -2,6 +2,7 @@ package info.mudbourn.mmsdungeons.locator;
 
 import info.mudbourn.mmsdungeons.MmsDungeons;
 import java.util.Locale;
+import java.util.function.Predicate;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -9,14 +10,16 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 
-// One thing the locator can find: a preset, or any single structure or biome.
+// One thing the locator can find: a preset, or any single structure or biome. A preset with a piece test finds the nearest matching piece inside its structures.
 public record LocatorTarget(
     Kind kind,
     Identifier id,
     TagKey<Structure> structures,
     ResourceKey<Structure> structure,
-    ResourceKey<Biome> biome
+    ResourceKey<Biome> biome,
+    Predicate<StructurePiece> piece
 ) {
 
     public enum Kind {
@@ -40,7 +43,18 @@ public record LocatorTarget(
             MmsDungeons.id(name),
             TagKey.create(Registries.STRUCTURE, MmsDungeons.id("locator/" + name)),
             null,
+            null,
             null);
+    }
+
+    public static LocatorTarget presetPiece(String name, String structures, Predicate<StructurePiece> piece) {
+        return new LocatorTarget(
+            Kind.PRESET,
+            MmsDungeons.id(name),
+            TagKey.create(Registries.STRUCTURE, MmsDungeons.id("locator/" + structures)),
+            null,
+            null,
+            piece);
     }
 
     public static LocatorTarget presetBiome(String name) {
@@ -49,13 +63,14 @@ public record LocatorTarget(
             MmsDungeons.id(name),
             null,
             null,
-            ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("alexscaves", name)));
+            ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("alexscaves", name)),
+            null);
     }
 
     public static LocatorTarget single(Kind kind, Identifier id) {
         return switch (kind) {
-            case STRUCTURE -> new LocatorTarget(kind, id, null, ResourceKey.create(Registries.STRUCTURE, id), null);
-            case BIOME -> new LocatorTarget(kind, id, null, null, ResourceKey.create(Registries.BIOME, id));
+            case STRUCTURE -> new LocatorTarget(kind, id, null, ResourceKey.create(Registries.STRUCTURE, id), null, null);
+            case BIOME -> new LocatorTarget(kind, id, null, null, ResourceKey.create(Registries.BIOME, id), null);
             case PRESET -> Locators.preset(id);
         };
     }

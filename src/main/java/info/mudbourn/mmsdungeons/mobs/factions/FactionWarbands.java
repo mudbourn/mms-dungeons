@@ -37,14 +37,13 @@ public final class FactionWarbands extends SavedData {
     private static final String MAIT = "mob-ai-tweaks";
     private static final String MAIT_DEFEATED = "mob-ai-tweaks.boss_defeated";
 
-    private record Band(String faction, Set<UUID> members, int total, boolean bloodied) {
+    private record Band(String faction, Set<UUID> members, int total) {
 
         private static final Codec<Band> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.fieldOf("faction").forGetter(Band::faction),
             UUIDUtil.CODEC.listOf().xmap(list -> (Set<UUID>) new HashSet<>(list), List::copyOf).fieldOf("members").forGetter(Band::members),
-            Codec.INT.fieldOf("total").forGetter(Band::total),
-            Codec.BOOL.optionalFieldOf("bloodied", false).forGetter(Band::bloodied)
-        ).apply(instance, (faction, members, total, bloodied) -> new Band(faction, new HashSet<>(members), total, bloodied)));
+            Codec.INT.fieldOf("total").forGetter(Band::total)
+        ).apply(instance, (faction, members, total) -> new Band(faction, new HashSet<>(members), total)));
     }
 
     private static final Codec<FactionWarbands> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Band.CODEC)
@@ -97,14 +96,14 @@ public final class FactionWarbands extends SavedData {
             return;
         }
         FactionWarbands data = get(level.getServer());
-        Band band = data.bands.computeIfAbsent(member.crew(), crew -> new Band(member.faction().id(), new HashSet<>(), 0, false));
+        Band band = data.bands.computeIfAbsent(member.crew(), crew -> new Band(member.faction().id(), new HashSet<>(), 0));
         if (band.members().add(member.getUUID())) {
-            data.bands.put(member.crew(), new Band(band.faction(), band.members(), band.total() + 1, band.bloodied()));
+            data.bands.put(member.crew(), new Band(band.faction(), band.members(), band.total() + 1));
             data.setDirty();
         }
     }
 
-    // A member died for good, by a player's hand or not; the last of the warband to fall ends it.
+    // A member died for good, by a player's hand or not; the last of the warband to fall ends it, announced only when a player felled it.
     public static void fallen(FactionMember member, boolean byPlayer) {
         if (member.level() instanceof ServerLevel level) {
             leave(level.getServer(), member.crew(), member.getUUID(), byPlayer);
@@ -131,10 +130,8 @@ public final class FactionWarbands extends SavedData {
         if (band == null || !band.members().remove(member)) {
             return;
         }
-        Band now = new Band(band.faction(), band.members(), band.total(), band.bloodied() || byPlayer);
-        data.bands.put(crew, now);
         data.setDirty();
-        if (!now.members().isEmpty()) {
+        if (!band.members().isEmpty()) {
             return;
         }
         data.bands.remove(crew);
@@ -144,8 +141,8 @@ public final class FactionWarbands extends SavedData {
         if (bar != null) {
             bar.removeAllPlayers();
         }
-        if (now.bloodied()) {
-            announce(server, now.faction());
+        if (byPlayer) {
+            announce(server, band.faction());
         }
     }
 

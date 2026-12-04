@@ -39,7 +39,7 @@ public final class DddPlacement {
     private DddPlacement() {
     }
 
-    // Adds the labyrinth's processors to a piece's settings: open doorways, the Aerial Hell portal room, no spawners, the boss swap, its block set, weathering, loot and the removed-block fill.
+    // Adds the labyrinth's processors to a piece's settings: open doorways, the Aerial Hell portal room, no spawners, the boss swap, its block set, weathering, treasure blocks, loot, pot loot and the removed-block fill.
     public static void addProcessors(StructurePlaceSettings settings, DddPlacing.@Nullable Layer layer, boolean portalRoom) {
         settings.addProcessor(NO_SPAWNERS);
         settings.addProcessor(DddTrialBoss.INSTANCE);
@@ -57,9 +57,11 @@ public final class DddPlacement {
             settings.addProcessor(used.accent());
         }
         settings.addProcessor(RuinWeathering.of(layer.level()));
+        settings.addProcessor(RuinTreasure.of(layer.level()));
         if (layer.level().richLoot()) {
             settings.addProcessor(DddLoot.of(layer.level()));
         }
+        settings.addProcessor(RuinPots.of(layer.level()));
         settings.addProcessor(new RemovedBlocks(used));
     }
 

@@ -6,31 +6,13 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "aerialhell:stellar_lighter"
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "aerialhell:stellar_portal_frame_block",
+          "name": "minecraft:trial_key",
           "functions": [
             {
               "function": "minecraft:set_count",
-              "count": 7
+              "count": 3
             }
           ]
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:trial_key"
         }
       ]
     }

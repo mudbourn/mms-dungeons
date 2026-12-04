@@ -22,6 +22,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 import org.jspecify.annotations.Nullable;
@@ -65,7 +66,7 @@ final class LocatorSearch {
     // requests are made from this thread, so the server thread schedules them and never waits on one.
     private static Hit structure(ServerLevel level, List<LocatorTarget> targets, BlockPos origin) {
         Registry<Structure> registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
-        Map<ResourceKey<Structure>, LocatorTarget> owners = new HashMap<>();
+        Map<ResourceKey<Structure>, List<LocatorTarget>> owners = new HashMap<>();
         List<Holder<Structure>> holders = new ArrayList<>();
         for (LocatorTarget target : targets) {
             if (target.structures() != null) {
@@ -91,14 +92,38 @@ final class LocatorSearch {
                 }
                 for (Holder<Structure> holder : batch.get(i).structures()) {
                     StructureStart start = chunk.getStartForStructure(holder.value());
-                    if (start != null && start.isValid()) {
-                        LocatorTarget owner = holder.unwrapKey().map(owners::get).orElse(null);
-                        return new Hit(start.getBoundingBox().getCenter(), owner != null ? owner : targets.get(0));
+                    if (start == null || !start.isValid()) {
+                        continue;
+                    }
+                    Hit hit = inside(start, holder.unwrapKey().map(owners::get).orElse(List.of()), origin);
+                    if (hit != null) {
+                        return hit;
                     }
                 }
             }
         }
         return null;
+    }
+
+    // The nearest spot in the start the owning targets want: its middle, or the middle of its nearest matching piece.
+    private static @Nullable Hit inside(StructureStart start, List<LocatorTarget> owners, BlockPos origin) {
+        Hit best = null;
+        for (LocatorTarget owner : owners) {
+            if (owner.piece() == null) {
+                best = nearer(best, new Hit(start.getBoundingBox().getCenter(), owner), origin);
+                continue;
+            }
+            for (StructurePiece piece : start.getPieces()) {
+                if (owner.piece().test(piece)) {
+                    best = nearer(best, new Hit(piece.getBoundingBox().getCenter(), owner), origin);
+                }
+            }
+        }
+        return best;
+    }
+
+    private static Hit nearer(@Nullable Hit best, Hit hit, BlockPos origin) {
+        return best == null || distance(hit.pos(), origin) < distance(best.pos(), origin) ? hit : best;
     }
 
     private record Candidate(int x, int z, long distance, List<Holder<Structure>> structures) {
@@ -152,12 +177,16 @@ final class LocatorSearch {
     private static void claim(
         Holder<Structure> holder,
         LocatorTarget target,
-        Map<ResourceKey<Structure>, LocatorTarget> owners,
+        Map<ResourceKey<Structure>, List<LocatorTarget>> owners,
         List<Holder<Structure>> holders
     ) {
         holder.unwrapKey().ifPresent(key -> {
-            if (owners.putIfAbsent(key, target) == null) {
+            List<LocatorTarget> claimed = owners.computeIfAbsent(key, ignored -> {
                 holders.add(holder);
+                return new ArrayList<>();
+            });
+            if (!claimed.contains(target)) {
+                claimed.add(target);
             }
         });
     }

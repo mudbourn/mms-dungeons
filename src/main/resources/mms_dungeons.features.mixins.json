@@ -6,6 +6,8 @@
     "CorpseHitboxMixin",
     "AerialHellPortalDestinationMixin",
     "BodyTypeNameMixin",
+    "BossDeathMixin",
+    "BossDefeatMessageMixin",
     "CarryOnCorpseMixin",
     "CorrodedArmorWearMixin",
     "DownedPlayerOneShotMixin",
