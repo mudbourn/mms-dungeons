@@ -18,6 +18,7 @@ final class PaletteFamilies {
     static final String DESERT = "undergroundworlds:underground_desert";
     static final String TUNDRA = "undergroundworlds:underground_tundra";
     static final String NETHER = "minecraft:nether_wastes";
+    private static final String AERIAL_HELL = "aerialhell";
 
     enum Role {
         BRICKS(null),
@@ -98,16 +99,24 @@ final class PaletteFamilies {
             return null;
         }
 
-        // Whether the family's brick block exists, which every family needs.
+        // Whether the family can build a labyrinth: its bricks and a cracked variant of them exist, and it is not an Aerial Hell family.
         private boolean usable() {
-            String id = ids.get(Role.BRICKS);
+            String bricks = ids.get(Role.BRICKS);
+            String cracked = ids.get(Role.CRACKED);
+            return exists(bricks)
+                && exists(cracked)
+                && !cracked.equals(bricks)
+                && !Identifier.parse(bricks).getNamespace().equals(AERIAL_HELL);
+        }
+
+        private static boolean exists(String id) {
             return id != null && BuiltInRegistries.BLOCK.getOptional(Identifier.parse(id)).isPresent();
         }
     }
 
     static final Map<Block, Role> SOURCES = sources();
     static final Map<String, Family> BY_BIOME = byBiome();
-    // Every usable family in a fixed order: the biome families by their first biome, then the extra brick families.
+    // Every usable family in a fixed order: the biome families by their first biome, then the extra brick families. A biome whose family is not usable builds in the default palette.
     static final List<Family> POOL = pool();
 
     private PaletteFamilies() {
@@ -286,7 +295,6 @@ final class PaletteFamilies {
         ).with(wood("biomeswevegone", "willow")), List.of("minecraft:lush_caves"));
         put(map, family(
             "BRICKS", "minecraft:sulfur_bricks",
-            "CRACKED", "minecraft:cinnabar_bricks",
             "MOSSY", "minecraft:polished_cinnabar",
             "CHISELED", "minecraft:chiseled_sulfur",
             "BRICK_STAIRS", "minecraft:sulfur_brick_stairs",
@@ -494,7 +502,7 @@ final class PaletteFamilies {
         for (Map.Entry<String, Family> entry : BY_BIOME.entrySet()) {
             firstBiome.merge(entry.getValue(), entry.getKey(), (a, b) -> a.compareTo(b) <= 0 ? a : b);
         }
-        List<Family> pool = new ArrayList<>(firstBiome.keySet().stream().sorted(Comparator.comparing(firstBiome::get)).toList());
+        List<Family> pool = new ArrayList<>(firstBiome.keySet().stream().filter(Family::usable).sorted(Comparator.comparing(firstBiome::get)).toList());
         for (Family extra : extras()) {
             if (extra.usable() && !pool.contains(extra)) {
                 pool.add(extra);

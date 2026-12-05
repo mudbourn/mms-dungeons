@@ -60,44 +60,80 @@ public record CavernTunnels(int count, float start, float length, float radius, 
 
     private record Sampler(CavernTunnels tunnels) implements DensitySampler {
 
+        // Fills the volume one column at a time: everything but the height is worked out once per column.
         @Override
         public void sampleVolume(SamplerContext context, DensityBuffer buffer, DensityVolume volume) {
-            DensitySampler.sampleVolumeNaive(context, buffer, volume, this);
+            CavernTunnels t = tunnels;
+            int sizeY = volume.sizeY();
+            double[] side = new double[t.count];
+            double[] centerY = new double[t.count];
+            double[] widen = new double[t.count];
+            int index = 0;
+            for (int iz = 0; iz < volume.sizeZ(); iz++) {
+                int z = volume.blockZ(iz);
+                for (int ix = 0; ix < volume.sizeX(); ix++) {
+                    int x = volume.blockX(ix);
+                    if (!column(t, x, z, side, centerY, widen)) {
+                        buffer.setRange(index, index + sizeY, FAR);
+                        index += sizeY;
+                        continue;
+                    }
+                    for (int iy = 0; iy < sizeY; iy++) {
+                        buffer.set(index++, distance(t, volume.blockY(iy), side, centerY, widen));
+                    }
+                }
+            }
         }
 
         @Override
         public float sampleValue(SamplerContext context, int x, int y, int z) {
             CavernTunnels t = tunnels;
-            if (Math.abs(y - t.baseY) > t.rise + t.radius * 2.0F + 4.0F) {
+            double[] side = new double[t.count];
+            double[] centerY = new double[t.count];
+            double[] widen = new double[t.count];
+            if (!column(t, x, z, side, centerY, widen)) {
                 return FAR;
             }
+            return distance(t, y, side, centerY, widen);
+        }
+
+        // Fills each tunnel's sideways offset, height and width for one column; false when no tunnel reaches it.
+        private static boolean column(CavernTunnels t, int x, int z, double[] side, double[] centerY, double[] widen) {
             long center = CavernGrid.nearestCenter(x, z);
             if (center == CavernGrid.NONE) {
-                return FAR;
+                return false;
             }
             double dx = x - CavernGrid.centerX(center);
             double dz = z - CavernGrid.centerZ(center);
             double r = Math.sqrt(dx * dx + dz * dz);
             if (r < t.start || r > t.length + t.radius * 2.0F) {
-                return FAR;
+                return false;
             }
             long hash = CavernGrid.hash(center);
             double angle = Math.atan2(dz, dx);
-            double best = FAR;
             for (int i = 0; i < t.count; i++) {
                 long h = hash * (i * 2L + 1L);
                 double heading = TAU * i / t.count + phase(h, 0) * 0.6;
                 double wander = 0.35 * Math.sin(r / (18.0 + 10.0 * phase(h, 1)) + phase(h, 2) * TAU);
-                double off = wrap(angle - heading - wander);
-                double side = r * off;
-                double centerY = t.baseY + t.rise * Math.sin(r / (22.0 + 8.0 * phase(h, 3)) + phase(h, 4) * TAU);
-                double up = y - centerY;
-                double widen = t.radius * (1.0 + 0.35 * Math.sin(r / 9.0 + phase(h, 5) * TAU));
+                side[i] = r * wrap(angle - heading - wander);
+                centerY[i] = t.baseY + t.rise * Math.sin(r / (22.0 + 8.0 * phase(h, 3)) + phase(h, 4) * TAU);
+                double width = t.radius * (1.0 + 0.35 * Math.sin(r / 9.0 + phase(h, 5) * TAU));
                 if (r > t.length) {
-                    widen *= Math.max(0.0, 1.0 - (r - t.length) / (t.radius * 2.0));
+                    width *= Math.max(0.0, 1.0 - (r - t.length) / (t.radius * 2.0));
                 }
-                double distance = Math.sqrt(side * side + up * up * 1.6) - widen;
-                best = Math.min(best, distance);
+                widen[i] = width;
+            }
+            return true;
+        }
+
+        private static float distance(CavernTunnels t, int y, double[] side, double[] centerY, double[] widen) {
+            if (Math.abs(y - t.baseY) > t.rise + t.radius * 2.0F + 4.0F) {
+                return FAR;
+            }
+            double best = FAR;
+            for (int i = 0; i < t.count; i++) {
+                double up = y - centerY[i];
+                best = Math.min(best, Math.sqrt(side[i] * side[i] + up * up * 1.6) - widen[i]);
             }
             return (float) best;
         }

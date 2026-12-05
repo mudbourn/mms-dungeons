@@ -28,69 +28,41 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// Moves players between a surface portal and its linked exit portal in the dungeon, building the exit on first use.
 public final class DungeonPortals {
 
     private static final Logger LOG = LoggerFactory.getLogger(MmsDungeons.MOD_ID);
 
-    // Blocks around an arrival searched for open floor.
     private static final int ARRIVAL_SEARCH = 32;
-    // Spacing of the columns checked in that search.
     private static final int ARRIVAL_STEP = 4;
-    // Blocks past a Sanctuary labyrinth's edge where a displaced arrival is searched from.
     private static final int ARRIVAL_CLEARANCE = 2;
-    // Flood fill cap when finding a portal's anchor block.
     private static final int MAX_PORTAL_BLOCKS = 256;
-    // The roof's lowest bedrock layer.
     private static final int ROOF_Y = 157;
     private static final int ROOF_GAP = 2;
     private static final int MIN_HEADROOM = 5;
-    // The highest feet position whose headroom still stops ROOF_GAP blocks under the roof.
     private static final int SEARCH_TOP = ROOF_Y - ROOF_GAP - MIN_HEADROOM;
-    // Arrivals stay in the Sanctuary Region, never deeper.
     private static final int SEARCH_BOTTOM = DungeonDimension.SANCTUARY_BOTTOM;
-    // The lowest floor an exit portal stands on.
     private static final int EXIT_BOTTOM = 130;
-    // Where an exit portal and its chamber are carved when no open space is found.
     private static final int FALLBACK_Y = 140;
-    // Width and height of a portal's opening.
     private static final int OPENING = 3;
-    // How far from the dungeon's centre a new exit portal may be placed.
     private static final int SITE_RADIUS = 4096;
-    // Random chunks tried for one outside a Sanctuary labyrinth before taking the last.
     private static final int CHUNK_ATTEMPTS = 16;
-    // Columns tried inside the chosen chunk before carving a chamber at the last one.
     private static final int SITE_ATTEMPTS = 24;
-    // Open floor kept on every side of an exit portal's frame.
     private static final int ROOM_MARGIN = 2;
-    // Depth of the room in front of an exit portal set into rock.
     private static final int ROOM_DEPTH = 5;
-    // How far from a walled-in exit room its tunnel looks for open space.
     private static final int TUNNEL_REACH = 48;
-    // Blocks above or below the door a walled-in exit room's tunnel may end.
     private static final int TUNNEL_DROP = 48;
-    // Open floor spots the space a tunnel ends in needs, so it does not end in a small pocket.
     private static final int OPEN_AREA = 64;
-    // Chunks loaded around an exit's chunk.
-    private static final int EXIT_LOAD_RADIUS = 4;
-    // Blocks kept inside the loaded area for a tunnel step's 3x3 footprint.
+    static final int EXIT_LOAD_RADIUS = 4;
     private static final int TUNNEL_MARGIN = 2;
-    // Height of the tunnel from a walled-in exit room.
     private static final int TUNNEL_HEIGHT = 3;
-    // How far around a portal to look for somewhere to stand.
     private static final int STAND_RADIUS = 4;
 
-    // Players a portal is moving, so ForcedArrivals leaves that move alone.
     private static final Set<UUID> PORTAL_MOVES = new HashSet<>();
-    // Chunk radius loaded around an arrival column before the search runs.
     private static final int ARRIVAL_RADIUS = 3;
-    // Players waiting for their arrival chunks to load.
     private static final Set<UUID> PENDING_ARRIVALS = new HashSet<>();
 
-    // Surface portals whose exit chunk is loading off the main thread.
     private static final Set<GlobalPos> OPENING_EXITS = new HashSet<>();
 
-    // Portal arrivals whose chunks are loading off the main thread.
     private static final Set<GlobalPos> LOADING_ARRIVALS = new HashSet<>();
 
     private static final Component OPENING_MESSAGE = Component.literal("The portal is opening. Stay in it for a moment.");
@@ -98,17 +70,14 @@ public final class DungeonPortals {
     private DungeonPortals() {
     }
 
-    // True once for a player a portal is moving, clearing the mark.
     static boolean takePortalMove(ServerPlayer player) {
         return PORTAL_MOVES.remove(player.getUUID());
     }
 
-    // Marks a player as moved by the dungeon itself, so the arrival handling leaves their destination alone.
     static void markPortalMove(ServerPlayer player) {
         PORTAL_MOVES.add(player.getUUID());
     }
 
-    // The column an arrival is searched from: the requested one, or the nearest point just outside the Sanctuary labyrinth that holds it.
     static BlockPos arrivalColumn(int x, int z) {
         LabyrinthSites.Site site = LabyrinthSites.siteAt(x, z);
         if (site == null || !LabyrinthSites.present(site, DddRuin.Level.SANCTUARY)) {
@@ -130,7 +99,6 @@ public final class DungeonPortals {
             : new BlockPos(x, 0, site.maxZ() + ARRIVAL_CLEARANCE);
     }
 
-    // Loads the chunks around the arrival column for this spot, then moves the player there and runs the follow-up.
     static void sendToArrival(ServerPlayer player, ServerLevel dungeon, int requestedX, int requestedZ, Runnable after) {
         if (!PENDING_ARRIVALS.add(player.getUUID())) {
             return;
@@ -150,7 +118,6 @@ public final class DungeonPortals {
         );
     }
 
-    // Where a player forced into the dungeon at this column lands, never inside a Sanctuary labyrinth, searching only loaded chunks.
     private static Vec3 arrivalSpot(ServerLevel dungeon, int requestedX, int requestedZ) {
         BlockPos column = arrivalColumn(requestedX, requestedZ);
         int x = column.getX();
@@ -175,7 +142,6 @@ public final class DungeonPortals {
         return Vec3.atBottomCenterOf(carveRoom(dungeon, new BlockPos(x, FALLBACK_Y, z)));
     }
 
-    // Opens a small room with a stone floor and no portal.
     private static BlockPos carveRoom(ServerLevel dungeon, BlockPos feet) {
         BlockState air = Blocks.AIR.defaultBlockState();
         BlockState stone = Blocks.STONE.defaultBlockState();
@@ -190,7 +156,6 @@ public final class DungeonPortals {
         return feet;
     }
 
-    // Where the portal at pos sends the player, or null when it sends them nowhere.
     public static TeleportTransition destination(ServerPlayer player, ServerLevel level, BlockPos pos) {
         BlockPos anchor = anchorOf(level, pos);
         if (DungeonDimension.isDungeon(level)) {
@@ -234,7 +199,6 @@ public final class DungeonPortals {
         return transition(player, dungeon, Vec3.atBottomCenterOf(standingSpotNear(dungeon, exit)));
     }
 
-    // Tells the player the portal is opening and lets it try again next tick.
     private static void waitInPortal(ServerPlayer player) {
         player.sendSystemMessage(OPENING_MESSAGE, true);
         player.setPortalCooldown(0);
@@ -273,7 +237,6 @@ public final class DungeonPortals {
         );
     }
 
-    // The lowest, then most north-west portal block connected to this one, which names the whole portal.
     public static BlockPos anchorOf(ServerLevel level, BlockPos start) {
         BlockPos anchor = start;
         Set<BlockPos> seen = new HashSet<>();
@@ -296,9 +259,9 @@ public final class DungeonPortals {
         return anchor;
     }
 
-    // Loads the exit chunk and its neighbours off the main thread, then builds and links the exit portal on it.
     private static void openExit(ServerLevel dungeon, GlobalPos surface) {
-        ChunkPos chunk = exitChunk(dungeon.getRandom());
+        LabyrinthExit.Plan plan = LabyrinthExit.plan(surface.pos().getX(), surface.pos().getZ());
+        ChunkPos chunk = plan == null ? exitChunk(dungeon.getRandom()) : plan.chunk();
         dungeon.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, chunk, EXIT_LOAD_RADIUS).whenCompleteAsync(
             (loaded, error) -> {
                 OPENING_EXITS.remove(surface);
@@ -307,9 +270,16 @@ public final class DungeonPortals {
                     return;
                 }
                 try {
-                    BlockPos site = findExitSite(dungeon, chunk);
-                    BlockPos exit = roomIsSafe(dungeon, site) ? buildExit(dungeon, site) : buildWalledExit(dungeon, site);
-                    PortalLinks.get(dungeon.getServer()).link(surface, exit);
+                    PortalLinks links = PortalLinks.get(dungeon.getServer());
+                    BlockPos corridor = plan == null ? null : LabyrinthExit.find(dungeon, plan, links.exits());
+                    BlockPos exit;
+                    if (corridor != null) {
+                        exit = LabyrinthExit.build(dungeon, corridor);
+                    } else {
+                        BlockPos site = findExitSite(dungeon, chunk);
+                        exit = roomIsSafe(dungeon, site) ? buildExit(dungeon, site) : buildWalledExit(dungeon, site);
+                    }
+                    links.link(surface, exit);
                     LOG.info("Opened the dungeon exit at {} for the portal at {}", exit, surface);
                 } catch (RuntimeException exception) {
                     LOG.error("Could not build the dungeon exit in chunk {} for the portal at {}", chunk, surface, exception);
@@ -319,7 +289,6 @@ public final class DungeonPortals {
         );
     }
 
-    // A random chunk in the Sanctuary Region, outside labyrinth rock where one turns up within CHUNK_ATTEMPTS.
     private static ChunkPos exitChunk(RandomSource random) {
         int chunkX;
         int chunkZ;
@@ -331,7 +300,6 @@ public final class DungeonPortals {
         return new ChunkPos(chunkX, chunkZ);
     }
 
-    // An open spot in the chunk with room for an exit portal, or a spot to carve one when none is found.
     private static BlockPos findExitSite(ServerLevel dungeon, ChunkPos chunk) {
         RandomSource random = dungeon.getRandom();
         int chunkX = chunk.x();
@@ -352,7 +320,6 @@ public final class DungeonPortals {
         return site;
     }
 
-    // True when every column of the exit room has headroom and a solid, dry floor.
     private static boolean roomIsSafe(ServerLevel dungeon, BlockPos site) {
         for (int dx = -1 - ROOM_MARGIN; dx <= OPENING + ROOM_MARGIN; dx++) {
             for (int dz = -ROOM_MARGIN; dz <= ROOM_MARGIN; dz++) {
@@ -367,7 +334,6 @@ public final class DungeonPortals {
         return true;
     }
 
-    // Builds a bedrock-framed 3x3 exit portal standing on site, clears its room, and returns its anchor.
     private static BlockPos buildExit(ServerLevel dungeon, BlockPos site) {
         int x = site.getX();
         int z = site.getZ();
@@ -388,7 +354,6 @@ public final class DungeonPortals {
         return new BlockPos(x, floor, z);
     }
 
-    // Sets a bedrock-framed exit portal into a rock wall, carves a room in front of it and a tunnel out to the nearest open space, and returns its anchor.
     private static BlockPos buildWalledExit(ServerLevel dungeon, BlockPos site) {
         int x = site.getX();
         int z = site.getZ();
@@ -418,7 +383,7 @@ public final class DungeonPortals {
         return new BlockPos(x, floor, z);
     }
 
-    private static void placePortal(ServerLevel dungeon, int x, int floor, int z) {
+    static void placePortal(ServerLevel dungeon, int x, int floor, int z) {
         BlockState bedrock = Blocks.BEDROCK.defaultBlockState();
         for (int dx = -1; dx <= OPENING; dx++) {
             for (int dy = -1; dy <= OPENING; dy++) {
@@ -429,7 +394,6 @@ public final class DungeonPortals {
         }
     }
 
-    // The nearest floor within TUNNEL_REACH of the door, outside its room, in an open space of at least OPEN_AREA floor spots, or null when there is none.
     private static BlockPos nearestOpen(ServerLevel dungeon, BlockPos door) {
         int clear = ROOM_DEPTH + OPENING + ROOM_MARGIN;
         List<BlockPos> floors = new ArrayList<>();
@@ -455,7 +419,6 @@ public final class DungeonPortals {
         return null;
     }
 
-    // Whether the open floor around a spot reaches OPEN_AREA spots, adding the spots of a smaller one to small.
     private static boolean largeArea(ServerLevel dungeon, BlockPos door, BlockPos start, Set<BlockPos> small) {
         int bound = TUNNEL_REACH + ROOM_DEPTH;
         Set<BlockPos> seen = new HashSet<>();
@@ -488,7 +451,6 @@ public final class DungeonPortals {
             && isDry(dungeon, feet);
     }
 
-    // Turns water or lava beside a block about to be carved into stone, so it cannot pour in.
     private static void sealBeside(ServerLevel dungeon, BlockPos pos) {
         for (Direction direction : Direction.values()) {
             BlockPos side = pos.relative(direction);
@@ -498,7 +460,6 @@ public final class DungeonPortals {
         }
     }
 
-    // Carves a winding tunnel from one point to another, turning toward the target with a random wander, staying inside the chunks loaded around the site.
     private static void digTunnel(ServerLevel dungeon, BlockPos site, BlockPos from, BlockPos to) {
         RandomSource random = dungeon.getRandom();
         double x = from.getX() + 0.5;
@@ -527,7 +488,6 @@ public final class DungeonPortals {
         }
     }
 
-    // Carves one 3x3 tunnel step, returning false when it leaves the loaded area or meets fluid.
     private static boolean carveTunnelStep(ServerLevel dungeon, BlockPos feet, int minX, int maxX, int minZ, int maxZ) {
         if (feet.getX() < minX || feet.getX() > maxX || feet.getZ() < minZ || feet.getZ() > maxZ) {
             return false;
@@ -572,7 +532,6 @@ public final class DungeonPortals {
         return true;
     }
 
-    // The highest Y in the column with MIN_HEADROOM open blocks above something solid.
     private static int highestOpenFloor(ServerLevel level, int x, int z, int bottom) {
         for (int y = SEARCH_TOP; y >= bottom; y--) {
             BlockPos feet = new BlockPos(x, y, z);
@@ -604,8 +563,6 @@ public final class DungeonPortals {
         return true;
     }
 
-    // The nearest open two-block space with a solid floor around the portal, so a player does not land inside it.
-    // Whether every chunk the arrival reads is loaded, starting an off-thread load when one is not.
     private static boolean arrivalLoaded(ServerLevel level, BlockPos anchor) {
         int minX = SectionPos.blockToSectionCoord(anchor.getX() - STAND_RADIUS);
         int maxX = SectionPos.blockToSectionCoord(anchor.getX() + STAND_RADIUS);

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import info.mudbourn.mmsdungeons.config.FeaturesConfig;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -19,27 +20,22 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 import org.jspecify.annotations.Nullable;
 
-// Places labyrinth sites on rings around the dungeon's center, from the world seed alone, and tells which layers of each site exist.
 public final class LabyrinthSites {
 
-    // Blocks between rings, and between the center and the first ring.
-    public static final int SPACING = 400;
+    public static final int SPACING = 640;
     public static final int FOOTPRINT_CHUNKS = 12;
     public static final int FOOTPRINT_BLOCKS = FOOTPRINT_CHUNKS * 16;
 
     private static final int HALF_CHUNKS = FOOTPRINT_CHUNKS / 2;
-    // Farthest a footprint block lies from its site's ring, snap included.
     private static final int REACH = 160;
     private static final double TAU = Math.PI * 2.0;
 
     private static final long SALT = 0x6C616279726E7468L;
     private static final long RING_SALT = 0x72696E6773L;
-    // Sites whose footprint comes this close to an Aerial Hell cavern center, the reach of its tunnels, lose the layers that meet its band.
     private static final double CAVERN_CLEARANCE = 120.0;
     private static final int CAVERN_BOTTOM = -125;
     private static final int CAVERN_TOP = -80;
 
-    // Blocks over which labyrinth rock fades into the caves around it, and how far noise shifts that fade.
     private static final double EDGE_FADE = 20.0;
     private static final double EDGE_JITTER = 0.6;
     private static final SimplexNoise EDGE_NOISE = new SimplexNoise(RandomSource.create(SALT));
@@ -51,16 +47,15 @@ public final class LabyrinthSites {
     private static volatile @Nullable BiomeSource biomes;
     private static volatile @Nullable RandomState randomState;
     private static volatile Map<Long, Integer> masks = new ConcurrentHashMap<>();
-    // True once the cavern grid has loaded and answers can be cached.
     private static volatile boolean ready;
 
     private static final long START_SALT = 0x7374617274L;
+    private static final long KEEP_SALT = 0x6B656570L;
     private static final int START_JITTER = 2;
 
     private LabyrinthSites() {
     }
 
-    // One site: its ring, its place on the ring, and the chunk its center snaps to; its footprint is the square of chunks around that chunk.
     public record Site(int ring, int index, int chunkX, int chunkZ) {
 
         public long key() {
@@ -83,7 +78,6 @@ public final class LabyrinthSites {
             return minZ() + FOOTPRINT_BLOCKS - 1;
         }
 
-        // The middle of the footprint.
         public int centerX() {
             return minX() + FOOTPRINT_BLOCKS / 2;
         }
@@ -117,7 +111,6 @@ public final class LabyrinthSites {
         });
     }
 
-    // Drops the cached layer answers and palettes after a Deep Region rebuild.
     public static void reset() {
         masks = new ConcurrentHashMap<>();
         LabyrinthPalette.clearChoices();
@@ -147,7 +140,6 @@ public final class LabyrinthSites {
         return new Site(ring, index, x >> 4, z >> 4);
     }
 
-    // The site whose footprint holds a block column, or null.
     public static @Nullable Site siteAt(long worldSeed, int x, int z) {
         double radius = Math.hypot(x, z);
         int ring = (int) Math.round(radius / SPACING);
@@ -174,7 +166,6 @@ public final class LabyrinthSites {
         return siteAt(seed, x, z);
     }
 
-    // The site whose center is nearest a block column.
     public static Site nearest(long worldSeed, int x, int z) {
         int ring = (int) Math.round(Math.hypot(x, z) / SPACING);
         Site best = siteOf(worldSeed, 0, 0);
@@ -201,7 +192,6 @@ public final class LabyrinthSites {
         return dx * dx + dz * dz;
     }
 
-    // Every other site whose footprint center lies within a distance of the given site's, found from the rings that can reach it.
     public static List<Site> within(long worldSeed, Site site, double distance) {
         List<Site> found = new ArrayList<>();
         double reach = distance + REACH;
@@ -235,12 +225,10 @@ public final class LabyrinthSites {
         }
     }
 
-    // Whether a layer of a site exists.
     public static boolean present(Site site, DddRuin.Level level) {
         return (layers(site) >> level.ordinal() & 1) != 0;
     }
 
-    // The layers of a site that exist, one bit per layer in layer order.
     public static int layers(Site site) {
         if (!ready) {
             return computeLayers(site);
@@ -266,16 +254,28 @@ public final class LabyrinthSites {
             }
         }
         int periculum = 1 << DddRuin.Level.PERICULUM_UPPER.ordinal() | 1 << DddRuin.Level.PERICULUM_LOWER.ordinal();
-        return (mask & periculum) == periculum ? mask : mask & ~periculum;
+        if ((mask & periculum) != periculum) {
+            mask &= ~periculum;
+        }
+        if (!keeps(site, DddRuin.Level.DEEP)) {
+            mask &= ~(1 << DddRuin.Level.DEEP.ordinal());
+        }
+        if (!keeps(site, DddRuin.Level.PERICULUM_UPPER)) {
+            mask &= ~periculum;
+        }
+        return mask;
     }
 
-    // Whether a Sanctuary layer's footprint holds the block column.
+    private static boolean keeps(Site site, DddRuin.Level level) {
+        long roll = mix(DungeonGeneration.layoutSeed(seed) ^ KEEP_SALT ^ mix(site.key() * 31 + level.ordinal()));
+        return (roll >>> 11) * 0x1.0p-53 < FeaturesConfig.get().labyrinthDeepShare;
+    }
+
     public static boolean isSanctuaryColumn(int x, int z) {
         Site site = siteAt(x, z);
         return site != null && present(site, DddRuin.Level.SANCTUARY);
     }
 
-    // Whether a position is labyrinth rock: inside a present layer's footprint and solid rock.
     public static boolean isSolid(int x, int y, int z) {
         Site site = siteAt(x, z);
         return site != null && solid(site, y);
@@ -290,7 +290,6 @@ public final class LabyrinthSites {
         return false;
     }
 
-    // Labyrinth rock density: 1 inside a present layer, fading with noise to -1 near the footprint's edge, and -1000 outside.
     public static float rockDensity(int x, int y, int z) {
         Site site = siteAt(x, z);
         if (site == null || !solid(site, y)) {
@@ -313,7 +312,6 @@ public final class LabyrinthSites {
         return site.contains(box.minX(), box.minZ()) && site.contains(box.maxX(), box.maxZ());
     }
 
-    // Whether any part of a box lies in a present layer's footprint and solid rock.
     public static boolean touchesLabyrinth(BoundingBox box) {
         for (int chunkX = box.minX() >> 4; chunkX <= box.maxX() >> 4; chunkX++) {
             for (int chunkZ = box.minZ() >> 4; chunkZ <= box.maxZ() >> 4; chunkZ++) {
@@ -346,7 +344,6 @@ public final class LabyrinthSites {
         return Math.sqrt(outsideX * outsideX + outsideZ * outsideZ) > CAVERN_CLEARANCE;
     }
 
-    // Whether no Alex's Caves biome shows at the footprint's center or quarter points at the layer's check heights.
     private static boolean clearOfAlexsCaves(Site site, DddRuin.Level level) {
         BiomeSource source = biomes;
         RandomState state = randomState;
@@ -372,7 +369,6 @@ public final class LabyrinthSites {
         return true;
     }
 
-    // The chunk a layer's start sits on: the site's center for the Sanctuary, and for the lower layers a spot up to two chunks off it that moves with every rebuild.
     public static ChunkPos startChunk(long worldSeed, Site site, DddRuin.Level level) {
         if (level == DddRuin.Level.SANCTUARY) {
             return new ChunkPos(site.chunkX(), site.chunkZ());
@@ -390,7 +386,6 @@ public final class LabyrinthSites {
         return z ^ (z >>> 31);
     }
 
-    // Passes on only the carving outside the labyrinth rock of the layers a site has.
     public record OutsideLabyrinth(CarverOutput output, int layers) implements CarverOutput {
 
         @Override

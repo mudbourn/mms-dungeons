@@ -3,6 +3,7 @@ package info.mudbourn.mmsdungeons.dungeon;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import info.mudbourn.mmsdungeons.MmsDungeons;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +14,6 @@ import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
-// Pairs each surface portal with the exit portal it built in the dungeon, both ways, keyed by each portal's anchor block.
 public final class PortalLinks extends SavedData {
 
     private record Link(GlobalPos surface, BlockPos exit) {
@@ -54,6 +54,10 @@ public final class PortalLinks extends SavedData {
     public BlockPos exitFor(GlobalPos surface) {
         Link link = bySurface.get(surface);
         return link == null ? null : link.exit();
+    }
+
+    public Collection<BlockPos> exits() {
+        return List.copyOf(byExit.keySet());
     }
 
     public GlobalPos surfaceFor(BlockPos exit) {

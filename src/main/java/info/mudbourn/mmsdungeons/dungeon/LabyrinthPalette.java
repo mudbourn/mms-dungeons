@@ -27,6 +27,7 @@ public final class LabyrinthPalette {
     // Blocks from a site's center to the ring where Nether Infection still counts as next to it.
     private static final int NETHER_REACH = 80;
     private static final long RANK_SALT = 0x70616C65747465L;
+    private static final long SPREAD_SALT = 0x737072656164L;
     private static final List<Map<Long, Integer>> CHOICES = List.of(
         new ConcurrentHashMap<>(),
         new ConcurrentHashMap<>(),
@@ -143,7 +144,18 @@ public final class LabyrinthPalette {
             QuartPos.fromBlock(site.centerZ())
         );
         Family family = biome.unwrapKey().map(key -> PaletteFamilies.BY_BIOME.get(key.identifier().toString())).orElse(null);
-        return family == null ? DEFAULT : PaletteFamilies.POOL.indexOf(family) + 1;
+        int index = family == null ? -1 : PaletteFamilies.POOL.indexOf(family);
+        return index >= 0 ? index + 1 : spread(site, level);
+    }
+
+    // A pool palette picked from the site and layer, for a biome without a usable palette of its own, so those sites do not all share one.
+    private static int spread(LabyrinthSites.Site site, DddRuin.Level level) {
+        int size = PaletteFamilies.POOL.size();
+        if (size == 0) {
+            return DEFAULT;
+        }
+        long hash = LabyrinthSites.mix(LabyrinthSites.mix(site.key()) ^ SPREAD_SALT ^ level.ordinal());
+        return (int) Math.floorMod(hash, (long) size) + 1;
     }
 
     // Whether a Nether Infection biome sits at the site's center or around it, at the layer's sample height.

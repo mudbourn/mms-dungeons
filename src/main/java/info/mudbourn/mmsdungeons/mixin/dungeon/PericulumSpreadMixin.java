@@ -38,6 +38,14 @@ public abstract class PericulumSpreadMixin {
     @Unique
     private static final int FAR = 2500;
 
+    // Quart offset of the Deep Region's even-share climate sample.
+    @Unique
+    private static final int DEEP_SHIFT = 7919;
+
+    // Quart offset of the Periculum Region's even-share climate sample.
+    @Unique
+    private static final int PERICULUM_SHIFT = -12553;
+
     @Unique
     private static final ResourceKey<Biome> DUNGEON_CAVES = ResourceKey.create(Registries.BIOME, MmsDungeons.id("dungeon_caves"));
 
@@ -128,7 +136,7 @@ public abstract class PericulumSpreadMixin {
         return mmsDungeons$evenBiomes().contains(biome) ? mmsDungeons$evenAt(x, y, z, sampler) : biome;
     }
 
-    // The even-share biome for the point's temperature and humidity thirds.
+    // The even-share biome for the point's temperature and humidity thirds in its region's layout.
     @Unique
     private Holder<Biome> mmsDungeons$evenAt(int x, int y, int z, Climate.Sampler sampler) {
         List<Holder<Biome>> even = mmsDungeons$evenBiomes();
@@ -136,9 +144,21 @@ public abstract class PericulumSpreadMixin {
             return getNoiseBiome(sampler.sample(x, y, z));
         }
         long[] splits = mmsDungeons$splits(sampler);
-        Climate.TargetPoint target = sampler.sample(x, y, z);
+        int shift = mmsDungeons$regionShift(y);
+        Climate.TargetPoint target = sampler.sample(x + shift, y, z + shift);
         return even.get(mmsDungeons$third(target.temperature(), splits[0], splits[1]) * 3
             + mmsDungeons$third(target.humidity(), splits[2], splits[3]));
+    }
+
+    // Each region's own even-share layout, so no biome runs on across a region border.
+    @Unique
+    private static int mmsDungeons$regionShift(int y) {
+        int block = QuartPos.toBlock(y);
+        if (block >= DungeonDimension.SANCTUARY_BOTTOM) {
+            return 0;
+        }
+        int rebuild = DungeonGeneration.current() * 977;
+        return block > DungeonDimension.PERICULUM_TOP ? DEEP_SHIFT + rebuild : PERICULUM_SHIFT - rebuild;
     }
 
     @Unique

@@ -58,9 +58,20 @@ public record CavernDisc(float radius, int bottom, int top, float rounding) impl
 
     private record Sampler(CavernDisc disc) implements DensitySampler {
 
+        // Fills the volume one column at a time so the cavern center is looked up once per column.
         @Override
         public void sampleVolume(SamplerContext context, DensityBuffer buffer, DensityVolume volume) {
-            DensitySampler.sampleVolumeNaive(context, buffer, volume, this);
+            int sizeY = volume.sizeY();
+            int index = 0;
+            for (int iz = 0; iz < volume.sizeZ(); iz++) {
+                int z = volume.blockZ(iz);
+                for (int ix = 0; ix < volume.sizeX(); ix++) {
+                    float horizontal = (float) CavernGrid.distanceToCenter(volume.blockX(ix), z) - disc.radius;
+                    for (int iy = 0; iy < sizeY; iy++) {
+                        buffer.set(index++, sample(volume.blockY(iy), horizontal));
+                    }
+                }
+            }
         }
 
         @Override
@@ -69,7 +80,14 @@ public record CavernDisc(float radius, int bottom, int top, float rounding) impl
             if (vertical >= FAR) {
                 return vertical;
             }
-            float horizontal = (float) CavernGrid.distanceToCenter(x, z) - disc.radius;
+            return sample(y, (float) CavernGrid.distanceToCenter(x, z) - disc.radius);
+        }
+
+        private float sample(int y, float horizontal) {
+            float vertical = Math.max(disc.bottom - y, y - disc.top);
+            if (vertical >= FAR) {
+                return vertical;
+            }
             float r = disc.rounding;
             if (r <= 0.0F) {
                 return Math.max(vertical, horizontal);

@@ -9,7 +9,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// The JSON config for parties, corpses, the Aerial Hell portal blast, faction cover, the Deep Region rebuild and Better Combat mob swings, loaded once and re-saved to backfill new defaults.
 public final class FeaturesConfig {
 
     private static final Logger LOG = LoggerFactory.getLogger("mms_dungeons");
@@ -32,6 +31,7 @@ public final class FeaturesConfig {
     public double deepRebuildForceHours = 6.0;
     public int deepRebuildCountdownSeconds = 300;
     public int deepRebuildUnloadSeconds = 30;
+    public double labyrinthDeepShare = 0.4;
     public float mercenaryCoverChance = 0.3F;
     public boolean betterCombatMobSwings = true;
 
@@ -74,6 +74,7 @@ public final class FeaturesConfig {
         deepRebuildForceHours = Math.max(0.0, deepRebuildForceHours);
         deepRebuildCountdownSeconds = Math.max(10, deepRebuildCountdownSeconds);
         deepRebuildUnloadSeconds = Math.max(1, deepRebuildUnloadSeconds);
+        labyrinthDeepShare = Math.clamp(labyrinthDeepShare, 0.0, 1.0);
         mercenaryCoverChance = Math.clamp(mercenaryCoverChance, 0.0F, 1.0F);
         if (hudHorizontal == null || !hudHorizontal.equals("right")) {
             hudHorizontal = "left";
