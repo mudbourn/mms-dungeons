@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import info.mudbourn.mmsdungeons.dungeon.DddPlacing;
 import info.mudbourn.mmsdungeons.dungeon.DddRuin;
+import info.mudbourn.mmsdungeons.dungeon.LabyrinthLights;
 import info.mudbourn.mmsdungeons.dungeon.LabyrinthPalette;
 import info.mudbourn.mmsdungeons.dungeon.PericulumLabyrinth;
 import java.util.List;
@@ -25,7 +26,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
-// Tells piece placement which labyrinth kind its start belongs to and which block set it uses.
 @Mixin(StructureStart.class)
 public abstract class DddStructurePlaceMixin {
 
@@ -44,15 +44,18 @@ public abstract class DddStructurePlaceMixin {
         Operation<Void> original
     ) {
         List<StructurePiece> pieces = ((StructureStart) (Object) this).getPieces();
-        DddPlacing.set(layers(level, generator, pieces));
+        List<DddPlacing.Layer> layers = layers(level, generator, pieces);
+        DddPlacing.set(layers);
         try {
             original.call(level, structures, generator, random, box, chunkPos);
+            if (layers != null) {
+                LabyrinthLights.light(level, box, pieces);
+            }
         } finally {
             DddPlacing.set(null);
         }
     }
 
-    // The layers this start builds, top to bottom, each in the block set of its site, or null for a start that is not a labyrinth.
     @Unique
     private @Nullable List<DddPlacing.Layer> layers(WorldGenLevel level, ChunkGenerator generator, List<StructurePiece> pieces) {
         Identifier id = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey(structure);

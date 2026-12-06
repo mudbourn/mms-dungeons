@@ -2,10 +2,14 @@ package info.mudbourn.mmsdungeons.dungeon;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import info.mudbourn.mmsdungeons.config.FeaturesConfig;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.server.level.ServerLevel;
@@ -48,6 +52,7 @@ public final class LabyrinthSites {
     private static volatile @Nullable RandomState randomState;
     private static volatile Map<Long, Integer> masks = new ConcurrentHashMap<>();
     private static volatile boolean ready;
+    private static volatile Set<Long> anchored = Set.of();
 
     private static final long START_SALT = 0x7374617274L;
     private static final long KEEP_SALT = 0x6B656570L;
@@ -103,9 +108,11 @@ public final class LabyrinthSites {
             masks = new ConcurrentHashMap<>();
             LabyrinthPalette.clearAllChoices();
             ready = true;
+            anchor(PortalLinks.get(server).exits());
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ready = false;
+            anchored = Set.of();
             biomes = null;
             randomState = null;
         });
@@ -114,6 +121,27 @@ public final class LabyrinthSites {
     public static void reset() {
         masks = new ConcurrentHashMap<>();
         LabyrinthPalette.clearChoices();
+    }
+
+    public static void anchor(Collection<BlockPos> exits) {
+        Set<Long> keys = new HashSet<>();
+        for (BlockPos exit : exits) {
+            Site site = siteAt(exit.getX(), exit.getZ());
+            if (site != null) {
+                keys.add(site.key());
+            }
+        }
+        Set<Long> before = anchored;
+        anchored = Set.copyOf(keys);
+        for (long key : keys) {
+            if (!before.contains(key)) {
+                masks.remove(key);
+            }
+        }
+    }
+
+    public static boolean anchored(Site site) {
+        return anchored.contains(site.key());
     }
 
     public static long seed() {
@@ -247,6 +275,9 @@ public final class LabyrinthSites {
     }
 
     private static int computeLayers(Site site) {
+        if (anchored(site)) {
+            return (1 << DddRuin.Level.values().length) - 1;
+        }
         int mask = 0;
         for (DddRuin.Level level : DddRuin.Level.values()) {
             if (clearOfCaverns(site, level) && (level == DddRuin.Level.SANCTUARY || clearOfAlexsCaves(site, level))) {

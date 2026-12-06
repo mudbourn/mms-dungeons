@@ -18,9 +18,12 @@ public final class LabyrinthExit {
     private static final int MAX_DISTANCE = LabyrinthSites.SPACING * 2;
     private static final int INTERIOR_MARGIN = 32;
     private static final int OPENING = 3;
-    private static final int EXIT_CLEARANCE = 8;
-    private static final int READ_BEFORE = 2;
-    private static final int READ_AFTER = 4;
+    private static final int EXIT_CLEARANCE = 16;
+    private static final int READ_MARGIN = 8;
+    private static final int ROOM_SIDE = 4;
+    private static final int ROOM_DEPTH = 7;
+    private static final int ROOM_HEIGHT = 5;
+    private static final int BACK_WALL = 3;
 
     private LabyrinthExit() {
     }
@@ -56,14 +59,13 @@ public final class LabyrinthExit {
     public static @Nullable BlockPos find(ServerLevel dungeon, Plan plan, Collection<BlockPos> exits) {
         int radius = DungeonPortals.EXIT_LOAD_RADIUS;
         LabyrinthSites.Site site = plan.site();
-        int minX = Math.max((plan.chunk().x() - radius) * 16 + READ_BEFORE, site.minX() + INTERIOR_MARGIN);
-        int maxX = Math.min((plan.chunk().x() + radius) * 16 + 15 - READ_AFTER, site.maxX() - INTERIOR_MARGIN);
-        int minZ = Math.max((plan.chunk().z() - radius) * 16 + READ_BEFORE, site.minZ() + INTERIOR_MARGIN);
-        int maxZ = Math.min((plan.chunk().z() + radius) * 16 + 15 - READ_AFTER, site.maxZ() - INTERIOR_MARGIN);
+        int minX = Math.max((plan.chunk().x() - radius) * 16 + READ_MARGIN, site.minX() + INTERIOR_MARGIN);
+        int maxX = Math.min((plan.chunk().x() + radius) * 16 + 15 - READ_MARGIN, site.maxX() - INTERIOR_MARGIN);
+        int minZ = Math.max((plan.chunk().z() - radius) * 16 + READ_MARGIN, site.minZ() + INTERIOR_MARGIN);
+        int maxZ = Math.min((plan.chunk().z() + radius) * 16 + 15 - READ_MARGIN, site.maxZ() - INTERIOR_MARGIN);
         int minY = DddRuin.Level.SANCTUARY.minY() + 1;
-        int maxY = DddRuin.Level.SANCTUARY.maxY() - OPENING - 1;
-        Spot walled = null;
-        Spot open = null;
+        int maxY = DddRuin.Level.SANCTUARY.maxY() - ROOM_HEIGHT - 1;
+        Spot best = null;
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 LevelChunk chunk = dungeon.getChunkSource().getChunkNow(x >> 4, z >> 4);
@@ -71,31 +73,49 @@ public final class LabyrinthExit {
                     continue;
                 }
                 double distance = Math.hypot(x + 1 - plan.portalX(), z - plan.portalZ());
-                if ((walled != null && open != null && distance >= Math.min(walled.distance(), open.distance()))) {
-                    continue;
-                }
-                for (int y = minY; y <= maxY; y++) {
-                    BlockPos feet = new BlockPos(x, y, z);
-                    if (!fits(dungeon, feet) || crowded(feet, exits)) {
-                        continue;
+                int bottom = best == null ? minY : Math.max(minY, best.feet().getY());
+                for (int y = maxY; y >= bottom; y--) {
+                    if (best != null && y == best.feet().getY() && distance >= best.distance()) {
+                        break;
                     }
-                    if (sealsCorridor(dungeon, feet)) {
-                        if (walled == null || distance < walled.distance()) {
-                            walled = new Spot(feet, distance);
-                        }
-                    } else if (open == null || distance < open.distance()) {
-                        open = new Spot(feet, distance);
+                    BlockPos feet = new BlockPos(x, y, z);
+                    if (fits(dungeon, feet) && !crowded(feet, exits)) {
+                        best = new Spot(feet, distance);
+                        break;
                     }
                 }
             }
         }
-        if (walled != null) {
-            return walled.feet();
-        }
-        return open == null ? null : open.feet();
+        return best == null ? null : best.feet();
     }
 
     public static BlockPos build(ServerLevel dungeon, BlockPos feet) {
+        BlockState wall = dungeon.getBlockState(feet.below());
+        BlockState air = Blocks.AIR.defaultBlockState();
+        int x0 = feet.getX() - ROOM_SIDE - 1;
+        int x1 = feet.getX() + OPENING + ROOM_SIDE;
+        int y0 = feet.getY() - 1;
+        int y1 = feet.getY() + ROOM_HEIGHT;
+        int z0 = feet.getZ() - ROOM_DEPTH - 1;
+        int z1 = feet.getZ() + BACK_WALL - 1;
+        for (int x = x0; x <= x1; x++) {
+            for (int y = y0; y <= y1; y++) {
+                for (int z = z0; z <= z1; z++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    boolean back = z >= feet.getZ();
+                    boolean shell = x == x0 || x == x1 || y == y0 || y == y1 || z == z0;
+                    if (back || y == y0 || y == y1) {
+                        dungeon.setBlockAndUpdate(pos, wall);
+                    } else if (shell) {
+                        if (!dungeon.getBlockState(pos).isAir()) {
+                            dungeon.setBlockAndUpdate(pos, wall);
+                        }
+                    } else {
+                        dungeon.setBlockAndUpdate(pos, air);
+                    }
+                }
+            }
+        }
         DungeonPortals.placePortal(dungeon, feet.getX(), feet.getY(), feet.getZ());
         return feet;
     }
@@ -129,7 +149,16 @@ public final class LabyrinthExit {
                 }
             }
         }
-        return frameIsPlain(dungeon, feet);
+        return roofed(dungeon, feet.offset(1, 0, 0)) && frameIsPlain(dungeon, feet);
+    }
+
+    private static boolean roofed(ServerLevel dungeon, BlockPos column) {
+        for (int dy = OPENING; dy <= ROOM_HEIGHT + 1; dy++) {
+            if (!dungeon.getBlockState(column.above(dy)).isAir()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean frameIsPlain(ServerLevel dungeon, BlockPos feet) {
@@ -139,15 +168,6 @@ public final class LabyrinthExit {
                 if (state.hasBlockEntity() || state.is(Blocks.BEDROCK) || !state.getFluidState().isEmpty()) {
                     return false;
                 }
-            }
-        }
-        return true;
-    }
-
-    private static boolean sealsCorridor(ServerLevel dungeon, BlockPos feet) {
-        for (int dy = 0; dy < OPENING; dy++) {
-            if (dungeon.getBlockState(feet.offset(-1, dy, 0)).isAir() || dungeon.getBlockState(feet.offset(OPENING, dy, 0)).isAir()) {
-                return false;
             }
         }
         return true;

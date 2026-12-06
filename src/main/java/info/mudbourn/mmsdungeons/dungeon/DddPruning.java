@@ -2,6 +2,8 @@ package info.mudbourn.mmsdungeons.dungeon;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
@@ -61,6 +63,10 @@ public final class DddPruning {
     private static final int MAX_DOORWAYS = 48;
     // Fluid samples one labyrinth's tunnel search may take; past it every further passage counts as flooded.
     private static final int FLUID_BUDGET = 40_000;
+    private static final int MIN_LANDING = 32;
+    private static final int LANDING_CAP = 96;
+    private static final int LANDING_RADIUS = 32;
+    private static final int MAX_FALL = 3;
 
     private DddPruning() {
     }
@@ -77,7 +83,6 @@ public final class DddPruning {
     public record Pruned(List<StructurePiece> pieces, List<Doorway> doorways) {
     }
 
-    // Returns the surviving pieces inside the layer's Y band and footprint with entrance tunnels, or null when no entrance reaches cave air.
     public static @Nullable Pruned prune(
         List<StructurePiece> pieces,
         DddRuin.Level level,
@@ -121,7 +126,7 @@ public final class DddPruning {
         List<Doorway> doorways = doorways(pieces, kinds, reached, templates);
         int palette = LabyrinthPalette.choiceAt(seed, generator, randomState, core, level);
         List<DddEntranceTunnel> tunnels = findTunnels(pieces, doorways, reached, level, palette, generator, randomState, heights);
-        if (tunnels.isEmpty()) {
+        if (tunnels.isEmpty() && !LabyrinthSites.anchored(site)) {
             return null;
         }
         List<StructurePiece> kept = new ArrayList<>();
@@ -318,7 +323,6 @@ public final class DddPruning {
         return tunnels(doorways, ruins, level, palette, center, generator, randomState, heights);
     }
 
-    // Tunnels, a few per labyrinth, from the open doorways farthest from the center out to cave air.
     private static List<DddEntranceTunnel> tunnels(
         List<Doorway> doorways,
         List<BoundingBox> ruins,
@@ -348,10 +352,11 @@ public final class DddPruning {
                 shortest = shortest(doorway, TWO_FLIGHTS, level, search);
             }
             if (shortest != null) {
-                candidates.add(new Candidate(shortest, doorway.facing()));
+                candidates.add(new Candidate(shortest, doorway.facing(), search.landing(shortest.getLast())));
             }
         }
-        candidates.sort(Comparator.comparingInt((Candidate candidate) -> candidate.path().size()));
+        candidates.sort(Comparator.comparingInt((Candidate candidate) -> -candidate.landing())
+            .thenComparingInt(candidate -> candidate.path().size()));
         List<BlockPos> doors = new ArrayList<>();
         List<DddEntranceTunnel> tunnels = new ArrayList<>();
         for (Candidate candidate : candidates) {
@@ -365,10 +370,9 @@ public final class DddPruning {
         return tunnels;
     }
 
-    private record Candidate(List<BlockPos> path, Direction facing) {
+    private record Candidate(List<BlockPos> path, Direction facing, int landing) {
     }
 
-    // The shortest path any of the profiles gives, or null when none reaches cave air.
     private static @Nullable List<BlockPos> shortest(Doorway doorway, List<boolean[]> profiles, DddRuin.Level level, Search search) {
         List<BlockPos> shortest = null;
         for (boolean[] drops : profiles) {
@@ -381,7 +385,6 @@ public final class DddPruning {
         return shortest;
     }
 
-    // Steps outward from a doorway, descending on the steps the profile marks, until the passage opens into cave air outside every reach box, giving up at water or lava or the Y band.
     private static @Nullable List<BlockPos> walk(Doorway doorway, boolean[] drops, int maxSteps, DddRuin.Level level, Search search) {
         List<BlockPos> path = new ArrayList<>();
         BlockPos pos = doorway.pos().relative(doorway.facing());
@@ -394,7 +397,7 @@ public final class DddPruning {
                 return null;
             }
             if (!search.reach.contains(pos.getX(), pos.getY(), pos.getZ()) && search.open(pos)) {
-                return path;
+                return search.landing(pos) >= MIN_LANDING ? path : null;
             }
             pos = pos.relative(doorway.facing());
             if (drops[step]) {
@@ -404,7 +407,6 @@ public final class DddPruning {
         return null;
     }
 
-    // Cached fluid and cave air lookups at path cells.
     private static final class Search {
 
         private final BoxIndex reach;
@@ -414,6 +416,8 @@ public final class DddPruning {
         private final LevelHeightAccessor heights;
         private final Long2BooleanOpenHashMap flooded = new Long2BooleanOpenHashMap();
         private final Long2BooleanOpenHashMap opened = new Long2BooleanOpenHashMap();
+        private final Long2BooleanOpenHashMap air = new Long2BooleanOpenHashMap();
+        private final Long2IntOpenHashMap landings = new Long2IntOpenHashMap();
 
         private Search(BoxIndex reach, TerrainFluid fluid, ChunkGenerator generator, RandomState randomState, LevelHeightAccessor heights) {
             this.reach = reach;
@@ -423,7 +427,6 @@ public final class DddPruning {
             this.heights = heights;
         }
 
-        // Whether water or lava fills any block of the 3 wide passage above this floor cell.
         private boolean floods(BlockPos floor) {
             long key = floor.asLong();
             if (flooded.containsKey(key)) {
@@ -444,7 +447,6 @@ public final class DddPruning {
             return result;
         }
 
-        // Whether the two blocks above this floor cell are cave air.
         private boolean open(BlockPos floor) {
             long key = floor.asLong();
             if (opened.containsKey(key)) {
@@ -452,6 +454,81 @@ public final class DddPruning {
             }
             boolean result = openAir(floor.above(), generator, randomState, heights);
             opened.put(key, result);
+            return result;
+        }
+
+        private int landing(BlockPos mouth) {
+            long start = mouth.asLong();
+            if (landings.containsKey(start)) {
+                return landings.get(start);
+            }
+            LongOpenHashSet seen = new LongOpenHashSet();
+            LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
+            seen.add(start);
+            queue.enqueue(start);
+            int count = 0;
+            while (!queue.isEmpty() && count < LANDING_CAP) {
+                long node = queue.dequeueLong();
+                int x = BlockPos.getX(node);
+                int y = BlockPos.getY(node);
+                int z = BlockPos.getZ(node);
+                if (node != start) {
+                    count++;
+                }
+                for (Direction direction : Direction.Plane.HORIZONTAL) {
+                    int nx = x + direction.getStepX();
+                    int nz = z + direction.getStepZ();
+                    if (Math.abs(nx - mouth.getX()) > LANDING_RADIUS || Math.abs(nz - mouth.getZ()) > LANDING_RADIUS) {
+                        continue;
+                    }
+                    int ny = step(x, y, z, nx, nz);
+                    if (ny == Integer.MIN_VALUE) {
+                        continue;
+                    }
+                    long next = BlockPos.asLong(nx, ny, nz);
+                    if (seen.add(next)) {
+                        queue.enqueue(next);
+                    }
+                }
+            }
+            landings.put(start, count);
+            return count;
+        }
+
+        private int step(int x, int y, int z, int nx, int nz) {
+            if (stands(nx, y, nz)) {
+                return y;
+            }
+            if (air(x, y + 3, z) && stands(nx, y + 1, nz)) {
+                return y + 1;
+            }
+            if (!air(nx, y + 1, nz) || !air(nx, y + 2, nz)) {
+                return Integer.MIN_VALUE;
+            }
+            for (int fall = 1; fall <= MAX_FALL; fall++) {
+                if (stands(nx, y - fall, nz)) {
+                    return y - fall;
+                }
+                if (!air(nx, y - fall + 1, nz)) {
+                    return Integer.MIN_VALUE;
+                }
+            }
+            return Integer.MIN_VALUE;
+        }
+
+        private boolean stands(int x, int floorY, int z) {
+            return !air(x, floorY, z) && air(x, floorY + 1, z) && air(x, floorY + 2, z);
+        }
+
+        private boolean air(int x, int y, int z) {
+            long key = BlockPos.asLong(x, y, z);
+            if (air.containsKey(key)) {
+                return air.get(key);
+            }
+            boolean result = y >= heights.getMinY() && y < heights.getMaxY()
+                && !LabyrinthSites.isSolid(x, y, z)
+                && TerrainAir.isAir(randomState, TerrainAir.finalDensity(randomState), x, y, z);
+            air.put(key, result);
             return result;
         }
     }

@@ -47,6 +47,9 @@ public abstract class PericulumSpreadMixin {
     private static final int PERICULUM_SHIFT = -12553;
 
     @Unique
+    private static final int GRID_SCALE = 4;
+
+    @Unique
     private static final ResourceKey<Biome> DUNGEON_CAVES = ResourceKey.create(Registries.BIOME, MmsDungeons.id("dungeon_caves"));
 
     @Unique
@@ -136,7 +139,6 @@ public abstract class PericulumSpreadMixin {
         return mmsDungeons$evenBiomes().contains(biome) ? mmsDungeons$evenAt(x, y, z, sampler) : biome;
     }
 
-    // The even-share biome for the point's temperature and humidity thirds in its region's layout.
     @Unique
     private Holder<Biome> mmsDungeons$evenAt(int x, int y, int z, Climate.Sampler sampler) {
         List<Holder<Biome>> even = mmsDungeons$evenBiomes();
@@ -145,7 +147,7 @@ public abstract class PericulumSpreadMixin {
         }
         long[] splits = mmsDungeons$splits(sampler);
         int shift = mmsDungeons$regionShift(y);
-        Climate.TargetPoint target = sampler.sample(x + shift, y, z + shift);
+        Climate.TargetPoint target = sampler.sample(x * GRID_SCALE + shift, y, z * GRID_SCALE + shift);
         return even.get(mmsDungeons$third(target.temperature(), splits[0], splits[1]) * 3
             + mmsDungeons$third(target.humidity(), splits[2], splits[3]));
     }

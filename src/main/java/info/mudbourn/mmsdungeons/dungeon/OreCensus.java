@@ -6,31 +6,36 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.GenerationChunkHolder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.StaticCache2D;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.chunk.status.ChunkPyramid;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.status.ChunkStep;
+import net.minecraft.world.level.chunk.status.WorldGenContext;
 
 public final class OreCensus {
 
-    private static final int DEFAULT_RADIUS = 32;
-    private static final int BATCH = 256;
+    private static final int DEFAULT_RADIUS = 16;
+    private static final int TILE = 16;
     private static final int Y_BAND = 16;
-    private static final int SECTION = 16;
-    private static final int SECTION_VOLUME = SECTION * SECTION * SECTION;
-    private static final int MIN_BITS = 4;
     private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
     private record Band(String name, int minY, int maxY) {}
@@ -53,7 +58,6 @@ public final class OreCensus {
         final Map<String, Tally> regions = new HashMap<>();
         final Map<String, TreeMap<Integer, Tally>> layers = new HashMap<>();
         int read;
-        int missing;
 
         Tally region(String name) {
             return regions.computeIfAbsent(name, key -> new Tally());
@@ -75,7 +79,7 @@ public final class OreCensus {
         dispatcher.register(Commands.literal("orecensus")
             .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
             .executes(ctx -> start(ctx.getSource(), DEFAULT_RADIUS))
-            .then(Commands.argument("radius", IntegerArgumentType.integer(1, 256))
+            .then(Commands.argument("radius", IntegerArgumentType.integer(1, 64))
                 .executes(ctx -> start(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "radius")))));
     }
 
@@ -92,17 +96,29 @@ public final class OreCensus {
         );
         int centerX = ((int) Math.floor(source.getPosition().x)) >> 4;
         int centerZ = ((int) Math.floor(source.getPosition().z)) >> 4;
-        List<ChunkPos> chunks = new ArrayList<>();
-        for (int x = centerX - radius; x <= centerX + radius; x++) {
-            for (int z = centerZ - radius; z <= centerZ + radius; z++) {
-                chunks.add(new ChunkPos(x, z));
-            }
-        }
         Path out = source.getServer().getServerDirectory().resolve("ore_census.txt");
-        source.sendSuccess(() -> Component.literal("Reading " + chunks.size() + " saved dungeon chunks around chunk " + centerX + ", " + centerZ + "..."), false);
-        Census census = new Census();
-        readBatch(level.getChunkSource().chunkMap, chunks, 0, census, bands)
-            .thenApply(done -> report(census, bands, centerX, centerZ, radius))
+        int side = 2 * radius + 1;
+        source.sendSuccess(() -> Component.literal("Generating " + side * side + " dungeon chunks from the seed around chunk " + centerX + ", " + centerZ + ", none of them saved..."), false);
+        WorldGenContext context = new WorldGenContext(
+            level,
+            level.getChunkSource().getGenerator(),
+            level.getStructureTemplateManager(),
+            level.getChunkSource().getLightEngine(),
+            source.getServer(),
+            pos -> {}
+        );
+        CompletableFuture
+            .supplyAsync(() -> {
+                Census census = new Census();
+                for (int tileX = centerX - radius; tileX <= centerX + radius; tileX += TILE) {
+                    for (int tileZ = centerZ - radius; tileZ <= centerZ + radius; tileZ += TILE) {
+                        new Tile(level, context, tileX, tileZ,
+                            Math.min(tileX + TILE - 1, centerX + radius),
+                            Math.min(tileZ + TILE - 1, centerZ + radius)).run(census, bands);
+                    }
+                }
+                return report(census, bands, centerX, centerZ, radius);
+            }, Executors.newSingleThreadExecutor(Thread.ofPlatform().name("mms-ore-census").daemon().factory()))
             .whenCompleteAsync((report, error) -> {
                 if (error != null) {
                     source.sendFailure(Component.literal("The ore census failed: " + error.getMessage()));
@@ -113,110 +129,142 @@ public final class OreCensus {
         return 1;
     }
 
-    private static CompletableFuture<Void> readBatch(ChunkMap storage, List<ChunkPos> chunks, int from, Census census, List<Band> bands) {
-        if (from >= chunks.size()) {
-            return CompletableFuture.completedFuture(null);
+    private static final class Holder extends GenerationChunkHolder {
+        final ProtoChunk chunk;
+
+        Holder(ServerLevel level, ChunkPos pos) {
+            super(pos);
+            chunk = new ProtoChunk(pos, UpgradeData.EMPTY, level, level.palettedContainerFactory(), null);
+            chunk.setPersistedStatus(ChunkStatus.STRUCTURE_REFERENCES);
         }
-        int to = Math.min(from + BATCH, chunks.size());
-        List<CompletableFuture<Optional<CompoundTag>>> reads = new ArrayList<>();
-        for (ChunkPos pos : chunks.subList(from, to)) {
-            reads.add(storage.read(pos));
+
+        @Override
+        public ChunkAccess getChunkIfPresentUnchecked(ChunkStatus status) {
+            return chunk;
         }
-        return CompletableFuture.allOf(reads.toArray(CompletableFuture[]::new))
-            .thenAcceptAsync(done -> {
-                for (CompletableFuture<Optional<CompoundTag>> read : reads) {
-                    Optional<CompoundTag> tag = read.join();
-                    if (tag.isPresent() && "minecraft:full".equals(tag.get().getStringOr("Status", ""))) {
-                        census.read++;
-                        count(tag.get(), census, bands);
+
+        @Override
+        public ChunkAccess getChunkIfPresent(ChunkStatus status) {
+            return chunk;
+        }
+
+        @Override
+        public ChunkAccess getLatestChunk() {
+            return chunk;
+        }
+
+        @Override
+        protected void addSaveDependency(CompletableFuture<?> sync) {
+        }
+
+        @Override
+        public int getTicketLevel() {
+            return 0;
+        }
+
+        @Override
+        public int getQueueLevel() {
+            return 0;
+        }
+    }
+
+    private static final class Tile {
+        final ServerLevel level;
+        final WorldGenContext context;
+        final int minX;
+        final int minZ;
+        final int maxX;
+        final int maxZ;
+        final Map<Long, Holder> holders = new HashMap<>();
+
+        Tile(ServerLevel level, WorldGenContext context, int minX, int minZ, int maxX, int maxZ) {
+            this.level = level;
+            this.context = context;
+            this.minX = minX;
+            this.minZ = minZ;
+            this.maxX = maxX;
+            this.maxZ = maxZ;
+        }
+
+        Holder holder(int x, int z) {
+            return holders.computeIfAbsent(ChunkPos.pack(x, z), key -> new Holder(level, new ChunkPos(x, z)));
+        }
+
+        void step(ChunkStatus status, int margin, boolean parallel) {
+            ChunkStep step = ChunkPyramid.GENERATION_PYRAMID.getStepTo(status);
+            int reach = step.getAccumulatedRadiusOf(ChunkStatus.EMPTY);
+            List<CompletableFuture<ChunkAccess>> pending = new ArrayList<>();
+            for (int x = minX - margin; x <= maxX + margin; x++) {
+                for (int z = minZ - margin; z <= maxZ + margin; z++) {
+                    StaticCache2D<GenerationChunkHolder> cache = StaticCache2D.create(x, z, reach, this::holder);
+                    CompletableFuture<ChunkAccess> done = step.apply(context, cache, holder(x, z).chunk);
+                    if (parallel) {
+                        pending.add(done);
                     } else {
-                        census.missing++;
+                        done.join();
                     }
                 }
-            })
-            .thenCompose(done -> readBatch(storage, chunks, to, census, bands));
-    }
+            }
+            CompletableFuture.allOf(pending.toArray(CompletableFuture[]::new)).join();
+        }
 
-    private static void count(CompoundTag chunk, Census census, List<Band> bands) {
-        Map<Integer, String[]> sections = new HashMap<>();
-        ListTag list = chunk.getListOrEmpty("sections");
-        for (int i = 0; i < list.size(); i++) {
-            CompoundTag section = list.getCompoundOrEmpty(i);
-            String[] blocks = decode(section.getCompoundOrEmpty("block_states"));
-            if (blocks != null) {
-                sections.put(section.getIntOr("Y", 0), blocks);
+        void run(Census census, List<Band> bands) {
+            step(ChunkStatus.BIOMES, 3, true);
+            step(ChunkStatus.TERRAIN, 2, true);
+            step(ChunkStatus.FEATURES, 1, false);
+            for (int x = minX; x <= maxX; x++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    census.read++;
+                    count(x, z, census, bands);
+                }
             }
         }
-        for (Map.Entry<Integer, String[]> entry : sections.entrySet()) {
-            int baseY = entry.getKey() * SECTION;
-            String[] blocks = entry.getValue();
-            for (int index = 0; index < SECTION_VOLUME; index++) {
-                int y = baseY + (index >> 8);
-                Band band = bandOf(bands, y);
-                if (band == null) {
-                    continue;
-                }
-                String name = blocks[index];
-                int bandBottom = Math.floorDiv(y, Y_BAND) * Y_BAND;
+
+        BlockState at(int x, int y, int z) {
+            Holder holder = holders.get(ChunkPos.pack(x >> 4, z >> 4));
+            return holder == null ? null : holder.chunk.getBlockState(new BlockPos(x, y, z));
+        }
+
+        void count(int chunkX, int chunkZ, Census census, List<Band> bands) {
+            ProtoChunk chunk = holders.get(ChunkPos.pack(chunkX, chunkZ)).chunk;
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (Band band : bands) {
                 Tally region = census.region(band.name());
-                Tally layer = census.layer(band.name(), bandBottom);
-                region.blocks++;
-                layer.blocks++;
-                if (isAir(name)) {
-                    region.air++;
-                    layer.air++;
-                } else if (isOre(name)) {
-                    boolean exposed = exposed(sections, index & 15, y, index >> 4 & 15);
-                    region.ore(name, exposed);
-                    layer.ore(name, exposed);
+                for (int y = band.minY(); y <= band.maxY(); y++) {
+                    Tally layer = census.layer(band.name(), Math.floorDiv(y, Y_BAND) * Y_BAND);
+                    for (int dx = 0; dx < 16; dx++) {
+                        for (int dz = 0; dz < 16; dz++) {
+                            int x = (chunkX << 4) + dx;
+                            int z = (chunkZ << 4) + dz;
+                            BlockState state = chunk.getBlockState(pos.set(x, y, z));
+                            region.blocks++;
+                            layer.blocks++;
+                            if (state.isAir()) {
+                                region.air++;
+                                layer.air++;
+                            } else {
+                                String name = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+                                if (isOre(name)) {
+                                    boolean exposed = exposed(x, y, z);
+                                    region.ore(name, exposed);
+                                    layer.ore(name, exposed);
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
-    }
 
-    private static String[] decode(CompoundTag states) {
-        ListTag palette = states.getListOrEmpty("palette");
-        if (palette.size() == 0) {
-            return null;
-        }
-        String[] names = new String[palette.size()];
-        for (int i = 0; i < names.length; i++) {
-            names[i] = palette.getCompoundOrEmpty(i).getStringOr("Name", "minecraft:air");
-        }
-        String[] blocks = new String[SECTION_VOLUME];
-        long[] data = states.getLongArray("data").orElse(null);
-        if (names.length == 1 || data == null) {
-            Arrays.fill(blocks, names[0]);
-            return blocks;
-        }
-        int bits = Math.max(MIN_BITS, 32 - Integer.numberOfLeadingZeros(names.length - 1));
-        int perLong = 64 / bits;
-        long mask = (1L << bits) - 1;
-        for (int index = 0; index < SECTION_VOLUME; index++) {
-            int word = index / perLong;
-            if (word >= data.length) {
-                return null;
+        boolean exposed(int x, int y, int z) {
+            for (int[] side : SIDES) {
+                BlockState next = at(x + side[0], y + side[1], z + side[2]);
+                if (next != null && next.isAir()) {
+                    return true;
+                }
             }
-            int value = (int) (data[word] >>> (index % perLong * bits) & mask);
-            blocks[index] = value < names.length ? names[value] : names[0];
+            return false;
         }
-        return blocks;
-    }
-
-    private static boolean exposed(Map<Integer, String[]> sections, int x, int y, int z) {
-        for (int[] side : SIDES) {
-            int nx = x + side[0];
-            int nz = z + side[2];
-            if (nx < 0 || nx >= SECTION || nz < 0 || nz >= SECTION) {
-                continue;
-            }
-            int ny = y + side[1];
-            String[] blocks = sections.get(Math.floorDiv(ny, SECTION));
-            if (blocks != null && isAir(blocks[(Math.floorMod(ny, SECTION) << 8) | (nz << 4) | nx])) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static Band bandOf(List<Band> bands, int y) {
@@ -228,10 +276,6 @@ public final class OreCensus {
         return null;
     }
 
-    private static boolean isAir(String name) {
-        return name.equals("minecraft:air") || name.equals("minecraft:cave_air");
-    }
-
     private static boolean isOre(String name) {
         String path = name.substring(name.indexOf(':') + 1);
         return path.endsWith("_ore") || path.startsWith("ore_") || path.contains("_ore_") || path.equals("ore");
@@ -240,7 +284,7 @@ public final class OreCensus {
     private static List<String> report(Census census, List<Band> bands, int centerX, int centerZ, int radius) {
         List<String> lines = new ArrayList<>();
         lines.add("Ore census around chunk " + centerX + ", " + centerZ + ", radius " + radius + " chunks, "
-            + census.read + " generated chunks read, " + census.missing + " not generated");
+            + census.read + " chunks generated from the seed");
         for (Band band : bands) {
             Tally region = census.regions.get(band.name());
             if (region == null) {
