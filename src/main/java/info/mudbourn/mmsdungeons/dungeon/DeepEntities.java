@@ -16,7 +16,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
-// Stamps dungeon entities and players with their Deep Region generation and clears out what a rebuild left below the Sanctuary.
 public final class DeepEntities {
 
     private static final int STAMP_INTERVAL = 20;
@@ -38,7 +37,6 @@ public final class DeepEntities {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(handler.player));
     }
 
-    // Gives a dungeon entity read from disk without a stamp the first generation.
     public static void stampLegacy(Entity entity) {
         if (!(entity instanceof Player) && DungeonDimension.isDungeon(entity.level()) && !entity.hasAttached(GENERATION)) {
             entity.setAttached(GENERATION, 0);
@@ -51,7 +49,7 @@ public final class DeepEntities {
         }
         Integer stamp = entity.getAttached(GENERATION);
         int now = DungeonGeneration.current();
-        if (stamp != null && stamp < now && entity.getY() < DungeonDimension.SANCTUARY_BOTTOM) {
+        if (stamp != null && stamp < now && (entity.getY() < DungeonDimension.SANCTUARY_BOTTOM || stamp < DungeonGeneration.wiped())) {
             LEFT_BEHIND.add(entity);
         } else if (stamp == null || stamp != now) {
             entity.setAttached(GENERATION, now);
@@ -83,8 +81,9 @@ public final class DeepEntities {
             return;
         }
         Integer stamp = player.getAttached(GENERATION);
-        boolean stale = (stamp == null ? 0 : stamp) < DungeonGeneration.current()
-            && player.getY() < DungeonDimension.SANCTUARY_BOTTOM;
+        int stamped = stamp == null ? 0 : stamp;
+        boolean stale = stamped < DungeonGeneration.current()
+            && (player.getY() < DungeonDimension.SANCTUARY_BOTTOM || stamped < DungeonGeneration.wiped());
         if (stale || DeepRebuild.isClosed()) {
             DeepRebuild.evacuate(player);
             player.sendSystemMessage(stale ? AWAY : DeepRebuild.CLOSED);

@@ -16,19 +16,20 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-
-// Counts Deep Region rebuilds and tracks which dungeon chunks were saved since the last one.
 public final class DungeonGeneration extends SavedData {
 
     private static final Codec<DungeonGeneration> FULL_CODEC = RecordCodecBuilder.create(instance -> instance.group(
         Codec.INT.fieldOf("generation").forGetter(data -> data.generation),
         Codec.LONG.optionalFieldOf("last_rebuild", 0L).forGetter(data -> data.lastRebuild),
-        Codec.LONG_STREAM.optionalFieldOf("fresh", LongStream.empty()).forGetter(data -> Arrays.stream(data.fresh.toLongArray()))
-    ).apply(instance, (generation, lastRebuild, fresh) -> new DungeonGeneration(generation, lastRebuild, fresh.toArray())));
+        Codec.LONG_STREAM.optionalFieldOf("fresh", LongStream.empty()).forGetter(data -> Arrays.stream(data.fresh.toLongArray())),
+        Codec.INT.optionalFieldOf("wiped", 0).forGetter(data -> data.wiped),
+        Codec.LONG_STREAM.optionalFieldOf("since_wipe", LongStream.empty()).forGetter(data -> Arrays.stream(data.sinceWipe.toLongArray()))
+    ).apply(instance, (generation, lastRebuild, fresh, wiped, sinceWipe) ->
+        new DungeonGeneration(generation, lastRebuild, fresh.toArray(), wiped, sinceWipe.toArray())));
 
     public static final Codec<DungeonGeneration> CODEC = Codec.withAlternative(
         FULL_CODEC,
-        Codec.INT.xmap(generation -> new DungeonGeneration(generation, 0L, new long[0]), data -> data.generation)
+        Codec.INT.xmap(generation -> new DungeonGeneration(generation, 0L, new long[0], 0, new long[0]), data -> data.generation)
     );
 
     public static final SavedDataType<DungeonGeneration> TYPE = new SavedDataType<>(
@@ -39,25 +40,25 @@ public final class DungeonGeneration extends SavedData {
     );
 
     private static final long SEED_SALT = 0x9E3779B97F4A7C15L;
-
-    // The loaded data and count, read by world generation and chunk loading threads.
     private static volatile DungeonGeneration loaded;
     private static volatile int current;
-
-    // Chunks still loaded when the last rebuild ran; they never count as saved for the new generation.
     private static final LongSet PINNED = LongSets.synchronize(new LongOpenHashSet());
 
     private int generation;
     private long lastRebuild;
     private final LongSet fresh = LongSets.synchronize(new LongOpenHashSet());
+    private int wiped;
+    private final LongSet sinceWipe = LongSets.synchronize(new LongOpenHashSet());
 
     public DungeonGeneration() {
     }
 
-    private DungeonGeneration(int generation, long lastRebuild, long[] fresh) {
+    private DungeonGeneration(int generation, long lastRebuild, long[] fresh, int wiped, long[] sinceWipe) {
         this.generation = generation;
         this.lastRebuild = lastRebuild;
         this.fresh.addAll(LongSet.of(fresh));
+        this.wiped = wiped;
+        this.sinceWipe.addAll(LongSet.of(sinceWipe));
     }
 
     public static void register() {
@@ -78,8 +79,16 @@ public final class DungeonGeneration extends SavedData {
     public static int current() {
         return current;
     }
+    public static int wiped() {
+        DungeonGeneration data = loaded;
+        return data == null ? 0 : data.wiped;
+    }
 
-    // The world seed mixed with the generation, so every rebuild rolls a new layout; generation 0 keeps the world seed.
+    public static boolean isWipeStale(ChunkPos pos) {
+        DungeonGeneration data = loaded;
+        return data != null && data.wiped > 0 && !data.sinceWipe.contains(pos.pack());
+    }
+
     public static long layoutSeed(long worldSeed) {
         int generation = current;
         if (generation == 0) {
@@ -87,28 +96,29 @@ public final class DungeonGeneration extends SavedData {
         }
         return LabyrinthSites.mix(worldSeed ^ generation * SEED_SALT);
     }
-
-    // Whether a stored dungeon chunk predates the current generation and must be rebuilt below the Sanctuary.
     public static boolean isStale(ChunkPos pos) {
         DungeonGeneration data = loaded;
         return data != null && data.generation > 0 && !data.fresh.contains(pos.pack());
     }
-
-    // Records that a stale chunk is being rebuilt, so later loads keep it.
     public static void claim(ChunkPos pos) {
         DungeonGeneration data = loaded;
         if (data != null) {
             PINNED.remove(pos.pack());
             data.fresh.add(pos.pack());
+            data.sinceWipe.add(pos.pack());
             data.setDirty();
         }
     }
-
-    // Records that a chunk is being saved with current content.
     public static void markSaved(ChunkPos pos) {
         DungeonGeneration data = loaded;
-        if (data != null && !PINNED.contains(pos.pack()) && data.fresh.add(pos.pack())) {
-            data.setDirty();
+        if (data != null && !PINNED.contains(pos.pack())) {
+            boolean added = data.fresh.add(pos.pack());
+            if (data.wiped > 0) {
+                added |= data.sinceWipe.add(pos.pack());
+            }
+            if (added) {
+                data.setDirty();
+            }
         }
     }
 
@@ -120,11 +130,13 @@ public final class DungeonGeneration extends SavedData {
         }
         return data.lastRebuild;
     }
-
-    // Moves to the next generation; every stored dungeon chunk becomes stale, and the given loaded chunks stay stale.
-    public static void advance(MinecraftServer server, LongSet stillLoaded) {
+    public static void advance(MinecraftServer server, LongSet stillLoaded, boolean wipe) {
         DungeonGeneration data = get(server);
         data.generation++;
+        if (wipe) {
+            data.wiped = data.generation;
+            data.sinceWipe.clear();
+        }
         data.lastRebuild = System.currentTimeMillis();
         data.fresh.clear();
         data.setDirty();

@@ -65,6 +65,12 @@ public final class PortalLinks extends SavedData {
         return link == null ? null : link.surface();
     }
 
+    public void clear() {
+        bySurface.clear();
+        byExit.clear();
+        setDirty();
+    }
+
     public void link(GlobalPos surface, BlockPos exit) {
         Link link = new Link(surface, exit);
         Link old = bySurface.put(surface, link);

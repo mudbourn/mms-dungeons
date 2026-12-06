@@ -24,7 +24,6 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// Runs the Deep Region rebuild: waits for an empty server or forces a countdown, closes the dungeon, then reopens it on a new generation.
 public final class DeepRebuild {
 
     private static final Logger LOG = LoggerFactory.getLogger("mms_dungeons");
@@ -47,6 +46,7 @@ public final class DeepRebuild {
     private static long countdownEnd;
     private static long closedAt;
     private static int lastWarning;
+    private static boolean wipe;
 
     private DeepRebuild() {
     }
@@ -67,7 +67,6 @@ public final class DeepRebuild {
         return state == State.CLOSED;
     }
 
-    // Sends a player out of the dungeon to their overworld spawn, or the world spawn when theirs is not in the overworld.
     public static void evacuate(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
         ServerLevel overworld = server.overworld();
@@ -121,11 +120,15 @@ public final class DeepRebuild {
         }
     }
 
+    private static String what() {
+        return wipe ? "The whole dungeon" : "The Deep Region";
+    }
+
     private static void startCountdown(MinecraftServer server, int seconds) {
         state = State.COUNTDOWN;
         countdownEnd = System.currentTimeMillis() + seconds * 1000L;
         lastWarning = Integer.MAX_VALUE;
-        tellDungeon(server, Component.literal("The Deep Region rebuilds in " + seconds + " seconds. Everyone still inside will be sent to the surface."));
+        tellDungeon(server, Component.literal(what() + " rebuilds in " + seconds + " seconds. Everyone still inside will be sent to the surface."));
     }
 
     private static void tickCountdown(MinecraftServer server, long now) {
@@ -144,7 +147,7 @@ public final class DeepRebuild {
     }
 
     private static void warn(MinecraftServer server, int seconds) {
-        Component text = Component.literal("The Deep Region rebuilds in " + seconds + (seconds == 1 ? " second" : " seconds"));
+        Component text = Component.literal(what() + " rebuilds in " + seconds + (seconds == 1 ? " second" : " seconds"));
         for (ServerPlayer player : dungeonPlayers(server)) {
             if (seconds <= TITLE_FROM) {
                 player.connection.send(new ClientboundSetTitlesAnimationPacket(0, 25, 5));
@@ -161,7 +164,7 @@ public final class DeepRebuild {
             evacuate(player);
             player.sendSystemMessage(CLOSED);
         }
-        LOG.info("Closed the dungeon to rebuild the Deep Region");
+        LOG.info("Closed the dungeon to rebuild {}", wipe ? "all of it" : "the Deep Region");
     }
 
     private static void tickClosed(MinecraftServer server, long now) {
@@ -185,17 +188,23 @@ public final class DeepRebuild {
     }
 
     private static void rebuild(MinecraftServer server, ServerLevel dungeon, LongOpenHashSet stillLoaded) {
-        DungeonGeneration.advance(server, stillLoaded);
+        DungeonGeneration.advance(server, stillLoaded, wipe);
+        if (wipe) {
+            SanctuaryStash.purge();
+            PortalLinks.get(server).clear();
+        }
         LabyrinthSites.reset();
         CavernGrid.reset();
         if (dungeon != null) {
             ((ClearableStructureCheck) ((ServerLevelStructureCheckAccessor) dungeon).mmsDungeons$structureCheck()).mmsDungeons$clear();
         }
+        LOG.info("Rebuilt {} as generation {}", wipe ? "the whole dungeon" : "the Deep Region", DungeonGeneration.current());
+        Component done = Component.literal(what() + " has rebuilt. The dungeon is open again.");
         state = State.OPEN;
         dueSince = 0L;
-        LOG.info("Rebuilt the Deep Region as generation {}", DungeonGeneration.current());
+        wipe = false;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            player.sendSystemMessage(Component.literal("The Deep Region has rebuilt. The dungeon is open again."));
+            player.sendSystemMessage(done);
         }
     }
 
@@ -210,15 +219,22 @@ public final class DeepRebuild {
     private static void registerCommand(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("dungeonrebuild")
             .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-            .then(Commands.literal("now").executes(ctx -> {
-                close(ctx.getSource().getServer());
-                ctx.getSource().sendSuccess(() -> Component.literal("Closing the dungeon to rebuild the Deep Region."), true);
-                return 1;
-            }))
+            .then(Commands.literal("now")
+                .executes(ctx -> now(ctx.getSource(), false))
+                .then(Commands.literal("deep").executes(ctx -> now(ctx.getSource(), false)))
+                .then(Commands.literal("all").executes(ctx -> now(ctx.getSource(), true))))
             .then(Commands.literal("countdown")
-                .executes(ctx -> countdown(ctx.getSource(), FeaturesConfig.get().deepRebuildCountdownSeconds))
+                .executes(ctx -> countdown(ctx.getSource(), FeaturesConfig.get().deepRebuildCountdownSeconds, false))
+                .then(Commands.literal("deep")
+                    .executes(ctx -> countdown(ctx.getSource(), FeaturesConfig.get().deepRebuildCountdownSeconds, false))
+                    .then(Commands.argument("seconds", IntegerArgumentType.integer(1, 3600))
+                        .executes(ctx -> countdown(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "seconds"), false))))
+                .then(Commands.literal("all")
+                    .executes(ctx -> countdown(ctx.getSource(), FeaturesConfig.get().deepRebuildCountdownSeconds, true))
+                    .then(Commands.argument("seconds", IntegerArgumentType.integer(1, 3600))
+                        .executes(ctx -> countdown(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "seconds"), true))))
                 .then(Commands.argument("seconds", IntegerArgumentType.integer(1, 3600))
-                    .executes(ctx -> countdown(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "seconds")))))
+                    .executes(ctx -> countdown(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "seconds"), false))))
             .then(Commands.literal("status").executes(ctx -> {
                 MinecraftServer server = ctx.getSource().getServer();
                 long hours = (DungeonGeneration.lastRebuild(server) + (long) (FeaturesConfig.get().deepRebuildDays * DAY_MILLIS)
@@ -230,13 +246,25 @@ public final class DeepRebuild {
             })));
     }
 
-    private static int countdown(CommandSourceStack source, int seconds) {
-        if (state != State.OPEN) {
-            source.sendFailure(Component.literal("A Deep Region rebuild is already under way."));
+    private static int now(CommandSourceStack source, boolean all) {
+        if (state == State.CLOSED) {
+            source.sendFailure(Component.literal("A rebuild is already under way."));
             return 0;
         }
+        wipe = all;
+        close(source.getServer());
+        source.sendSuccess(() -> Component.literal("Closing the dungeon to rebuild " + (all ? "all of it." : "the Deep Region.")), true);
+        return 1;
+    }
+
+    private static int countdown(CommandSourceStack source, int seconds, boolean all) {
+        if (state != State.OPEN) {
+            source.sendFailure(Component.literal("A rebuild is already under way."));
+            return 0;
+        }
+        wipe = all;
         startCountdown(source.getServer(), seconds);
-        source.sendSuccess(() -> Component.literal("Deep Region rebuild countdown started."), true);
+        source.sendSuccess(() -> Component.literal((all ? "Full dungeon" : "Deep Region") + " rebuild countdown started."), true);
         return 1;
     }
 }

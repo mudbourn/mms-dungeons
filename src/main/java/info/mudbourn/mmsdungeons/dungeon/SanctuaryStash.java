@@ -31,7 +31,6 @@ import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// Keeps the Sanctuary part of stale dungeon chunks while the Deep Region below them generates again.
 public final class SanctuaryStash {
 
     private static final Logger LOG = LoggerFactory.getLogger("mms_dungeons");
@@ -69,9 +68,9 @@ public final class SanctuaryStash {
         });
     }
 
-    // Stashes a stale chunk's Sanctuary and hands back an empty chunk for the generator to fill.
     public static ProtoChunk rebuild(SerializableChunkData data, ServerLevel level, PoiManager poi, ChunkPos pos) {
-        if (data.chunkStatus().isOrAfter(ChunkStatus.FEATURES)) {
+        boolean wipe = DungeonGeneration.isWipeStale(pos);
+        if (!wipe && data.chunkStatus().isOrAfter(ChunkStatus.FEATURES)) {
             long key = pos.pack();
             PENDING.put(key, data);
             ON_DISK.add(key);
@@ -81,23 +80,32 @@ public final class SanctuaryStash {
                 IO.execute(() -> write(tag, file));
             }
         }
-        // C2ME calls this on a worker thread, and PoiManager is only safe on the server thread.
-        // The chunk reaches full status on the server thread later, so this runs before it adds new points of interest.
-        level.getServer().execute(() -> clearDeepPoi(poi, pos));
+        int bottom = wipe ? Integer.MIN_VALUE : BOTTOM;
+        level.getServer().execute(() -> clearDeepPoi(poi, pos, bottom));
         DungeonGeneration.claim(pos);
         return new ProtoChunk(pos, UpgradeData.EMPTY, level, data.containerFactory(), null);
     }
 
-    // Removes the stale Deep Region's points of interest from a rebuilt chunk.
-    private static void clearDeepPoi(PoiManager poi, ChunkPos pos) {
+    private static void clearDeepPoi(PoiManager poi, ChunkPos pos, int bottom) {
         List<BlockPos> deepPoi = poi.getInChunk(type -> true, pos, PoiManager.Occupancy.ANY)
             .map(PoiRecord::getPos)
-            .filter(at -> at.getY() < BOTTOM)
+            .filter(at -> at.getY() < bottom)
             .toList();
         deepPoi.forEach(poi::remove);
     }
 
-    // Puts a stashed Sanctuary back over a rebuilt chunk before its light is worked out.
+    public static void purge() {
+        PENDING.clear();
+        List<Long> keys = List.copyOf(ON_DISK);
+        ON_DISK.clear();
+        for (long key : keys) {
+            Path file = fileFor(key);
+            if (file != null) {
+                IO.execute(() -> delete(file));
+            }
+        }
+    }
+
     public static void restore(ServerLevel level, ChunkAccess chunk) {
         long key = chunk.getPos().pack();
         if (!ON_DISK.contains(key)) {
