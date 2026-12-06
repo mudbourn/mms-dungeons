@@ -74,7 +74,7 @@ public record CavernTunnels(int count, float start, float length, float radius, 
                 for (int ix = 0; ix < volume.sizeX(); ix++) {
                     int x = volume.blockX(ix);
                     if (!column(t, x, z, side, centerY, widen)) {
-                        buffer.setRange(index, index + sizeY, FAR);
+                        buffer.setRange(index, sizeY, FAR);
                         index += sizeY;
                         continue;
                     }
