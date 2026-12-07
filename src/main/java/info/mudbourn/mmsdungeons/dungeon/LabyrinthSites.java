@@ -298,7 +298,7 @@ public final class LabyrinthSites {
     }
 
     private static boolean keeps(Site site, DddRuin.Level level) {
-        long roll = mix(DungeonGeneration.layoutSeed(seed) ^ KEEP_SALT ^ mix(site.key() * 31 + level.ordinal()));
+        long roll = mix(seed ^ KEEP_SALT ^ mix(site.key() * 31 + level.ordinal()));
         return (roll >>> 11) * 0x1.0p-53 < FeaturesConfig.get().labyrinthDeepShare;
     }
 
