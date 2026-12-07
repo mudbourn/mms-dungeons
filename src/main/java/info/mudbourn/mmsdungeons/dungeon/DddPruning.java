@@ -355,6 +355,9 @@ public final class DddPruning {
                 candidates.add(new Candidate(shortest, doorway.facing(), search.landing(shortest.getLast())));
             }
         }
+        if (candidates.stream().anyMatch(candidate -> candidate.landing() >= MIN_LANDING)) {
+            candidates.removeIf(candidate -> candidate.landing() < MIN_LANDING);
+        }
         candidates.sort(Comparator.comparingInt((Candidate candidate) -> -candidate.landing())
             .thenComparingInt(candidate -> candidate.path().size()));
         List<BlockPos> doors = new ArrayList<>();
@@ -397,7 +400,7 @@ public final class DddPruning {
                 return null;
             }
             if (!search.reach.contains(pos.getX(), pos.getY(), pos.getZ()) && search.open(pos)) {
-                return search.landing(pos) >= MIN_LANDING ? path : null;
+                return path;
             }
             pos = pos.relative(doorway.facing());
             if (drops[step]) {
