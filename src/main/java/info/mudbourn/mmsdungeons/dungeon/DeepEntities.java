@@ -24,6 +24,8 @@ public final class DeepEntities {
     public static AttachmentType<Integer> GENERATION;
 
     private static final List<Entity> LEFT_BEHIND = new ArrayList<>();
+    // Set on a worldgen thread while a structure places its blocks and entities.
+    private static final ThreadLocal<Boolean> GENERATING = ThreadLocal.withInitial(() -> false);
 
     private DeepEntities() {
     }
@@ -37,9 +39,14 @@ public final class DeepEntities {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(handler.player));
     }
 
+    public static void generating(boolean on) {
+        GENERATING.set(on);
+    }
+
+    // Template entities are read from NBT too, so they take the current generation instead of the legacy one.
     public static void stampLegacy(Entity entity) {
         if (!(entity instanceof Player) && DungeonDimension.isDungeon(entity.level()) && !entity.hasAttached(GENERATION)) {
-            entity.setAttached(GENERATION, 0);
+            entity.setAttached(GENERATION, GENERATING.get() ? DungeonGeneration.current() : 0);
         }
     }
 

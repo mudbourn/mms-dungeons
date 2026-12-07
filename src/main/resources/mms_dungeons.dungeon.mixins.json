@@ -21,6 +21,7 @@
     "DungeonDifficultyMixin",
     "DungeonWeatherMixin",
     "EntityGenerationMixin",
+    "GrowingPlantAccessor",
     "ItemEntityPortalMixin",
     "LabyrinthCarverMixin",
     "LabyrinthSpawnMixin",

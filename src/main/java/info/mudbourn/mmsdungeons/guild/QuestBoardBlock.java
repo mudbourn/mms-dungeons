@@ -80,33 +80,39 @@ public class QuestBoardBlock extends HorizontalDirectionalBlock implements Entit
         return isMain(state) ? new QuestBoardBlockEntity(pos, state) : null;
     }
 
-    // A part goes when the main block it belongs to is gone, so the whole board falls together.
+    // Every part goes when any part of the board is missing, like a bed.
     @Override
     protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
                                      Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
-        if (isMain(state)) {
-            return state;
+        BlockPos main = mainPos(pos, state);
+        Direction facing = state.getValue(FACING);
+        for (int column = 0; column <= 2; column++) {
+            for (int row = 0; row <= 1; row++) {
+                BlockState part = level.getBlockState(partPos(main, facing, column, row));
+                if (!part.is(this)
+                    || part.getValue(FACING) != facing
+                    || part.getValue(COLUMN) != column
+                    || part.getValue(ROW) != row) {
+                    return Blocks.AIR.defaultBlockState();
+                }
+            }
         }
-        BlockState main = level.getBlockState(mainPos(pos, state));
-        return main.is(this) && isMain(main) ? state : Blocks.AIR.defaultBlockState();
+        return state;
     }
 
-    // Breaks the whole board from its main block so it drops one item.
+    // Clears the other parts without drops when a creative player breaks the board.
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide()) {
+        if (!level.isClientSide() && player.preventsBlockDrops()) {
             BlockPos main = mainPos(pos, state);
             Direction facing = state.getValue(FACING);
             for (int column = 0; column <= 2; column++) {
                 for (int row = 0; row <= 1; row++) {
                     BlockPos part = partPos(main, facing, column, row);
-                    if (!part.equals(main) && !part.equals(pos) && level.getBlockState(part).is(this)) {
+                    if (!part.equals(pos) && level.getBlockState(part).is(this)) {
                         level.setBlock(part, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
                     }
                 }
-            }
-            if (!isMain(state)) {
-                level.destroyBlock(main, !player.isCreative(), player);
             }
         }
         return super.playerWillDestroy(level, pos, state, player);

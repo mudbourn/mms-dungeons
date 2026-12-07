@@ -156,6 +156,7 @@ public final class SanctuaryStash {
                 chunk.setBlockEntityNbt(blockEntity);
             }
         }
+        LooseVines.clearAlone(chunk);
         chunk.markUnsaved();
     }
 

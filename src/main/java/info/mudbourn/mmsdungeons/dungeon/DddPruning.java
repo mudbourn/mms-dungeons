@@ -335,7 +335,7 @@ public final class DddPruning {
     ) {
         BoxIndex alive = new BoxIndex(ruins);
         BoxIndex reachBoxes = new BoxIndex(ruins.stream().map(box -> box.inflatedBy(SHELL_REACH)).toList());
-        Search search = new Search(reachBoxes, new TerrainFluid(generator, randomState), generator, randomState, heights);
+        Search search = new Search(reachBoxes, new TerrainFluid(generator, randomState), generator, randomState, heights, level);
         List<Doorway> usable = new ArrayList<>();
         for (Doorway doorway : doorways) {
             BlockPos first = doorway.pos().relative(doorway.facing());
@@ -414,13 +414,15 @@ public final class DddPruning {
         private final ChunkGenerator generator;
         private final RandomState randomState;
         private final LevelHeightAccessor heights;
+        private final DddRuin.Level level;
         private final Long2BooleanOpenHashMap flooded = new Long2BooleanOpenHashMap();
         private final Long2BooleanOpenHashMap opened = new Long2BooleanOpenHashMap();
         private final Long2BooleanOpenHashMap air = new Long2BooleanOpenHashMap();
         private final Long2IntOpenHashMap landings = new Long2IntOpenHashMap();
 
-        private Search(BoxIndex reach, TerrainFluid fluid, ChunkGenerator generator, RandomState randomState, LevelHeightAccessor heights) {
+        private Search(BoxIndex reach, TerrainFluid fluid, ChunkGenerator generator, RandomState randomState, LevelHeightAccessor heights, DddRuin.Level level) {
             this.reach = reach;
+            this.level = level;
             this.fluid = fluid;
             this.generator = generator;
             this.randomState = randomState;
@@ -526,7 +528,7 @@ public final class DddPruning {
                 return air.get(key);
             }
             boolean result = y >= heights.getMinY() && y < heights.getMaxY()
-                && !LabyrinthSites.isSolid(x, y, z)
+                && (level.holds(y) || !LabyrinthSites.isSolid(x, y, z))
                 && TerrainAir.isAir(randomState, TerrainAir.finalDensity(randomState), x, y, z);
             air.put(key, result);
             return result;

@@ -42,6 +42,7 @@ public final class DungeonDimension {
         LabyrinthPlacement.register();
         NetherInfectionCore.register();
         HostOres.register();
+        GlowVines.register();
         BiomeCensus.register();
         OreCensus.register();
     }

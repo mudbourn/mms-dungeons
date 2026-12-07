@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import info.mudbourn.mmsdungeons.dungeon.DddPlacing;
 import info.mudbourn.mmsdungeons.dungeon.DddRuin;
+import info.mudbourn.mmsdungeons.dungeon.DeepEntities;
 import info.mudbourn.mmsdungeons.dungeon.LabyrinthLights;
 import info.mudbourn.mmsdungeons.dungeon.LabyrinthPalette;
 import info.mudbourn.mmsdungeons.dungeon.PericulumLabyrinth;
@@ -46,6 +47,7 @@ public abstract class DddStructurePlaceMixin {
         List<StructurePiece> pieces = ((StructureStart) (Object) this).getPieces();
         List<DddPlacing.Layer> layers = layers(level, generator, pieces);
         DddPlacing.set(layers);
+        DeepEntities.generating(true);
         try {
             original.call(level, structures, generator, random, box, chunkPos);
             if (layers != null) {
@@ -53,6 +55,7 @@ public abstract class DddStructurePlaceMixin {
             }
         } finally {
             DddPlacing.set(null);
+            DeepEntities.generating(false);
         }
     }
 
