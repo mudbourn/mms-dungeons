@@ -29,7 +29,8 @@
     "mms_dungeons.features.mixins.json",
     "mms_dungeons.wthit.mixins.json",
     "mms_dungeons.combat.mixins.json",
-    "mms_dungeons.origins.mixins.json"
+    "mms_dungeons.origins.mixins.json",
+    "mms_dungeons.tweaks.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.20.1",

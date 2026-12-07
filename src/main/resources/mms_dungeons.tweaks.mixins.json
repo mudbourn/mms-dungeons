@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "info.mudbourn.mmsdungeons.mixin.tweaks",
+  "plugin": "info.mudbourn.mmsdungeons.mixin.tweaks.TweaksMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "DungeonNoMercyMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
