@@ -80,7 +80,7 @@ public class QuestBoardBlock extends HorizontalDirectionalBlock implements Entit
         return isMain(state) ? new QuestBoardBlockEntity(pos, state) : null;
     }
 
-    // Every part goes when any part of the board is missing, like a bed.
+    // A part goes when a neighbouring part of the board is gone, like a bed.
     @Override
     protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
                                      Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
@@ -88,11 +88,11 @@ public class QuestBoardBlock extends HorizontalDirectionalBlock implements Entit
         Direction facing = state.getValue(FACING);
         for (int column = 0; column <= 2; column++) {
             for (int row = 0; row <= 1; row++) {
-                BlockState part = level.getBlockState(partPos(main, facing, column, row));
-                if (!part.is(this)
-                    || part.getValue(FACING) != facing
-                    || part.getValue(COLUMN) != column
-                    || part.getValue(ROW) != row) {
+                if (partPos(main, facing, column, row).equals(neighborPos)
+                    && (!neighborState.is(this)
+                    || neighborState.getValue(FACING) != facing
+                    || neighborState.getValue(COLUMN) != column
+                    || neighborState.getValue(ROW) != row)) {
                     return Blocks.AIR.defaultBlockState();
                 }
             }
