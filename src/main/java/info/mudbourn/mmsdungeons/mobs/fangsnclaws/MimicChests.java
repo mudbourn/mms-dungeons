@@ -21,7 +21,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 // loads. A saved mark on the chunk keeps it to once, so chunks generated before this ran get their turn too.
 public final class MimicChests {
 
-    private static final float SHARE = 0.35f;
+    private static final float SHARE = 0.42f;
 
     private static AttachmentType<Boolean> SWAPPED;
 
