@@ -1,6 +1,6 @@
 .gradle/
 build/
-run/
+/run
 
 # Compile-only redistributables, several ARR; provided at runtime by the pack.
 libs/
@@ -14,4 +14,3 @@ libs/
 !docs/*.md
 
 .claude/settings.local.json
-run
