@@ -56,6 +56,10 @@ public class RelaySpawnerBlockEntity extends BlockEntity {
             }
             return;
         }
+        // The linked spawner may sit in another chunk: wait for it rather than load that chunk on the main thread.
+        if (relay.linked != null && !level.isLoaded(relay.linked)) {
+            return;
+        }
         if (relay.linked == null || !(level.getBlockEntity(relay.linked) instanceof SpawnerBlockEntity)) {
             relay.deactivate(level, pos, state);
             return;
