@@ -59,6 +59,9 @@ public final class PericulumLabyrinth extends Structure {
     private static final int MAX_NODES = 40000;
     // Blocks a stairwell cell stays inside its site's footprint, past the fade at the footprint's edge.
     private static final int EDGE_MARGIN = 23;
+    // Deep starts tried before the Sanctuary stairwell gives up on reaching one.
+    private static final int DEEP_TRIES = 8;
+    private static final Band DEEP_BAND = new Band(DddRuin.Level.DEEP.minY(), DungeonDimension.SANCTUARY_BOTTOM - 1);
     // Cells straight out of each doorway before the stairwell may turn.
     private static final int LEAD = 3;
     private static final int HEIGHT = 4;
@@ -150,7 +153,7 @@ public final class PericulumLabyrinth extends Structure {
         return jigsaw.findGenerationPoint(context).map(stub -> new Part(level, stub)).orElse(null);
     }
 
-    // Prunes each layer on its own, keeps the two Periculum layers only together, then adds each stairwell only when both of its layers survived and a path joins them.
+    // Prunes each layer on its own, keeps the two Periculum layers only together, picks the first Deep start the Sanctuary stairwell reaches, then joins the rest around it.
     private void assemble(
         StructurePiecesBuilder builder,
         GenerationContext context,
@@ -164,24 +167,65 @@ public final class PericulumLabyrinth extends Structure {
         boolean pair = upperKept != null && lowerKept != null;
         DddPruning.Pruned top = pair ? upperKept : null;
         DddPruning.Pruned bottom = pair ? lowerKept : null;
-        DddPruning.Pruned middle = prune(context, deep);
+        List<BoundingBox> boxes = new ArrayList<>();
+        for (DddPruning.Pruned kept : new DddPruning.Pruned[] {top, bottom}) {
+            if (kept != null) {
+                kept.pieces().forEach(piece -> boxes.add(piece.getBoundingBox()));
+            }
+        }
+        DddPruning.Pruned sanctuary = LabyrinthSites.present(site, DddRuin.Level.DEEP) ? sanctuary(context, site) : null;
+        List<BoundingBox> sanctuaryBoxes = sanctuary == null ? List.of() : sanctuary.pieces().stream().map(StructurePiece::getBoundingBox).toList();
+        boxes.addAll(sanctuaryBoxes);
+        Flight flight = sanctuary == null ? null : flight(sanctuary.doorways(), sanctuaryBoxes, site);
+        List<BoundingBox> flightClear = new ArrayList<>();
+        if (flight != null) {
+            flight.path().subList(0, flight.path().size() - LEAD - WALL).forEach(cell -> flightClear.add(envelope(cell)));
+        }
+        DddPruning.Pruned middle = null;
+        List<BlockPos> lowerFlight = null;
+        List<ChunkPos> starts = LabyrinthSites.startChunks(context.seed(), site, DddRuin.Level.DEEP);
+        for (int i = 0; i < Math.min(DEEP_TRIES, starts.size()) && (lowerFlight == null && (flight != null || middle == null)); i++) {
+            Part candidate = i == 0 ? deep : part(at(context, starts.get(i)), site, DddRuin.Level.DEEP, DEEP_START, DEEP_VERTICAL_REACH);
+            DddPruning.Pruned kept = prune(context, candidate);
+            if (kept == null || kept.pieces().isEmpty()) {
+                continue;
+            }
+            if (middle == null) {
+                middle = kept;
+            }
+            if (flight != null) {
+                List<BlockPos> path = stairwell(List.of(flight.landing()), kept.doorways(), clear(boxes, flightClear, kept), site, DEEP_BAND);
+                if (path != null) {
+                    middle = kept;
+                    lowerFlight = path;
+                }
+            }
+        }
         for (DddPruning.Pruned kept : new DddPruning.Pruned[] {middle, top, bottom}) {
             if (kept != null) {
                 kept.pieces().forEach(builder::addPiece);
             }
         }
-        List<BoundingBox> boxes = new ArrayList<>();
-        for (DddPruning.Pruned kept : new DddPruning.Pruned[] {middle, top, bottom}) {
-            if (kept != null) {
-                kept.pieces().forEach(piece -> boxes.add(piece.getBoundingBox()));
-            }
+        if (middle != null) {
+            middle.pieces().forEach(piece -> boxes.add(piece.getBoundingBox()));
         }
-        DddPruning.Pruned sanctuary = middle == null ? null : sanctuary(context, site);
-        List<BoundingBox> sanctuaryBoxes = sanctuary == null ? List.of() : sanctuary.pieces().stream().map(StructurePiece::getBoundingBox).toList();
-        boxes.addAll(sanctuaryBoxes);
+        if (lowerFlight != null) {
+            List<BoundingBox> clear = clear(boxes, flightClear, null);
+            stairs(builder, context, site, flight, lowerFlight, sanctuaryBoxes, clear);
+            flight.path().forEach(cell -> boxes.add(envelope(cell)));
+            lowerFlight.forEach(cell -> boxes.add(envelope(cell)));
+        }
         join(builder, context, site, boxes, top, DddRuin.Level.PERICULUM_UPPER, bottom, DddRuin.Level.PERICULUM_LOWER);
         join(builder, context, site, boxes, middle, DddRuin.Level.DEEP, top, DddRuin.Level.PERICULUM_UPPER);
-        joinSanctuary(builder, context, site, boxes, sanctuary, sanctuaryBoxes, middle);
+    }
+
+    private static List<BoundingBox> clear(List<BoundingBox> boxes, List<BoundingBox> flightClear, DddPruning.Pruned deep) {
+        List<BoundingBox> clear = new ArrayList<>(boxes);
+        clear.addAll(flightClear);
+        if (deep != null) {
+            deep.pieces().forEach(piece -> clear.add(piece.getBoundingBox()));
+        }
+        return clear;
     }
 
     // The pruned Sanctuary labyrinth the site's own Sanctuary start builds, rebuilt from the world seed alone, or null when it has none.
@@ -203,31 +247,17 @@ public final class PericulumLabyrinth extends Structure {
         return kept == null || kept.pieces().isEmpty() ? null : kept;
     }
 
-    // Joins the Sanctuary to the Deep in two flights split at a landing: the upper one comes from the Sanctuary alone, so every generation builds the same blocks in the permanent rows, and the lower one is searched each generation.
-    private static void joinSanctuary(
+    // Builds the Sanctuary stairwell in two flights split at a landing: the upper one comes from the Sanctuary alone, so every generation builds the same blocks in the permanent rows, and the lower one is searched each generation.
+    private static void stairs(
         StructurePiecesBuilder builder,
         GenerationContext context,
         LabyrinthSites.Site site,
-        List<BoundingBox> boxes,
-        DddPruning.Pruned sanctuary,
+        Flight flight,
+        List<BlockPos> path,
         List<BoundingBox> sanctuaryBoxes,
-        DddPruning.Pruned deep
+        List<BoundingBox> clear
     ) {
-        if (sanctuary == null || deep == null) {
-            return;
-        }
-        Flight flight = flight(sanctuary.doorways(), sanctuaryBoxes, site);
-        if (flight == null) {
-            return;
-        }
-        List<BoundingBox> clear = new ArrayList<>(boxes);
-        List<BlockPos> shared = flight.path().subList(0, flight.path().size() - LEAD - WALL);
-        shared.forEach(cell -> clear.add(envelope(cell)));
-        Band band = new Band(DddRuin.Level.DEEP.minY(), DungeonDimension.SANCTUARY_BOTTOM - 1);
-        List<BlockPos> path = stairwell(List.of(flight.landing()), deep.doorways(), clear, site, band);
-        if (path == null) {
-            return;
-        }
+        Band band = DEEP_BAND;
         BlockPos core = new BlockPos(site.centerX(), 0, site.centerZ());
         int sanctuaryPalette = LabyrinthPalette.choiceAt(context.seed(), context.chunkGenerator(), context.randomState(), core, DddRuin.Level.SANCTUARY);
         int deepPalette = LabyrinthPalette.choiceAt(context.seed(), context.chunkGenerator(), context.randomState(), core, DddRuin.Level.DEEP);

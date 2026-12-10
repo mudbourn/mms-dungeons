@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Collection;
 import java.util.HashSet;
@@ -10,16 +11,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import info.mudbourn.mmsdungeons.config.FeaturesConfig;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.QuartPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
-import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.CarverOutput;
-import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 import org.jspecify.annotations.Nullable;
@@ -44,18 +38,16 @@ public final class LabyrinthSites {
     private static final double EDGE_JITTER = 0.6;
     private static final SimplexNoise EDGE_NOISE = new SimplexNoise(RandomSource.create(SALT));
 
-    private static final String ALEXS_CAVES = "alexscaves";
     private static final int MAX_CACHED = 8192;
 
     private static volatile long seed;
-    private static volatile @Nullable BiomeSource biomes;
-    private static volatile @Nullable RandomState randomState;
     private static volatile Map<Long, Integer> masks = new ConcurrentHashMap<>();
     private static volatile boolean ready;
     private static volatile Set<Long> anchored = Set.of();
 
     private static final long START_SALT = 0x7374617274L;
     private static final long KEEP_SALT = 0x6B656570L;
+    private static final long RETRY_SALT = 0x7265747279L;
     private static final int START_JITTER = 2;
 
     private LabyrinthSites() {
@@ -102,9 +94,6 @@ public final class LabyrinthSites {
             ready = false;
         });
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            ServerLevel dungeon = server.getLevel(DungeonDimension.LEVEL);
-            biomes = dungeon == null ? null : dungeon.getChunkSource().getGenerator().getBiomeSource();
-            randomState = dungeon == null ? null : dungeon.getChunkSource().randomState();
             masks = new ConcurrentHashMap<>();
             LabyrinthPalette.clearAllChoices();
             ready = true;
@@ -113,8 +102,6 @@ public final class LabyrinthSites {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ready = false;
             anchored = Set.of();
-            biomes = null;
-            randomState = null;
         });
     }
 
@@ -280,16 +267,13 @@ public final class LabyrinthSites {
         }
         int mask = 0;
         for (DddRuin.Level level : DddRuin.Level.values()) {
-            if (clearOfCaverns(site, level) && (level == DddRuin.Level.SANCTUARY || clearOfAlexsCaves(site, level))) {
+            if (clearOfCaverns(site, level)) {
                 mask |= 1 << level.ordinal();
             }
         }
         int periculum = 1 << DddRuin.Level.PERICULUM_UPPER.ordinal() | 1 << DddRuin.Level.PERICULUM_LOWER.ordinal();
         if ((mask & periculum) != periculum) {
             mask &= ~periculum;
-        }
-        if (!keeps(site, DddRuin.Level.DEEP)) {
-            mask &= ~(1 << DddRuin.Level.DEEP.ordinal());
         }
         if (!keeps(site, DddRuin.Level.PERICULUM_UPPER)) {
             mask &= ~periculum;
@@ -375,31 +359,6 @@ public final class LabyrinthSites {
         return Math.sqrt(outsideX * outsideX + outsideZ * outsideZ) > CAVERN_CLEARANCE;
     }
 
-    private static boolean clearOfAlexsCaves(Site site, DddRuin.Level level) {
-        BiomeSource source = biomes;
-        RandomState state = randomState;
-        if (source == null || state == null) {
-            return true;
-        }
-        BiomeResolver resolver = source.createUncachedResolver(state);
-        for (int qx = 1; qx <= 3; qx++) {
-            for (int qz = 1; qz <= 3; qz++) {
-                if ((qx + qz) % 2 != 0) {
-                    continue;
-                }
-                int x = site.minX() + FOOTPRINT_BLOCKS * qx / 4;
-                int z = site.minZ() + FOOTPRINT_BLOCKS * qz / 4;
-                for (int y : level.checkHeights()) {
-                    Holder<Biome> biome = resolver.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z));
-                    if (biome.unwrapKey().map(key -> key.identifier().getNamespace().equals(ALEXS_CAVES)).orElse(false)) {
-                        return false;
-                    }
-                }
-            }
-        }
-        return true;
-    }
-
     public static ChunkPos startChunk(long worldSeed, Site site, DddRuin.Level level) {
         if (level == DddRuin.Level.SANCTUARY) {
             return new ChunkPos(site.chunkX(), site.chunkZ());
@@ -409,6 +368,32 @@ public final class LabyrinthSites {
         int dx = (int) Math.floorMod(roll, (long) span) - START_JITTER;
         int dz = (int) Math.floorMod(roll >>> 16, (long) span) - START_JITTER;
         return new ChunkPos(site.chunkX() + dx, site.chunkZ() + dz);
+    }
+
+    public static List<ChunkPos> startChunks(long worldSeed, Site site, DddRuin.Level level) {
+        ChunkPos first = startChunk(worldSeed, site, level);
+        List<ChunkPos> starts = new ArrayList<>(List.of(first));
+        if (level == DddRuin.Level.SANCTUARY) {
+            return starts;
+        }
+        long roll = mix(DungeonGeneration.layoutSeed(worldSeed) ^ RETRY_SALT ^ mix(site.key() * 31 + level.ordinal()));
+        List<ChunkPos> rest = new ArrayList<>();
+        for (int dx = -START_JITTER; dx <= START_JITTER; dx++) {
+            for (int dz = -START_JITTER; dz <= START_JITTER; dz++) {
+                ChunkPos chunk = new ChunkPos(site.chunkX() + dx, site.chunkZ() + dz);
+                if (!chunk.equals(first)) {
+                    rest.add(chunk);
+                }
+            }
+        }
+        rest.sort(Comparator.comparingLong(chunk -> mix(roll ^ chunk.pack())));
+        starts.addAll(rest);
+        return starts;
+    }
+
+    public static boolean holdsBand(int x, int z, boolean periculum) {
+        Site site = siteAt(x, z);
+        return site != null && present(site, periculum ? DddRuin.Level.PERICULUM_UPPER : DddRuin.Level.DEEP);
     }
 
     static long mix(long z) {
