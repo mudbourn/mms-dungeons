@@ -63,6 +63,7 @@ public class FactionCombatGoal extends Goal {
     private static final double SEE_DOT = 0.2;
     private static final double ARCHER_MIN = 6.0;
     private static final double ARCHER_MAX = 16.0;
+    private static final int ARCHER_REPATH_TICKS = 10;
     private static final int CROSSBOW_AIM_TICKS = 15;
     private static final double PILOT_REACH = 3.0;
     private static final double PILOT_RUN_DISTANCE = 8.0;
@@ -98,6 +99,7 @@ public class FactionCombatGoal extends Goal {
     private int skillTicks;
     private int skillCooldown = 60;
     private int bowTicks;
+    private int archerRepath;
     private int strafeTicks;
     private boolean strafeRight;
     private int hitDelay;
@@ -145,6 +147,7 @@ public class FactionCombatGoal extends Goal {
         this.mob.getNavigation().stop();
         this.skill = Skill.NONE;
         this.bowTicks = 0;
+        this.archerRepath = 0;
         this.hitDelay = 0;
         this.pendingSwing = null;
         this.guardTicks = 0;
@@ -164,6 +167,7 @@ public class FactionCombatGoal extends Goal {
         }
         this.attackCooldown--;
         this.skillCooldown--;
+        this.archerRepath--;
         if (!this.mob.tactics().rolling()) {
             this.look(target);
         }
@@ -521,7 +525,10 @@ public class FactionCombatGoal extends Goal {
         double distance = this.mob.sight().distance();
         boolean sees = this.mob.sight().sees();
         if (!sees || distance > ARCHER_MAX) {
-            this.mob.getNavigation().moveTo(target, 1.0);
+            if (this.archerRepath <= 0) {
+                this.archerRepath = ARCHER_REPATH_TICKS;
+                this.mob.getNavigation().moveTo(target, 1.0);
+            }
         } else if (distance < ARCHER_MIN) {
             this.mob.getNavigation().stop();
             this.mob.getMoveControl().strafe(-0.6f, this.strafeSide() * 0.4f);

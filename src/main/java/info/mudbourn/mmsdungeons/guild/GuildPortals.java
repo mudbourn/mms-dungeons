@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.guild;
 
+import info.mudbourn.mmsdungeons.skyisland.SkyIslands;
 import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.GlobalPos;
@@ -52,6 +53,9 @@ public final class GuildPortals {
     // Whether the player may pass the portal, or the reason they may not.
     public static Component refusal(ServerPlayer player, GlobalPos portal) {
         Guild owner = ownerOf(portal);
+        if (owner == null && SkyIslands.isPortal(player.level().getServer(), portal)) {
+            return null;
+        }
         if (owner == null) {
             return Guilds.isAdmin(player) ? null : Component.literal("No guild owns this portal yet.");
         }

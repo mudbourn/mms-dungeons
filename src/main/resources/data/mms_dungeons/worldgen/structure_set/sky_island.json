@@ -1,0 +1,12 @@
+{
+  "placement": {
+    "type": "mms_dungeons:sky_island_cell",
+    "salt": 884317205
+  },
+  "structures": [
+    {
+      "structure": "mms_dungeons:sky_island",
+      "weight": 1
+    }
+  ]
+}

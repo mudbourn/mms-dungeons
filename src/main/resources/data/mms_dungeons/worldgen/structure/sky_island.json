@@ -1,0 +1,7 @@
+{
+  "type": "mms_dungeons:sky_island",
+  "biomes": "#mms_dungeons:has_structure/sky_island",
+  "spawn_overrides": {},
+  "step": "raw_generation",
+  "terrain_adaptation": "none"
+}

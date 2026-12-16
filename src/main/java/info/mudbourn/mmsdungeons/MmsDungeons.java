@@ -16,6 +16,7 @@ import info.mudbourn.mmsdungeons.mobs.luminous.Luminous;
 import info.mudbourn.mmsdungeons.mobs.orpiment.Orpiment;
 import info.mudbourn.mmsdungeons.party.Parties;
 import info.mudbourn.mmsdungeons.relations.MobRelations;
+import info.mudbourn.mmsdungeons.skyisland.SkyIslands;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 
@@ -45,5 +46,6 @@ public final class MmsDungeons implements ModInitializer {
         ArmedSwings.register();
         MobRelations.register();
         Locators.register();
+        SkyIslands.register();
     }
 }

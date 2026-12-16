@@ -154,5 +154,13 @@
   "mms_dungeons.warband.dark_guildsman": "The Dark Guildmaster's Warband",
   "item.mms_dungeons.bandit_spawn_egg": "Bandit Spawn Egg",
   "item.mms_dungeons.mercenary_spawn_egg": "Mercenary Spawn Egg",
-  "item.mms_dungeons.dark_guildsman_spawn_egg": "Dark Guildsman Spawn Egg"
+  "item.mms_dungeons.dark_guildsman_spawn_egg": "Dark Guildsman Spawn Egg",
+  "block.mms_dungeons.cloud": "Cloud",
+  "block.mms_dungeons.cloud_shade": "Shaded Cloud",
+  "biome.mms_dungeons.abyssal_ocean": "Abyssal Ocean",
+  "biome.mms_dungeons.abyssal_cold_ocean": "Abyssal Cold Ocean",
+  "biome.mms_dungeons.abyssal_lukewarm_ocean": "Abyssal Lukewarm Ocean",
+  "biome.mms_dungeons.abyssal_frozen_ocean": "Abyssal Frozen Ocean",
+  "biome.mms_dungeons.abyssal_warm_ocean": "Abyssal Warm Ocean",
+  "biome.mms_dungeons.abyssal_dead_sea": "Abyssal Dead Sea"
 }

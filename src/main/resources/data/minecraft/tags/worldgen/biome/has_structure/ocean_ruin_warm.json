@@ -1,0 +1,10 @@
+{
+  "values": [
+    "mms_dungeons:abyssal_warm_ocean",
+    "mms_dungeons:abyssal_lukewarm_ocean",
+    {
+      "id": "mms_dungeons:abyssal_dead_sea",
+      "required": false
+    }
+  ]
+}
