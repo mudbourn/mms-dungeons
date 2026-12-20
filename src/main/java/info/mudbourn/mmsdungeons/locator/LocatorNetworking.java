@@ -42,6 +42,21 @@ final class LocatorNetworking {
     }
 
     static void open(ServerPlayer player) {
+        ItemStack stack = held(player);
+        List<LocatorPick> picks = new ArrayList<>();
+        if (stack != null) {
+            for (LocatorTarget target : LocatorItem.selection(stack)) {
+                picks.add(new LocatorPick(target.kind(), target.id()));
+            }
+        }
+        if (stack != null && LocatorItem.isRedstone(stack) && player.level().dimension() != DungeonDimension.LEVEL) {
+            List<LocatorPoi> world = new ArrayList<>();
+            for (LocatorTarget target : Locators.WORLD_TARGETS.getOrDefault(player.level().dimension(), List.of())) {
+                world.add(new LocatorPoi(target.id(), LocatorRegions.ALL));
+            }
+            ServerPlayNetworking.send(player, new OpenTuningPayload(world, List.of(), List.of(), picks, 0, false));
+            return;
+        }
         ServerLevel dungeon = player.level().getServer().getLevel(DungeonDimension.LEVEL);
         if (dungeon == null) {
             dungeon = player.level();
@@ -65,14 +80,7 @@ final class LocatorNetworking {
         }
         structures.sort(Comparator.comparing(LocatorPoi::id));
         biomeEntries.sort(Comparator.comparing(LocatorPoi::id));
-        List<LocatorPick> picks = new ArrayList<>();
-        ItemStack stack = held(player);
-        if (stack != null) {
-            for (LocatorTarget target : LocatorItem.selection(stack)) {
-                picks.add(new LocatorPick(target.kind(), target.id()));
-            }
-        }
-        ServerPlayNetworking.send(player, new OpenTuningPayload(presets, structures, biomeEntries, picks, LocatorRegions.current(player)));
+        ServerPlayNetworking.send(player, new OpenTuningPayload(presets, structures, biomeEntries, picks, LocatorRegions.current(player), true));
     }
 
     private static void tune(ServerPlayer player, TuneLocatorPayload payload) {
@@ -117,7 +125,7 @@ final class LocatorNetworking {
     private static ItemStack held(ServerPlayer player) {
         for (InteractionHand hand : InteractionHand.values()) {
             ItemStack stack = player.getItemInHand(hand);
-            if (stack.is(Locators.LOCATOR)) {
+            if (Locators.isLocator(stack)) {
                 return stack;
             }
         }

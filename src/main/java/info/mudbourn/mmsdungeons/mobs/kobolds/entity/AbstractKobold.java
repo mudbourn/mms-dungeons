@@ -157,13 +157,13 @@ public abstract class AbstractKobold extends AgeableMob implements CrossbowAttac
         } else if (weapon.getItem() instanceof BowItem) {
             AbstractArrow arrow = ProjectileUtil.getMobArrow(this, this.getProjectile(weapon), power, weapon);
             this.shootAt(arrow, target);
-            this.playSound(SoundEvents.SKELETON_SHOOT, 1.0f, 1.0f / (this.getRandom().nextFloat() * 0.4f + 0.8f));
+            this.playSound(KoboldSounds.KOBOLD_SHOOT, 1.0f, 1.0f / (this.getRandom().nextFloat() * 0.4f + 0.8f));
             this.level().addFreshEntity(arrow);
         } else if (weapon.is(Items.TRIDENT)) {
             this.secondary = weapon;
             ThrownTrident trident = new ThrownTrident(this.level(), this, weapon);
             this.shootAt(trident, target);
-            this.playSound(SoundEvents.DROWNED_SHOOT, 1.0f, 1.0f / (this.getRandom().nextFloat() * 0.4f + 0.8f));
+            this.playSound(KoboldSounds.KOBOLD_THROW, 1.0f, 1.0f / (this.getRandom().nextFloat() * 0.4f + 0.8f));
             this.level().addFreshEntity(trident);
             this.setItemInHand(InteractionHand.MAIN_HAND, this.primary);
             this.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);

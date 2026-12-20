@@ -6,5 +6,194 @@
         "stream": true
       }
     ]
+  },
+  "fallen_knight_hurt": {
+    "subtitle": "subtitles.knightquest.fallen_knight.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "fallen_knight_death": {
+    "subtitle": "subtitles.knightquest.fallen_knight.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie.death",
+        "type": "event"
+      }
+    ]
+  },
+  "eld_knight_hurt": {
+    "subtitle": "subtitles.knightquest.eld_knight.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "eld_knight_death": {
+    "subtitle": "subtitles.knightquest.eld_knight.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.death",
+        "type": "event"
+      }
+    ]
+  },
+  "ratman_ambient": {
+    "subtitle": "subtitles.knightquest.ratman.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "ratman_hurt": {
+    "subtitle": "subtitles.knightquest.ratman.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "ratman_death": {
+    "subtitle": "subtitles.knightquest.ratman.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.death",
+        "type": "event"
+      }
+    ]
+  },
+  "netherman_death": {
+    "subtitle": "subtitles.knightquest.netherman.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.death",
+        "type": "event"
+      }
+    ]
+  },
+  "samhain_hurt": {
+    "subtitle": "subtitles.knightquest.samhain.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.allay.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "samhain_death": {
+    "subtitle": "subtitles.knightquest.samhain.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.allay.death",
+        "type": "event"
+      }
+    ]
+  },
+  "swampman_hurt": {
+    "subtitle": "subtitles.knightquest.swampman.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.camel.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "swampman_death": {
+    "subtitle": "subtitles.knightquest.swampman.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.camel.death",
+        "type": "event"
+      }
+    ]
+  },
+  "swampman_shoot": {
+    "subtitle": "subtitles.knightquest.swampman.shoot",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.shoot",
+        "type": "event"
+      }
+    ]
+  },
+  "lizzy_hurt": {
+    "subtitle": "subtitles.knightquest.lizzy.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.turtle.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "lizzy_death": {
+    "subtitle": "subtitles.knightquest.lizzy.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.axolotl.death",
+        "type": "event"
+      }
+    ]
+  },
+  "gremlin_hurt": {
+    "subtitle": "subtitles.knightquest.gremlin.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "gremlin_death": {
+    "subtitle": "subtitles.knightquest.gremlin.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.death",
+        "type": "event"
+      }
+    ]
+  },
+  "ghastling_hurt": {
+    "subtitle": "subtitles.knightquest.ghastling.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "bad_patch_hurt": {
+    "subtitle": "subtitles.knightquest.bad_patch.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "bad_patch_death": {
+    "subtitle": "subtitles.knightquest.bad_patch.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.donkey.death",
+        "type": "event"
+      }
+    ]
+  },
+  "netherman_cast_ice": {
+    "subtitle": "subtitles.knightquest.netherman.cast_ice",
+    "sounds": [
+      {
+        "name": "minecraft:entity.snow_golem.ambient",
+        "type": "event"
+      }
+    ]
   }
 }

@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest.entity;
 
 import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestMobs;
+import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestSounds;
 import info.mudbourn.mmsrendercommon.trigger.GeoTriggers;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
@@ -205,12 +206,12 @@ public class Gremlin extends Monster {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.VEX_DEATH;
+        return KnightQuestSounds.GREMLIN_DEATH;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.VEX_HURT;
+        return KnightQuestSounds.GREMLIN_HURT;
     }
 
     @Override

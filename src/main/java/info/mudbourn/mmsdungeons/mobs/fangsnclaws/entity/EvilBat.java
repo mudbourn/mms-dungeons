@@ -1,12 +1,12 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws.entity;
 
+import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClawsSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
@@ -271,17 +271,17 @@ public class EvilBat extends Monster {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.BAT_AMBIENT;
+        return FangsNClawsSounds.EVIL_BAT_AMBIENT;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.BAT_HURT;
+        return FangsNClawsSounds.EVIL_BAT_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.BAT_DEATH;
+        return FangsNClawsSounds.EVIL_BAT_DEATH;
     }
 
     @Override

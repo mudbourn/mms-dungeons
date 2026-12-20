@@ -178,7 +178,7 @@ public class Scorpion extends StrikeMob {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.SPIDER_AMBIENT;
+        return FangsNClawsSounds.SCORPION_AMBIENT;
     }
 
     @Override

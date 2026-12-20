@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest.entity;
 
+import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -68,12 +69,12 @@ public class FallenKnight extends Monster {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ZOMBIE_DEATH;
+        return KnightQuestSounds.FALLEN_KNIGHT_DEATH;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ZOMBIE_HURT;
+        return KnightQuestSounds.FALLEN_KNIGHT_HURT;
     }
 
     @Override

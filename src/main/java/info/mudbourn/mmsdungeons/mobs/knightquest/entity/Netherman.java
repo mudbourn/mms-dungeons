@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest.entity;
 
 import info.mudbourn.mmsdungeons.dungeon.BossBarAggro;
+import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestSounds;
 import java.util.Set;
 import java.util.HashSet;
 import info.mudbourn.mmsdungeons.mobs.knightquest.entity.netherman.NethermanBarrageGoal;
@@ -23,7 +24,6 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -421,6 +421,6 @@ public class Netherman extends Monster {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.WARDEN_DEATH;
+        return KnightQuestSounds.NETHERMAN_DEATH;
     }
 }

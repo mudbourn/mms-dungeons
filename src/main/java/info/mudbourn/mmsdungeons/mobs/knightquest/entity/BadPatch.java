@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest.entity;
 
+import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -55,12 +56,12 @@ public class BadPatch extends Monster {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.DONKEY_DEATH;
+        return KnightQuestSounds.BAD_PATCH_DEATH;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.WARDEN_HURT;
+        return KnightQuestSounds.BAD_PATCH_HURT;
     }
 
     @Override

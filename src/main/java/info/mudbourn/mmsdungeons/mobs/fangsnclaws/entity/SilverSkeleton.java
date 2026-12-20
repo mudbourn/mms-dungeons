@@ -1,10 +1,10 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws.entity;
 
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClawsGear;
+import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClawsSounds;
 import info.mudbourn.mmsrendercommon.trigger.GeoTriggers;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -114,16 +114,16 @@ public class SilverSkeleton extends Monster {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.SKELETON_AMBIENT;
+        return FangsNClawsSounds.SILVER_SKELETON_AMBIENT;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.SKELETON_HURT;
+        return FangsNClawsSounds.SILVER_SKELETON_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.SKELETON_DEATH;
+        return FangsNClawsSounds.SILVER_SKELETON_DEATH;
     }
 }

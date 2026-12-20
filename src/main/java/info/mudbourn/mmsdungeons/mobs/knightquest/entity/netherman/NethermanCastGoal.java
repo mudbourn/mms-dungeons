@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest.entity.netherman;
 
 import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestMobs;
+import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestSounds;
 import info.mudbourn.mmsdungeons.mobs.knightquest.entity.Netherman;
 import info.mudbourn.mmsdungeons.mobs.knightquest.entity.NethermanClone;
 import net.minecraft.core.particles.ParticleOptions;
@@ -16,12 +17,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
-// One timed cast: teleport, root, wind up, release, strike, then repeat.
 public class NethermanCastGoal extends Goal {
 
     public enum Spell {
         FLAME(1, 200, Netherman.ACTION_FLAME, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundEvents.FIRECHARGE_USE, ParticleTypes.FLAME),
-        ICE(2, 200, Netherman.ACTION_FLAME, SoundEvents.POWDER_SNOW_BREAK, SoundEvents.SNOW_GOLEM_AMBIENT, ParticleTypes.SNOWFLAKE),
+        ICE(2, 200, Netherman.ACTION_FLAME, SoundEvents.POWDER_SNOW_BREAK, KnightQuestSounds.NETHERMAN_CAST_ICE, ParticleTypes.SNOWFLAKE),
         CLONES(2, 300, Netherman.ACTION_CLONES, SoundEvents.POWDER_SNOW_BREAK, SoundEvents.EVOKER_PREPARE_SUMMON, ParticleTypes.SNOWFLAKE),
         DARKNESS(3, 200, Netherman.ACTION_DARKNESS, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundEvents.FIRECHARGE_USE, ParticleTypes.SMOKE);
 

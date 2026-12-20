@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws.entity;
 
+import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClawsSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -175,12 +176,12 @@ public class Ghost extends Monster {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.WARDEN_HURT;
+        return FangsNClawsSounds.GHOST_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.WARDEN_DEATH;
+        return FangsNClawsSounds.GHOST_DEATH;
     }
 
     @Override

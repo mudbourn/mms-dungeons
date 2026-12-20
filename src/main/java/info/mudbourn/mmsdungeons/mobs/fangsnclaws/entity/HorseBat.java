@@ -1,11 +1,11 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws.entity;
 
+import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClawsSounds;
 import java.util.EnumSet;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -61,17 +61,17 @@ public class HorseBat extends HorseMob {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.ZOMBIE_HORSE_AMBIENT;
+        return FangsNClawsSounds.HORSE_BAT_AMBIENT;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ZOMBIE_HORSE_HURT;
+        return FangsNClawsSounds.HORSE_BAT_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ZOMBIE_HORSE_DEATH;
+        return FangsNClawsSounds.HORSE_BAT_DEATH;
     }
 
     private class AirStrikeGoal extends Goal {

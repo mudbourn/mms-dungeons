@@ -56,7 +56,7 @@ final class TuningScreen extends Screen {
 
     @Override
     protected void init() {
-        for (int i = 0; i < REGION_KEYS.length; i++) {
+        for (int i = 0; i < REGION_KEYS.length && data.dungeon(); i++) {
             int index = i;
             regionButtons[i] = Button.builder(Component.translatable(REGION_KEYS[i]), button -> showRegion(index))
                 .bounds(width / 2 - 125 + i * 85, 22, 80, 20)
@@ -95,7 +95,9 @@ final class TuningScreen extends Screen {
     private void showRegion(int index) {
         region = index;
         for (int i = 0; i < regionButtons.length; i++) {
-            regionButtons[i].active = i != index;
+            if (regionButtons[i] != null) {
+                regionButtons[i].active = i != index;
+            }
         }
         list.fill(filter.getValue());
     }

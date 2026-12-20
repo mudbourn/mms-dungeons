@@ -1,5 +1,6 @@
 {
   "crimson_growl": {
+    "subtitle": "subtitles.luminous_monsters.crimson_walker.growl",
     "sounds": [
       {
         "name": "luminous_monsters:crimsongrowl_2",
@@ -8,10 +9,38 @@
     ]
   },
   "crimson_explosion": {
+    "subtitle": "subtitles.luminous_monsters.crimson_walker.explosion",
     "sounds": [
       {
         "name": "luminous_monsters:crimsonexplosion",
         "stream": false
+      }
+    ]
+  },
+  "cold_skeleton_ambient": {
+    "subtitle": "subtitles.luminous_monsters.cold_skeleton.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.stray.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "cold_skeleton_hurt": {
+    "subtitle": "subtitles.luminous_monsters.cold_skeleton.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.stray.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "cold_skeleton_death": {
+    "subtitle": "subtitles.luminous_monsters.cold_skeleton.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.stray.death",
+        "type": "event"
       }
     ]
   }

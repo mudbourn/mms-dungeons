@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest.entity;
 
+import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestSounds;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -84,7 +85,7 @@ public class Swampman extends Monster implements RangedAttackMob {
         double flat = Math.sqrt(dx * dx + dz * dz);
         float uncertainty = 14 - level.getDifficulty().getId() * 4;
         Projectile.spawnProjectileUsingShoot(axe, level, ItemStack.EMPTY, dx, dy + flat * 0.2, dz, AXE_SPEED, uncertainty);
-        this.playSound(SoundEvents.SKELETON_SHOOT, 1.0f, 1.0f / (this.getRandom().nextFloat() * 0.4f + 0.8f));
+        this.playSound(KnightQuestSounds.SWAMPMAN_SHOOT, 1.0f, 1.0f / (this.getRandom().nextFloat() * 0.4f + 0.8f));
     }
 
     @Override
@@ -128,12 +129,12 @@ public class Swampman extends Monster implements RangedAttackMob {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.CAMEL_DEATH;
+        return KnightQuestSounds.SWAMPMAN_DEATH;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.CAMEL_HURT;
+        return KnightQuestSounds.SWAMPMAN_HURT;
     }
 
     // Throws axes from range once the Swampman has turned dark.

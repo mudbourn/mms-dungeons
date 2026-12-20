@@ -1,8 +1,8 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws.entity;
 
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClawsMobs;
+import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClawsSounds;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -38,16 +38,16 @@ public class BabyWildWolf extends BabyMob {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.WOLF_AMBIENT_BABY.value();
+        return FangsNClawsSounds.BABY_WILD_WOLF_AMBIENT;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.WOLF_HURT_BABY.value();
+        return FangsNClawsSounds.BABY_WILD_WOLF_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.WOLF_DEATH_BABY.value();
+        return FangsNClawsSounds.BABY_WILD_WOLF_DEATH;
     }
 }

@@ -37,6 +37,6 @@ public abstract class LocatorAttackMixin {
             return false;
         }
         ItemStack stack = minecraft.player.getMainHandItem();
-        return stack.is(Locators.LOCATOR) && LocatorItem.isOn(stack);
+        return Locators.isLocator(stack) && LocatorItem.isOn(stack);
     }
 }

@@ -23,6 +23,8 @@ public final class KoboldSounds {
     public static SoundEvent ZOMBOLD_IDLE;
     public static SoundEvent ZOMBOLD_HURT;
     public static SoundEvent ZOMBOLD_DEATH;
+    public static SoundEvent KOBOLD_SHOOT;
+    public static SoundEvent KOBOLD_THROW;
 
     private KoboldSounds() {
     }
@@ -44,6 +46,8 @@ public final class KoboldSounds {
         ZOMBOLD_IDLE = register("zombold_idle");
         ZOMBOLD_HURT = register("zombold_hurt");
         ZOMBOLD_DEATH = register("zombold_death");
+        KOBOLD_SHOOT = register("kobold_shoot");
+        KOBOLD_THROW = register("kobold_throw");
     }
 
     private static SoundEvent register(String name) {

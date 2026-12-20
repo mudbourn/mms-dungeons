@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws.entity;
 
+import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClawsSounds;
 import info.mudbourn.mmsrendercommon.trigger.GeoTriggers;
 import java.util.HashSet;
 import java.util.Set;
@@ -10,7 +11,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -165,17 +165,17 @@ public class NightmareHorse extends HorseMob {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.SKELETON_HORSE_AMBIENT;
+        return FangsNClawsSounds.NIGHTMARE_HORSE_AMBIENT;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.SKELETON_HORSE_HURT;
+        return FangsNClawsSounds.NIGHTMARE_HORSE_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.SKELETON_HORSE_DEATH;
+        return FangsNClawsSounds.NIGHTMARE_HORSE_DEATH;
     }
 
     @Override

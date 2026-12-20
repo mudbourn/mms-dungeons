@@ -248,5 +248,23 @@
       "kobolds:entity/zombold/death1",
       "kobolds:entity/zombold/death2"
     ]
+  },
+  "kobold_shoot": {
+    "subtitle": "subtitles.kobolds.kobold.shoot",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.shoot",
+        "type": "event"
+      }
+    ]
+  },
+  "kobold_throw": {
+    "subtitle": "subtitles.kobolds.kobold.throw",
+    "sounds": [
+      {
+        "name": "minecraft:entity.drowned.shoot",
+        "type": "event"
+      }
+    ]
   }
 }

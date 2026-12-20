@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.locator;
 
 import com.mojang.datafixers.util.Pair;
+import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -31,10 +32,12 @@ import org.jspecify.annotations.Nullable;
 final class LocatorSearch {
 
     private static final int STRUCTURE_RADIUS_CHUNKS = 48;
+    private static final int WORLD_RADIUS_CHUNKS = 128;
     // Candidate chunks asked for their structure starts at once.
     private static final int BATCH = 4;
     // At most this many candidate chunks are checked, nearest first.
     private static final int MAX_CANDIDATES = 256;
+    private static final int WORLD_MAX_CANDIDATES = 512;
     private static final int CHUNK_TIMEOUT_SECONDS = 20;
     private static final int BIOME_RADIUS = 1024;
     private static final int BIOME_STEP = 32;
@@ -78,9 +81,11 @@ final class LocatorSearch {
         if (holders.isEmpty()) {
             return null;
         }
-        List<Candidate> candidates = candidates(level, holders, origin);
-        for (int from = 0; from < candidates.size() && from < MAX_CANDIDATES; from += BATCH) {
-            List<Candidate> batch = candidates.subList(from, Math.min(candidates.size(), Math.min(from + BATCH, MAX_CANDIDATES)));
+        boolean dungeon = level.dimension() == DungeonDimension.LEVEL;
+        int limit = dungeon ? MAX_CANDIDATES : WORLD_MAX_CANDIDATES;
+        List<Candidate> candidates = candidates(level, holders, origin, dungeon ? STRUCTURE_RADIUS_CHUNKS : WORLD_RADIUS_CHUNKS);
+        for (int from = 0; from < candidates.size() && from < limit; from += BATCH) {
+            List<Candidate> batch = candidates.subList(from, Math.min(candidates.size(), Math.min(from + BATCH, limit)));
             List<CompletableFuture<ChunkResult<ChunkAccess>>> futures = new ArrayList<>();
             for (Candidate candidate : batch) {
                 futures.add(level.getChunkSource().getChunkFuture(candidate.x(), candidate.z(), ChunkStatus.STRUCTURE_STARTS, true));
@@ -131,7 +136,7 @@ final class LocatorSearch {
 
     // Every chunk within range where a target structure's placement allows a start, nearest first. Structures
     // that share a placement, such as the members of one structure set, are tested together.
-    private static List<Candidate> candidates(ServerLevel level, List<Holder<Structure>> holders, BlockPos origin) {
+    private static List<Candidate> candidates(ServerLevel level, List<Holder<Structure>> holders, BlockPos origin, int radius) {
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
         Map<StructurePlacement, List<Holder<Structure>>> byPlacement = new IdentityHashMap<>();
         for (Holder<Structure> holder : holders) {
@@ -143,8 +148,8 @@ final class LocatorSearch {
         int originZ = origin.getZ() >> 4;
         Map<Long, Candidate> found = new HashMap<>();
         for (Map.Entry<StructurePlacement, List<Holder<Structure>>> entry : byPlacement.entrySet()) {
-            for (int dx = -STRUCTURE_RADIUS_CHUNKS; dx <= STRUCTURE_RADIUS_CHUNKS; dx++) {
-                for (int dz = -STRUCTURE_RADIUS_CHUNKS; dz <= STRUCTURE_RADIUS_CHUNKS; dz++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
                     int x = originX + dx;
                     int z = originZ + dz;
                     if (!entry.getKey().isStructureChunk(state, x, z)) {

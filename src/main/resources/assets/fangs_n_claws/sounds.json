@@ -636,5 +636,167 @@
         "stream": false
       }
     ]
+  },
+  "baby_wild_wolf_ambient": {
+    "subtitle": "subtitles.fangs_n_claws.baby_wild_wolf.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.baby_wolf.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "baby_wild_wolf_hurt": {
+    "subtitle": "subtitles.fangs_n_claws.baby_wild_wolf.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.baby_wolf.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "baby_wild_wolf_death": {
+    "subtitle": "subtitles.fangs_n_claws.baby_wild_wolf.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.baby_wolf.death",
+        "type": "event"
+      }
+    ]
+  },
+  "ghost_hurt": {
+    "subtitle": "subtitles.fangs_n_claws.ghost.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "ghost_death": {
+    "subtitle": "subtitles.fangs_n_claws.ghost.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.death",
+        "type": "event"
+      }
+    ]
+  },
+  "nightmare_horse_ambient": {
+    "subtitle": "subtitles.fangs_n_claws.nightmare_horse.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton_horse.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "nightmare_horse_hurt": {
+    "subtitle": "subtitles.fangs_n_claws.nightmare_horse.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton_horse.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "nightmare_horse_death": {
+    "subtitle": "subtitles.fangs_n_claws.nightmare_horse.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton_horse.death",
+        "type": "event"
+      }
+    ]
+  },
+  "evil_bat_ambient": {
+    "subtitle": "subtitles.fangs_n_claws.evil_bat.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.bat.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "evil_bat_hurt": {
+    "subtitle": "subtitles.fangs_n_claws.evil_bat.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.bat.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "evil_bat_death": {
+    "subtitle": "subtitles.fangs_n_claws.evil_bat.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.bat.death",
+        "type": "event"
+      }
+    ]
+  },
+  "horse_bat_ambient": {
+    "subtitle": "subtitles.fangs_n_claws.horse_bat.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_horse.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "horse_bat_hurt": {
+    "subtitle": "subtitles.fangs_n_claws.horse_bat.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_horse.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "horse_bat_death": {
+    "subtitle": "subtitles.fangs_n_claws.horse_bat.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_horse.death",
+        "type": "event"
+      }
+    ]
+  },
+  "silver_skeleton_ambient": {
+    "subtitle": "subtitles.fangs_n_claws.silver_skeleton.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "silver_skeleton_hurt": {
+    "subtitle": "subtitles.fangs_n_claws.silver_skeleton.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "silver_skeleton_death": {
+    "subtitle": "subtitles.fangs_n_claws.silver_skeleton.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.death",
+        "type": "event"
+      }
+    ]
+  },
+  "scorpion_ambient": {
+    "subtitle": "subtitles.fangs_n_claws.scorpion.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.spider.ambient",
+        "type": "event"
+      }
+    ]
   }
 }

@@ -32,5 +32,10 @@
   "entity.luminous_monsters.savanna_skeleton": "Savanna Skeleton",
   "entity.luminous_monsters.sunken_skeleton": "Sunken Skeleton",
   "entity.luminous_monsters.revenant_skeleton": "Revenant Skeleton",
-  "tooltip.credit.luminous_monsters": "Luminous Monsters"
+  "tooltip.credit.luminous_monsters": "Luminous Monsters",
+  "subtitles.luminous_monsters.cold_skeleton.ambient": "Cold Skeleton rattles",
+  "subtitles.luminous_monsters.cold_skeleton.hurt": "Cold Skeleton hurts",
+  "subtitles.luminous_monsters.cold_skeleton.death": "Cold Skeleton dies",
+  "subtitles.luminous_monsters.crimson_walker.growl": "Crimson Walker growls",
+  "subtitles.luminous_monsters.crimson_walker.explosion": "Crimson Walker explodes"
 }

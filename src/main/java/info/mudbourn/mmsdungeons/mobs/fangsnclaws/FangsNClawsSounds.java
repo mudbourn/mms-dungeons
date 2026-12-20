@@ -61,6 +61,24 @@ public final class FangsNClawsSounds {
     public static SoundEvent PURPLE_WORM_HIDE;
     public static SoundEvent PURPLE_WORM_ARM_EMERGE;
     public static SoundEvent PURPLE_WORM_ARM_DIG;
+    public static SoundEvent BABY_WILD_WOLF_AMBIENT;
+    public static SoundEvent BABY_WILD_WOLF_HURT;
+    public static SoundEvent BABY_WILD_WOLF_DEATH;
+    public static SoundEvent GHOST_HURT;
+    public static SoundEvent GHOST_DEATH;
+    public static SoundEvent NIGHTMARE_HORSE_AMBIENT;
+    public static SoundEvent NIGHTMARE_HORSE_HURT;
+    public static SoundEvent NIGHTMARE_HORSE_DEATH;
+    public static SoundEvent EVIL_BAT_AMBIENT;
+    public static SoundEvent EVIL_BAT_HURT;
+    public static SoundEvent EVIL_BAT_DEATH;
+    public static SoundEvent HORSE_BAT_AMBIENT;
+    public static SoundEvent HORSE_BAT_HURT;
+    public static SoundEvent HORSE_BAT_DEATH;
+    public static SoundEvent SILVER_SKELETON_AMBIENT;
+    public static SoundEvent SILVER_SKELETON_HURT;
+    public static SoundEvent SILVER_SKELETON_DEATH;
+    public static SoundEvent SCORPION_AMBIENT;
 
     private FangsNClawsSounds() {
     }
@@ -120,6 +138,24 @@ public final class FangsNClawsSounds {
         PURPLE_WORM_HIDE = register("purple_worm_hide");
         PURPLE_WORM_ARM_EMERGE = register("purple_worm_arm_emerge");
         PURPLE_WORM_ARM_DIG = register("purple_worm_arm_dig");
+        BABY_WILD_WOLF_AMBIENT = register("baby_wild_wolf_ambient");
+        BABY_WILD_WOLF_HURT = register("baby_wild_wolf_hurt");
+        BABY_WILD_WOLF_DEATH = register("baby_wild_wolf_death");
+        GHOST_HURT = register("ghost_hurt");
+        GHOST_DEATH = register("ghost_death");
+        NIGHTMARE_HORSE_AMBIENT = register("nightmare_horse_ambient");
+        NIGHTMARE_HORSE_HURT = register("nightmare_horse_hurt");
+        NIGHTMARE_HORSE_DEATH = register("nightmare_horse_death");
+        EVIL_BAT_AMBIENT = register("evil_bat_ambient");
+        EVIL_BAT_HURT = register("evil_bat_hurt");
+        EVIL_BAT_DEATH = register("evil_bat_death");
+        HORSE_BAT_AMBIENT = register("horse_bat_ambient");
+        HORSE_BAT_HURT = register("horse_bat_hurt");
+        HORSE_BAT_DEATH = register("horse_bat_death");
+        SILVER_SKELETON_AMBIENT = register("silver_skeleton_ambient");
+        SILVER_SKELETON_HURT = register("silver_skeleton_hurt");
+        SILVER_SKELETON_DEATH = register("silver_skeleton_death");
+        SCORPION_AMBIENT = register("scorpion_ambient");
     }
 
     private static SoundEvent register(String name) {

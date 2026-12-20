@@ -59,12 +59,12 @@
   "item.minecraft.splash_potion.effect.kobold_amethyst": "Amethyst Splash Potion of Healing",
   "item.minecraft.lingering_potion.effect.kobold_amethyst": "Amethyst Lingering Potion of Healing",
   "trim_pattern.kobolds.kobold": "Kobold",
-  "sound.kobolds.kobold_death": "I died!",
-  "sound.kobolds.kobold_idle": "Kobold Here!",
-  "sound.kobolds.kobold_hurt": "Ow!",
-  "sound.kobolds.kobold_purr": "Churr!",
-  "sound.kobolds.kobold_trade": "Good, deal!",
-  "sound.kobolds.kobold_yip": "Yip!",
+  "sound.kobolds.kobold_death": "Kobold dies",
+  "sound.kobolds.kobold_idle": "Kobold chatters",
+  "sound.kobolds.kobold_hurt": "Kobold hurts",
+  "sound.kobolds.kobold_purr": "Kobold churrs",
+  "sound.kobolds.kobold_trade": "Kobold trades",
+  "sound.kobolds.kobold_yip": "Kobold yips",
   "sound.kobolds.music_kobblestone": "Soft Music",
   "subtitles.kobolds.skelebold.idle": "Skelebold rattles",
   "subtitles.kobolds.skelebold.hurt": "Skelebold hurts",
@@ -75,5 +75,7 @@
   "subtitles.kobolds.zombold.idle": "Zombold groans",
   "subtitles.kobolds.zombold.hurt": "Zombold hurts",
   "subtitles.kobolds.zombold.death": "Zombold dies",
-  "tooltip.credit.kobolds": "Kobolds"
+  "tooltip.credit.kobolds": "Kobolds",
+  "subtitles.kobolds.kobold.shoot": "Kobold shoots",
+  "subtitles.kobolds.kobold.throw": "Kobold throws"
 }

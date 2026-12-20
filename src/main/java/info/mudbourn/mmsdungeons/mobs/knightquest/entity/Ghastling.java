@@ -1,10 +1,10 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest.entity;
 
+import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -45,7 +45,7 @@ public class Ghastling extends Monster {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 0.5, this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
-        level.playSound(null, this.blockPosition(), SoundEvents.VEX_HURT, SoundSource.HOSTILE, 1.0f, 1.0f);
+        level.playSound(null, this.blockPosition(), KnightQuestSounds.GHASTLING_HURT, SoundSource.HOSTILE, 1.0f, 1.0f);
         for (Player player : level.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(SHOVE_RANGE))) {
             Vec3 push = player.position().subtract(this.position()).normalize().scale(0.4);
             player.push(push.x, push.y + 0.5, push.z);

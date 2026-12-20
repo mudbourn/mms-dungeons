@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest.entity;
 
 import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestItems;
+import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -197,12 +198,12 @@ public class Samhain extends TamableAnimal {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ALLAY_DEATH;
+        return KnightQuestSounds.SAMHAIN_DEATH;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ALLAY_HURT;
+        return KnightQuestSounds.SAMHAIN_HURT;
     }
 
     @Override

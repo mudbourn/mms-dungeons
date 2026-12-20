@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.luminous.entity;
 
+import info.mudbourn.mmsdungeons.mobs.luminous.LuminousSounds;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -7,7 +8,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.skeleton.Skeleton;
 import net.minecraft.world.level.Level;
 
-// A skeleton with a stray's voice.
 public class ColdSkeleton extends Skeleton {
 
     public ColdSkeleton(EntityType<? extends ColdSkeleton> type, Level level) {
@@ -16,17 +16,17 @@ public class ColdSkeleton extends Skeleton {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.STRAY_AMBIENT;
+        return LuminousSounds.COLD_SKELETON_AMBIENT;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.STRAY_HURT;
+        return LuminousSounds.COLD_SKELETON_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.STRAY_DEATH;
+        return LuminousSounds.COLD_SKELETON_DEATH;
     }
 
     @Override

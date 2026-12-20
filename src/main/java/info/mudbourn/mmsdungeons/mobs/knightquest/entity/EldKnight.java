@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest.entity;
 
 import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestMobs;
+import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -160,12 +161,12 @@ public class EldKnight extends Monster {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.IRON_GOLEM_DEATH;
+        return KnightQuestSounds.ELD_KNIGHT_DEATH;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.IRON_GOLEM_HURT;
+        return KnightQuestSounds.ELD_KNIGHT_HURT;
     }
 
     @Override
