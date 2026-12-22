@@ -77,5 +77,8 @@
   "subtitles.kobolds.zombold.death": "Zombold dies",
   "tooltip.credit.kobolds": "Kobolds",
   "subtitles.kobolds.kobold.shoot": "Kobold shoots",
-  "subtitles.kobolds.kobold.throw": "Kobold throws"
+  "subtitles.kobolds.kobold.throw": "Kobold throws",
+  "subtitles.kobolds.kobold.convert": "Kobold turns into a Zombold",
+  "subtitles.kobolds.zombold.cure_start": "Zombold starts to recover",
+  "subtitles.kobolds.zombold.cured": "Zombold is cured"
 }

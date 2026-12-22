@@ -112,6 +112,7 @@
   "sound.orpiment.craw_eat": "Craw chomps",
   "sound.orpiment.craw_tired": "Craw tires",
   "sound.orpiment.craw_dash": "Craw dashes",
+  "sound.orpiment.craw_lay_egg": "Craw lays an egg",
   "trim_pattern.orpiment.shine": "Shine",
   "tooltip.credit.orpiment": "Orpiment"
 }

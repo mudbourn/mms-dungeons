@@ -1,10 +1,10 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest.entity;
 
+import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -49,7 +49,14 @@ public class Ghosty extends Monster {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 0.5, this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
-        level.playSound(null, this.blockPosition(), SoundEvents.FOX_SCREECH, SoundSource.HOSTILE, 1.0f, 1.0f);
+        level.playSound(
+            null,
+            this.blockPosition(),
+            KnightQuestSounds.GHOSTY_VANISH,
+            SoundSource.HOSTILE,
+            1.0f,
+            1.0f
+        );
         this.remove(Entity.RemovalReason.KILLED);
         return false;
     }

@@ -195,5 +195,68 @@
         "type": "event"
       }
     ]
+  },
+  "gremlin_enrage": {
+    "subtitle": "subtitles.knightquest.gremlin.enrage",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.prepare_summon",
+        "type": "event"
+      }
+    ]
+  },
+  "swampman_enrage": {
+    "subtitle": "subtitles.knightquest.swampman.enrage",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.prepare_summon",
+        "type": "event"
+      }
+    ]
+  },
+  "eld_knight_summon_bombs": {
+    "subtitle": "subtitles.knightquest.eld_knight.summon_bombs",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.prepare_summon",
+        "type": "event"
+      }
+    ]
+  },
+  "netherman_cast_clones": {
+    "subtitle": "subtitles.knightquest.netherman.cast_clones",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.prepare_summon",
+        "type": "event"
+      }
+    ]
+  },
+  "netherman_teleport": {
+    "subtitle": "subtitles.knightquest.netherman.teleport",
+    "sounds": [
+      {
+        "name": "minecraft:entity.enderman.teleport",
+        "type": "event"
+      }
+    ]
+  },
+  "netherman_summoned": {
+    "subtitle": "subtitles.knightquest.netherman.summoned",
+    "sounds": [
+      {
+        "name": "minecraft:entity.wither.spawn",
+        "type": "event"
+      }
+    ]
+  },
+  "ghosty_vanish": {
+    "subtitle": "subtitles.knightquest.ghosty.vanish",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.screech",
+        "type": "event"
+      }
+    ]
   }
 }

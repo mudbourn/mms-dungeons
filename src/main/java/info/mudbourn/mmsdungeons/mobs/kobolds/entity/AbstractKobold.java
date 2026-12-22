@@ -321,7 +321,11 @@ public abstract class AbstractKobold extends AgeableMob implements CrossbowAttac
     @Override
     public void die(DamageSource source) {
         if (source.getDirectEntity() instanceof Zombie && !this.isBaby() && this.level() instanceof ServerLevel) {
-            this.playSound(SoundEvents.ZOMBIE_VILLAGER_CONVERTED, 1.0f, 1.0f);
+            this.playSound(
+                KoboldSounds.KOBOLD_CONVERT,
+                1.0f,
+                1.0f
+            );
             if (this.getOffhandItem().is(Items.POTION)) {
                 this.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
             }

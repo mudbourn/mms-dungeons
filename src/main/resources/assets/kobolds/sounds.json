@@ -266,5 +266,32 @@
         "type": "event"
       }
     ]
+  },
+  "kobold_convert": {
+    "subtitle": "subtitles.kobolds.kobold.convert",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.converted",
+        "type": "event"
+      }
+    ]
+  },
+  "zombold_cure_start": {
+    "subtitle": "subtitles.kobolds.zombold.cure_start",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.cure",
+        "type": "event"
+      }
+    ]
+  },
+  "zombold_cured": {
+    "subtitle": "subtitles.kobolds.zombold.cured",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.converted",
+        "type": "event"
+      }
+    ]
   }
 }

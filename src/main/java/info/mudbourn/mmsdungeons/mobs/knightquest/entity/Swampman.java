@@ -95,7 +95,15 @@ public class Swampman extends Monster implements RangedAttackMob {
             return;
         }
         if (this.getPhase() == 1 && this.getHealth() < this.getMaxHealth() * 0.5) {
-            this.level().playSound(null, this.blockPosition(), SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.HOSTILE, 1.0f, 1.0f);
+            this.level().playSound(
+                null,
+                this.blockPosition(),
+                KnightQuestSounds.SWAMPMAN_ENRAGE,
+                SoundSource.HOSTILE,
+                1.0f,
+                1.0f
+            );
+
             this.entityData.set(PHASE, 2);
         }
     }

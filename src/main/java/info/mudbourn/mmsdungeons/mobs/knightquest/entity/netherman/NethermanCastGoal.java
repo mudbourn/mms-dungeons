@@ -22,7 +22,14 @@ public class NethermanCastGoal extends Goal {
     public enum Spell {
         FLAME(1, 200, Netherman.ACTION_FLAME, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundEvents.FIRECHARGE_USE, ParticleTypes.FLAME),
         ICE(2, 200, Netherman.ACTION_FLAME, SoundEvents.POWDER_SNOW_BREAK, KnightQuestSounds.NETHERMAN_CAST_ICE, ParticleTypes.SNOWFLAKE),
-        CLONES(2, 300, Netherman.ACTION_CLONES, SoundEvents.POWDER_SNOW_BREAK, SoundEvents.EVOKER_PREPARE_SUMMON, ParticleTypes.SNOWFLAKE),
+        CLONES(
+            2,
+            300,
+            Netherman.ACTION_CLONES,
+            SoundEvents.POWDER_SNOW_BREAK,
+            KnightQuestSounds.NETHERMAN_CAST_CLONES,
+            ParticleTypes.SNOWFLAKE
+        ),
         DARKNESS(3, 200, Netherman.ACTION_DARKNESS, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundEvents.FIRECHARGE_USE, ParticleTypes.SMOKE);
 
         private final int phase;
@@ -165,7 +172,16 @@ public class NethermanCastGoal extends Goal {
             clone.snapTo(spot.x, spot.y, spot.z, this.netherman.getRandom().nextFloat() * 360.0f, 0.0f);
             level.addFreshEntity(clone);
             level.sendParticles(ParticleTypes.SNOWFLAKE, spot.x, spot.y + 1.0, spot.z, 20, 0.5, 1.0, 0.5, 0.1);
-            level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 1.0f, 1.0f);
+            level.playSound(
+                null,
+                spot.x,
+                spot.y,
+                spot.z,
+                KnightQuestSounds.NETHERMAN_TELEPORT,
+                SoundSource.BLOCKS,
+                1.0f,
+                1.0f
+            );
         }
     }
 }

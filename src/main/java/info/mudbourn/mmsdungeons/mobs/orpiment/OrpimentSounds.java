@@ -58,6 +58,7 @@ public final class OrpimentSounds {
     public static SoundEvent CRAW_EAT;
     public static SoundEvent CRAW_TIRED;
     public static SoundEvent CRAW_DASH;
+    public static SoundEvent CRAW_LAY_EGG;
 
     public static SoundType AMBER;
     public static SoundType LIGNITE;
@@ -118,6 +119,7 @@ public final class OrpimentSounds {
         CRAW_EAT = register("craw_eat");
         CRAW_TIRED = register("craw_tired");
         CRAW_DASH = register("craw_dash");
+        CRAW_LAY_EGG = register("craw_lay_egg");
         AMBER = new SoundType(
             1.0f,
             1.0f,

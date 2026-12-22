@@ -2,6 +2,7 @@ package info.mudbourn.mmsdungeons.mobs.knightquest.block;
 
 import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestItems;
 import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestMobs;
+import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -119,7 +120,14 @@ public class GreatChaliceBlock extends Block {
             level.setBlock(pos, state.setValue(ESSENCE, 0), 3);
             stack.consume(1, player);
             KnightQuestMobs.NETHERMAN.spawn(server, pos.above(), EntitySpawnReason.MOB_SUMMONED);
-            level.playSound(null, pos, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1.0f, 1.0f);
+            level.playSound(
+                null,
+                pos,
+                KnightQuestSounds.NETHERMAN_SUMMONED,
+                SoundSource.HOSTILE,
+                1.0f,
+                1.0f
+            );
             server.sendParticles(ParticleTypes.PORTAL, pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 0.5, 60, 0.6, 1.0, 0.6, 0.5);
         }
         return InteractionResult.SUCCESS;

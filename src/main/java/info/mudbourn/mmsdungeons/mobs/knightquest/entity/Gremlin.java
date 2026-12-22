@@ -132,7 +132,16 @@ public class Gremlin extends Monster {
         if (this.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.ANGRY_VILLAGER, this.getX(), this.getY() + 0.8, this.getZ(), 6, 0.4, 0.4, 0.4, 0.0);
         }
-        this.level().playSound(null, this.blockPosition(), SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.HOSTILE, 1.0f, 1.0f);
+
+        this.level().playSound(
+            null,
+            this.blockPosition(),
+            KnightQuestSounds.GREMLIN_ENRAGE,
+            SoundSource.HOSTILE,
+            1.0f,
+            1.0f
+        );
+
         if (this.entityData.get(SHIELDER)) {
             this.spawnShield();
         } else {

@@ -380,7 +380,11 @@ public class Craw extends AbstractHorse {
         ItemEntity egg = new ItemEntity(level, this.getX(), this.getY(), this.getZ(), new ItemStack(OrpimentBlocks.CRAW_EGG));
         egg.setDefaultPickUpDelay();
         this.finalizeSpawnChildFromBreeding(level, mate, null);
-        this.playSound(SoundEvents.SNIFFER_EGG_PLOP, 1.0f, (this.random.nextFloat() - this.random.nextFloat()) * 0.2f + 0.5f);
+        this.playSound(
+            OrpimentSounds.CRAW_LAY_EGG,
+            1.0f,
+            (this.random.nextFloat() - this.random.nextFloat()) * 0.2f + 0.5f
+        );
         level.addFreshEntity(egg);
     }
 

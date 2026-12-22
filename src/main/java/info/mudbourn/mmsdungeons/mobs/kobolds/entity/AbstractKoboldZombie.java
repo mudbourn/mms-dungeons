@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.kobolds.entity;
 
+import info.mudbourn.mmsdungeons.mobs.kobolds.KoboldSounds;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.entity.ai.goal.ZombieAttackGoal;
@@ -10,7 +11,6 @@ import info.mudbourn.mmsdungeons.mobs.kobolds.KoboldItems;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
@@ -145,7 +145,11 @@ public abstract class AbstractKoboldZombie extends Zombie implements CrossbowAtt
                 this.entityData.set(DATA_CONVERTING, true);
             }
         } else if (this.convert == 1) {
-            this.playSound(SoundEvents.ZOMBIE_VILLAGER_CONVERTED, 1.0f, 1.0f);
+            this.playSound(
+                KoboldSounds.ZOMBOLD_CURED,
+                1.0f,
+                1.0f
+            );
             this.convertTo(this.getZomboType().cured(), ConversionParams.single(this, true, true), cured -> cured.setCanPickUpLoot(true));
         }
     }
@@ -163,7 +167,11 @@ public abstract class AbstractKoboldZombie extends Zombie implements CrossbowAtt
             };
             held.consume(1, player);
             player.swing(hand, held.getAttackAnimation(), true);
-            this.playSound(SoundEvents.ZOMBIE_VILLAGER_CURE, 1.0f, 1.0f);
+            this.playSound(
+                KoboldSounds.ZOMBOLD_CURE_START,
+                1.0f,
+                1.0f
+            );
             this.removeEffect(MobEffects.WEAKNESS);
             this.addEffect(new MobEffectInstance(MobEffects.STRENGTH, ticks, strength));
             this.convert = ticks;

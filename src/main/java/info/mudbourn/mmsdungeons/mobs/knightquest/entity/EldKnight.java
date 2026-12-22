@@ -116,7 +116,15 @@ public class EldKnight extends Monster {
             }
         }
         level.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() - 0.1, this.getZ(), 120, 4.0, 0.05, 4.0, 0.0);
-        level.playSound(null, this.blockPosition(), SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.BLOCKS, 1.0f, 1.0f);
+
+        level.playSound(
+            null,
+            this.blockPosition(),
+            KnightQuestSounds.ELD_KNIGHT_SUMMON_BOMBS,
+            SoundSource.BLOCKS,
+            1.0f,
+            1.0f
+        );
     }
 
     private BlockPos bombSpot(ServerLevel level, double dx, double dz) {

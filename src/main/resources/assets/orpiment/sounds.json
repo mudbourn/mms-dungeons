@@ -794,5 +794,14 @@
         "stream": false
       }
     ]
+  },
+  "craw_lay_egg": {
+    "subtitle": "sound.orpiment.craw_lay_egg",
+    "sounds": [
+      {
+        "name": "minecraft:block.sniffer_egg.plop",
+        "type": "event"
+      }
+    ]
   }
 }

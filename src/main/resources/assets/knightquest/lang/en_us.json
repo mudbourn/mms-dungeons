@@ -68,5 +68,12 @@
   "subtitles.knightquest.ghastling.hurt": "Ghastling hurts",
   "subtitles.knightquest.bad_patch.hurt": "Bad Patch hurts",
   "subtitles.knightquest.bad_patch.death": "Bad Patch dies",
-  "subtitles.knightquest.netherman.cast_ice": "Netherman casts frost"
+  "subtitles.knightquest.netherman.cast_ice": "Netherman casts frost",
+  "subtitles.knightquest.gremlin.enrage": "Gremlin flies into a rage",
+  "subtitles.knightquest.swampman.enrage": "Swampman flies into a rage",
+  "subtitles.knightquest.eld_knight.summon_bombs": "Eld Knight summons bombs",
+  "subtitles.knightquest.netherman.cast_clones": "Netherman summons clones",
+  "subtitles.knightquest.netherman.teleport": "Netherman teleports",
+  "subtitles.knightquest.netherman.summoned": "Netherman is summoned",
+  "subtitles.knightquest.ghosty.vanish": "Ghosty vanishes"
 }

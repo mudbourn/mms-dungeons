@@ -1,9 +1,9 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest.entity.netherman;
 
+import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuestSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -64,8 +64,26 @@ public final class NethermanSpots {
         if (!(entity.level() instanceof ServerLevel level)) {
             return;
         }
-        level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 1.0f, 1.0f);
+        level.playSound(
+            null,
+            entity.getX(),
+            entity.getY(),
+            entity.getZ(),
+            KnightQuestSounds.NETHERMAN_TELEPORT,
+            SoundSource.HOSTILE,
+            1.0f,
+            1.0f
+        );
         entity.teleportTo(spot.x, spot.y, spot.z);
-        level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 1.0f, 1.0f);
+        level.playSound(
+            null,
+            spot.x,
+            spot.y,
+            spot.z,
+            KnightQuestSounds.NETHERMAN_TELEPORT,
+            SoundSource.HOSTILE,
+            1.0f,
+            1.0f
+        );
     }
 }
