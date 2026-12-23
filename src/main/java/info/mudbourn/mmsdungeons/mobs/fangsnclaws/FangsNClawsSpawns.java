@@ -55,8 +55,6 @@ public final class FangsNClawsSpawns {
         monster(BiomeSelectors.includeByKey(Biomes.CRIMSON_FOREST, Biomes.NETHER_WASTES), FangsNClawsMobs.NIGHTMARE_HORSE, 6, 1, 1);
         monster(BiomeSelectors.includeByKey(Biomes.SOUL_SAND_VALLEY), FangsNClawsMobs.GHOST, 15, 1, 1);
         monster(BiomeSelectors.tag(DUNGEON_GRASSY), FangsNClawsMobs.WILD_WOLF, 20, 2, 4);
-        monster(BiomeSelectors.tag(DUNGEON_GRASSY), FangsNClawsMobs.ZOMBIE_HORSE, 10, 1, 2);
-        monster(BiomeSelectors.tag(DUNGEON_GRASSY), FangsNClawsMobs.SKELETON_HORSE, 10, 1, 2);
         monster(BiomeSelectors.tag(DUNGEON_GRASSY), FangsNClawsMobs.OWLBEAR, 8, 1, 1);
         monster(BiomeSelectors.tag(DUNGEON_GRASSY), FangsNClawsMobs.GOLEM, 6, 1, 1);
         monster(BiomeSelectors.tag(CAVE_MONSTERS), FangsNClawsMobs.GOBLIN, 25, 3, 10);

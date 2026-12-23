@@ -1,18 +1,25 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws.entity;
 
+import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClawsSounds;
 import info.mudbourn.mmsrendercommon.trigger.GeoTriggers;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -20,6 +27,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
@@ -27,11 +36,15 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-// A fire-proof horse that backs away, then charges down its target and sets whatever it hits alight.
-public class NightmareHorse extends HorseMob {
+public class NightmareHorse extends TamableHorse {
 
     private static final EntityDataAccessor<Integer> VARIANT =
         SynchedEntityData.defineId(NightmareHorse.class, EntityDataSerializers.INT);
+
+    private static final TagKey<DamageType> MAGIC = TagKey.create(
+        Registries.DAMAGE_TYPE,
+        MmsDungeons.id("magic_attacks")
+    );
 
     private static final double CHARGE_SPEED = 0.55;
     private static final double BACKUP_SPEED = 0.12;
@@ -43,6 +56,8 @@ public class NightmareHorse extends HorseMob {
     private static final double CHARGE_KNOCKBACK = 1.2;
     private static final float CHARGE_FIRE_SECONDS = 4.0f;
     private static final double HIT_MARGIN = 0.4;
+    private static final float MAGIC_WEAKNESS = 2.0f;
+    private static final double GALLOP_SPEED = 0.36;
 
     private final Set<UUID> struck = new HashSet<>();
     private int chargeCooldown;
@@ -72,8 +87,41 @@ public class NightmareHorse extends HorseMob {
     }
 
     @Override
+    protected boolean isTreat(ItemStack stack) {
+        return stack.is(Items.BLAZE_POWDER);
+    }
+
+    @Override
+    protected double gallopSpeed() {
+        return GALLOP_SPEED;
+    }
+
+    @Override
     public boolean isBusy() {
         return super.isBusy() || this.windup > 0 || this.charge > 0;
+    }
+
+    @Override
+    public boolean isInvulnerableTo(ServerLevel level, DamageSource source) {
+        return isArrow(source) || super.isInvulnerableTo(level, source);
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return super.hurtServer(
+            level,
+            source,
+            source.is(MAGIC) ? damage * MAGIC_WEAKNESS : damage
+        );
+    }
+
+    private static boolean isArrow(DamageSource source) {
+        if (source.is(MAGIC)) {
+            return false;
+        }
+
+        Entity projectile = source.getDirectEntity();
+        return source.is(DamageTypes.ARROW) || projectile != null && projectile.is(EntityTypeTags.ARROWS);
     }
 
     @Override
@@ -86,6 +134,11 @@ public class NightmareHorse extends HorseMob {
     public void tick() {
         super.tick();
         if (!(this.level() instanceof ServerLevel level)) {
+            return;
+        }
+        if (this.isTamed()) {
+            this.windup = 0;
+            this.charge = 0;
             return;
         }
         if (this.chargeCooldown > 0) {

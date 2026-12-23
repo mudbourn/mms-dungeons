@@ -37,6 +37,7 @@
     "SanctuaryRestoreMixin",
     "SealedPocketMixin",
     "ServerLevelStructureCheckAccessor",
+    "UndergroundWorldsRegionMixin",
     "VoronoiGeneratorAccessor"
   ],
   "client": [],

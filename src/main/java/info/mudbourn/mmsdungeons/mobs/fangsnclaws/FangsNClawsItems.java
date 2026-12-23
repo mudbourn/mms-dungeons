@@ -101,8 +101,8 @@ public final class FangsNClawsItems {
         spawnEgg("nether_scorpion_spawn_egg", FangsNClawsMobs.NETHER_SCORPION);
         spawnEgg("baby_scorpion_spawn_egg", FangsNClawsMobs.BABY_SCORPION);
         spawnEgg("werewolf_spawn_egg", FangsNClawsMobs.WEREWOLF);
-        spawnEgg("zombie_horse_spawn_egg", FangsNClawsMobs.ZOMBIE_HORSE);
-        spawnEgg("skeleton_horse_spawn_egg", FangsNClawsMobs.SKELETON_HORSE);
+        vaultedEgg("zombie_horse_spawn_egg", FangsNClawsMobs.ZOMBIE_HORSE);
+        vaultedEgg("skeleton_horse_spawn_egg", FangsNClawsMobs.SKELETON_HORSE);
         spawnEgg("nightmare_horse_spawn_egg", FangsNClawsMobs.NIGHTMARE_HORSE);
         spawnEgg("horse_bat_spawn_egg", FangsNClawsMobs.HORSE_BAT);
         spawnEgg("golem_spawn_egg", FangsNClawsMobs.GOLEM);
@@ -130,6 +130,14 @@ public final class FangsNClawsItems {
 
     private static void spawnEgg(String name, EntityType<?> type) {
         register(name, properties(name).spawnEgg(type), SpawnEggItem::new);
+    }
+
+    private static void vaultedEgg(String name, EntityType<?> type) {
+        Registry.register(
+            BuiltInRegistries.ITEM,
+            FangsNClaws.id(name),
+            new SpawnEggItem(properties(name).spawnEgg(type))
+        );
     }
 
     static Item.Properties properties(String name) {

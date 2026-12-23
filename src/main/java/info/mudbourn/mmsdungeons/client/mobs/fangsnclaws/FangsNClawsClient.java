@@ -32,7 +32,6 @@ public final class FangsNClawsClient {
     private static final double DRIFT_SPEED = 0.05;
     private static final double STEP_SPEED = 0.01;
     private static final double OWLBEAR_RUN_SPEED = 0.21;
-    private static final double FLAP_RISE = 0.03;
     private static final String[] WOLF_COATS =
         {"wild_wolf", "wild_wolf_brown", "wild_wolf_dark_gray", "wild_wolf_gray", "wild_wolf_white"};
     private static final String[] BABY_WOLF_COATS = {
@@ -133,7 +132,7 @@ public final class FangsNClawsClient {
             if (!(context.holder() instanceof HorseBat bat) || !bat.isFlying()) {
                 return null;
             }
-            return bat.getDeltaMovement().y > FLAP_RISE ? "fly_flap" : "fly_hovering";
+            return "fly_hovering";
         });
     }
 
@@ -187,7 +186,7 @@ public final class FangsNClawsClient {
             "baby_scorpion",
             baby -> Look.skin(BABY_SCORPION_COATS[coat(baby, BABY_SCORPION_COATS.length)], null)
         );
-        skinned(
+        horse(
             FangsNClawsMobs.NIGHTMARE_HORSE,
             "nightmare_horse",
             horse -> Look.skin(NIGHTMARE_COATS[horse.getVariant()], null)
@@ -204,7 +203,11 @@ public final class FangsNClawsClient {
         geo(FangsNClawsMobs.NETHER_SCORPION, "nether_scorpion");
         geo(FangsNClawsMobs.ZOMBIE_HORSE, "zombie_horse");
         geo(FangsNClawsMobs.SKELETON_HORSE, "skeleton_horse");
-        geo(FangsNClawsMobs.HORSE_BAT, "horse_bat");
+        horse(
+            FangsNClawsMobs.HORSE_BAT,
+            "horse_bat",
+            bat -> Look.skin("horse_bat", "horse_bat_eyes")
+        );
         EntityRendererRegistry.register(FangsNClawsMobs.FEATHER_PROJECTILE, FeatherProjectileRenderer::new);
         EntityRendererRegistry.register(
             FangsNClawsMobs.GOLEM,
@@ -261,6 +264,17 @@ public final class FangsNClawsClient {
         EntityRendererRegistry.register(
             type,
             context -> new FangsGeoRenderer<T>(context, FangsNClaws.id(definition), looks)
+        );
+    }
+
+    private static <T extends LivingEntity> void horse(
+        EntityType<? extends T> type,
+        String definition,
+        Function<T, Look> looks
+    ) {
+        EntityRendererRegistry.register(
+            type,
+            context -> new HorseGeoRenderer<T>(context, FangsNClaws.id(definition), looks)
         );
     }
 

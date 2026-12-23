@@ -277,8 +277,6 @@ public final class FangsNClawsMobs {
         place(FROST_SCORPION, FangsNClawsSpawns.Region.ANY);
         place(NETHER_SCORPION, FangsNClawsSpawns.Region.BELOW_SANCTUARY);
         place(WEREWOLF, FangsNClawsSpawns.Region.BELOW_SANCTUARY);
-        place(ZOMBIE_HORSE, FangsNClawsSpawns.Region.ANY);
-        place(SKELETON_HORSE, FangsNClawsSpawns.Region.ANY);
         place(NIGHTMARE_HORSE, FangsNClawsSpawns.Region.BELOW_SANCTUARY);
         place(HORSE_BAT, FangsNClawsSpawns.Region.BELOW_SANCTUARY);
         place(GOLEM, FangsNClawsSpawns.Region.ANY);

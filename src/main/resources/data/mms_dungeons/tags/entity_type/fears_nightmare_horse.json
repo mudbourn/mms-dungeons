@@ -1,0 +1,102 @@
+{
+  "values": [
+    "#minecraft:zombies",
+    "#minecraft:skeletons",
+    {
+      "id": "luminous_monsters:cherry_skeleton",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:cherry_zombie",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:dark_oak_skeleton",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:dark_oak_zombie",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:hollow_skeleton",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:icy_skeleton",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:icy_zombie",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:miner_skeleton",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:miner_zombie",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:revenant_skeleton",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:savanna_skeleton",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:savanna_zombie",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:sunken_skeleton",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:swamp_skeleton",
+      "required": false
+    },
+    {
+      "id": "luminous_monsters:swamp_zombie",
+      "required": false
+    },
+    {
+      "id": "fangs_n_claws:silver_skeleton",
+      "required": false
+    },
+    {
+      "id": "kobolds:kobold_skeleton",
+      "required": false
+    },
+    {
+      "id": "kobolds:kobold_zombie",
+      "required": false
+    },
+    {
+      "id": "aerialhell:mummy",
+      "required": false
+    },
+    {
+      "id": "aerialhell:verdigris_zombie",
+      "required": false
+    },
+    {
+      "id": "undergroundworlds:frozen_zombie",
+      "required": false
+    },
+    {
+      "id": "undergroundworlds:glow_bogged",
+      "required": false
+    },
+    {
+      "id": "undergroundworlds:jungle_zombie",
+      "required": false
+    },
+    {
+      "id": "undergroundworlds:wrapped",
+      "required": false
+    }
+  ]
+}

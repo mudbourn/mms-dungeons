@@ -22,6 +22,7 @@ public final class FangsNClaws {
         FangsNClawsItems.register();
         FangsNClawsArmor.register();
         FangsNClawsSpawns.register();
+        NightmareFear.register();
         MimicChests.register();
         TotemOfFrost.register();
     }

@@ -5,9 +5,11 @@ import net.minecraft.world.entity.ai.goal.GoalSelector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-// Opens a mob's target goal list to code that adds goals after the mob is built.
 @Mixin(Mob.class)
 public interface MobAccessor {
+
+    @Accessor("goalSelector")
+    GoalSelector mmsDungeons$getGoalSelector();
 
     @Accessor("targetSelector")
     GoalSelector mmsDungeons$getTargetSelector();
