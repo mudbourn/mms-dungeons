@@ -261,6 +261,9 @@ public final class DungeonPortals {
 
     private static void openExit(ServerLevel dungeon, GlobalPos surface) {
         LabyrinthExit.Plan plan = LabyrinthExit.plan(surface.pos().getX(), surface.pos().getZ());
+        if (plan != null) {
+            LabyrinthSites.reserve(plan.site());
+        }
         ChunkPos chunk = plan == null ? exitChunk(dungeon.getRandom()) : plan.chunk();
         dungeon.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, chunk, EXIT_LOAD_RADIUS).whenCompleteAsync(
             (loaded, error) -> {

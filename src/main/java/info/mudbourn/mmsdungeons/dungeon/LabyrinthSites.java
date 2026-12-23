@@ -44,6 +44,7 @@ public final class LabyrinthSites {
     private static volatile Map<Long, Integer> masks = new ConcurrentHashMap<>();
     private static volatile boolean ready;
     private static volatile Set<Long> anchored = Set.of();
+    private static volatile Set<Long> reserved = Set.of();
 
     private static final long START_SALT = 0x7374617274L;
     private static final long KEEP_SALT = 0x6B656570L;
@@ -102,6 +103,7 @@ public final class LabyrinthSites {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ready = false;
             anchored = Set.of();
+            reserved = Set.of();
         });
     }
 
@@ -111,13 +113,30 @@ public final class LabyrinthSites {
     }
 
     public static void anchor(Collection<BlockPos> exits) {
-        Set<Long> keys = new HashSet<>();
+        Set<Long> keys = new HashSet<>(reserved);
         for (BlockPos exit : exits) {
             Site site = siteAt(exit.getX(), exit.getZ());
             if (site != null) {
                 keys.add(site.key());
             }
         }
+        setAnchored(keys);
+    }
+
+    public static void reserve(Site site) {
+        Set<Long> held = new HashSet<>(reserved);
+        held.add(site.key());
+        reserved = Set.copyOf(held);
+        Set<Long> keys = new HashSet<>(anchored);
+        keys.add(site.key());
+        setAnchored(keys);
+    }
+
+    public static void reserveAnchored() {
+        reserved = anchored;
+    }
+
+    private static void setAnchored(Set<Long> keys) {
         Set<Long> before = anchored;
         anchored = Set.copyOf(keys);
         for (long key : keys) {

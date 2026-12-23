@@ -68,7 +68,7 @@ public final class PortalLinks extends SavedData {
     public void clear() {
         bySurface.clear();
         byExit.clear();
-        LabyrinthSites.anchor(List.of());
+        LabyrinthSites.reserveAnchored();
         setDirty();
     }
 
