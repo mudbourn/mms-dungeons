@@ -2,6 +2,7 @@ package info.mudbourn.mmsdungeons;
 
 import info.mudbourn.mmsdungeons.aerialhell.AerialHellPortals;
 import info.mudbourn.mmsdungeons.aerialhell.AerialHellVoid;
+import info.mudbourn.mmsdungeons.census.SeedCensus;
 import info.mudbourn.mmsdungeons.corpse.Corpses;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.dungeon.DungeonFishing;
@@ -47,5 +48,6 @@ public final class MmsDungeons implements ModInitializer {
         MobRelations.register();
         Locators.register();
         SkyIslands.register();
+        SeedCensus.register();
     }
 }

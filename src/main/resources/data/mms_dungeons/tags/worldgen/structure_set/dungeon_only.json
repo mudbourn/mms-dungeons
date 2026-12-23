@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "kobolds:kobold_den",
+    "kobolds:kobold_den_pirate",
+    "mms_dungeons:cavern_abandoned_portal",
+    "mms_dungeons:ddd_labyrinth_periculum",
+    "mms_dungeons:ddd_labyrinth_sanctuary",
+    "orpiment:orpiment_arid_sanctum",
+    "orpiment:orpiment_catacombs"
+  ]
+}

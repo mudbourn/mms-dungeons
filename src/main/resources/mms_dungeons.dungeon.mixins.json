@@ -19,6 +19,7 @@
     "DepthSpawnMixin",
     "DragonSpawnSpacingMixin",
     "DungeonDifficultyMixin",
+    "DungeonOnlyStructuresMixin",
     "DungeonWeatherMixin",
     "EntityGenerationMixin",
     "GrowingPlantAccessor",

@@ -2,6 +2,7 @@ package info.mudbourn.mmsdungeons.dungeon;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import info.mudbourn.mmsdungeons.census.CensusArea;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,8 +38,6 @@ public final class OreCensus {
     private static final int TILE = 16;
     private static final int Y_BAND = 16;
     private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
-
-    private record Band(String name, int minY, int maxY) {}
 
     private static final class Tally {
         long blocks;
@@ -84,21 +83,13 @@ public final class OreCensus {
     }
 
     private static int start(CommandSourceStack source, int radius) {
-        ServerLevel level = source.getServer().getLevel(DungeonDimension.LEVEL);
-        if (level == null) {
-            source.sendFailure(Component.literal("The dungeon dimension is not loaded."));
-            return 0;
-        }
-        List<Band> bands = List.of(
-            new Band("Sanctuary", DungeonDimension.SANCTUARY_BOTTOM, level.getMaxY()),
-            new Band("Deep", DungeonDimension.PERICULUM_TOP + 1, DungeonDimension.SANCTUARY_BOTTOM - 1),
-            new Band("Periculum", level.getMinY(), DungeonDimension.PERICULUM_TOP)
-        );
+        ServerLevel level = source.getLevel();
+        List<CensusArea.Band> bands = CensusArea.bands(level);
         int centerX = ((int) Math.floor(source.getPosition().x)) >> 4;
         int centerZ = ((int) Math.floor(source.getPosition().z)) >> 4;
         Path out = source.getServer().getServerDirectory().resolve("ore_census.txt");
         int side = 2 * radius + 1;
-        source.sendSuccess(() -> Component.literal("Generating " + side * side + " dungeon chunks from the seed around chunk " + centerX + ", " + centerZ + ", none of them saved..."), false);
+        source.sendSuccess(() -> Component.literal("Generating " + side * side + " chunks from the seed around chunk " + centerX + ", " + centerZ + ", none of them saved..."), false);
         WorldGenContext context = new WorldGenContext(
             level,
             level.getChunkSource().getGenerator(),
@@ -208,7 +199,7 @@ public final class OreCensus {
             CompletableFuture.allOf(pending.toArray(CompletableFuture[]::new)).join();
         }
 
-        void run(Census census, List<Band> bands) {
+        void run(Census census, List<CensusArea.Band> bands) {
             step(ChunkStatus.BIOMES, 3, true);
             step(ChunkStatus.TERRAIN, 2, true);
             step(ChunkStatus.FEATURES, 1, false);
@@ -225,10 +216,10 @@ public final class OreCensus {
             return holder == null ? null : holder.chunk.getBlockState(new BlockPos(x, y, z));
         }
 
-        void count(int chunkX, int chunkZ, Census census, List<Band> bands) {
+        void count(int chunkX, int chunkZ, Census census, List<CensusArea.Band> bands) {
             ProtoChunk chunk = holders.get(ChunkPos.pack(chunkX, chunkZ)).chunk;
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-            for (Band band : bands) {
+            for (CensusArea.Band band : bands) {
                 Tally region = census.region(band.name());
                 for (int y = band.minY(); y <= band.maxY(); y++) {
                     Tally layer = census.layer(band.name(), Math.floorDiv(y, Y_BAND) * Y_BAND);
@@ -267,25 +258,16 @@ public final class OreCensus {
         }
     }
 
-    private static Band bandOf(List<Band> bands, int y) {
-        for (Band band : bands) {
-            if (y >= band.minY() && y <= band.maxY()) {
-                return band;
-            }
-        }
-        return null;
-    }
-
     private static boolean isOre(String name) {
         String path = name.substring(name.indexOf(':') + 1);
         return path.endsWith("_ore") || path.startsWith("ore_") || path.contains("_ore_") || path.equals("ore");
     }
 
-    private static List<String> report(Census census, List<Band> bands, int centerX, int centerZ, int radius) {
+    private static List<String> report(Census census, List<CensusArea.Band> bands, int centerX, int centerZ, int radius) {
         List<String> lines = new ArrayList<>();
         lines.add("Ore census around chunk " + centerX + ", " + centerZ + ", radius " + radius + " chunks, "
             + census.read + " chunks generated from the seed");
-        for (Band band : bands) {
+        for (CensusArea.Band band : bands) {
             Tally region = census.regions.get(band.name());
             if (region == null) {
                 continue;

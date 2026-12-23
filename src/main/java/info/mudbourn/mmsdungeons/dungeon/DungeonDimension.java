@@ -5,10 +5,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
 
 public final class DungeonDimension {
 
     public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, MmsDungeons.id("dungeon"));
+    private static final ResourceKey<Biome> CAVES = ResourceKey.create(
+        Registries.BIOME,
+        MmsDungeons.id("dungeon_caves")
+    );
     public static final int SANCTUARY_BOTTOM = 81;
     public static final int PERICULUM_TOP = -1;
 
@@ -43,7 +49,6 @@ public final class DungeonDimension {
         NetherInfectionCore.register();
         HostOres.register();
         GlowVines.register();
-        BiomeCensus.register();
         OreCensus.register();
     }
 
@@ -51,17 +56,20 @@ public final class DungeonDimension {
         return level.dimension().equals(LEVEL);
     }
 
-    // Whether a position is in the Periculum Region, the dungeon below Y 0.
+    public static boolean isDungeon(BiomeSource source) {
+        return source.possibleBiomes()
+            .stream()
+            .anyMatch(biome -> biome.is(CAVES));
+    }
+
     public static boolean isPericulum(Level level, BlockPos pos) {
         return isDungeon(level) && pos.getY() <= PERICULUM_TOP;
     }
 
-    // Whether a position is in the Sanctuary, the dungeon's safe top band.
     public static boolean isSanctuary(Level level, BlockPos pos) {
         return isDungeon(level) && pos.getY() >= SANCTUARY_BOTTOM;
     }
 
-    // Whether a position is in the Deep, between the Sanctuary and the Periculum.
     public static boolean isDeep(Level level, BlockPos pos) {
         return isDungeon(level) && pos.getY() < SANCTUARY_BOTTOM && pos.getY() > PERICULUM_TOP;
     }
