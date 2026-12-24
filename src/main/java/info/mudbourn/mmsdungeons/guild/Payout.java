@@ -13,7 +13,9 @@ import info.mudbourn.mmseconomy.history.HistoryEntry;
 import info.mudbourn.mmseconomy.history.History;
 import info.mudbourn.mmseconomy.history.HistoryCategory;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -66,16 +68,30 @@ final class Payout {
         return new Plan(commission, remainder, shares);
     }
 
-    // Moves the money of a plan: guild treasuries, the server treasury and each member's wallet or pending payout.
     static void settle(MinecraftServer server, GuildData data, Bounty bounty, Guild posting, List<UUID> members) {
         Plan plan = plan(data, bounty, posting, members);
-        posting.treasury += plan.commission() + plan.remainder();
+        Map<Guild, Long> guildCuts = new LinkedHashMap<>();
+
+        guildCuts.put(
+            posting,
+            plan.commission() + plan.remainder()
+        );
+
         long day = Billing.today(server);
         String label = posting.name + ": " + bounty.title;
         for (Share share : plan.shares()) {
-            posting.treasury += share.toPosting();
+            guildCuts.merge(
+                posting,
+                share.toPosting(),
+                Long::sum
+            );
+
             if (share.ownGuild() != null) {
-                share.ownGuild().treasury += share.toOwnGuild();
+                guildCuts.merge(
+                    share.ownGuild(),
+                    share.toOwnGuild(),
+                    Long::sum
+                );
             }
             Treasury.get(server).credit(share.serverTax());
             long deducted = share.base() - share.paid();
@@ -93,6 +109,13 @@ final class Payout {
             String message = bounty.title + " paid " + paid + " (share " + Currency.format(share.base()) + ").";
             credit(server, share.member(), share.paid(), entry, message);
         }
+
+        guildCuts.forEach((guild, cut) -> GuildAccounts.move(
+            server,
+            guild,
+            cut,
+            "Cut of " + bounty.title
+        ));
         data.setDirty();
     }
 

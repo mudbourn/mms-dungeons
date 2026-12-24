@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.client;
 
 import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.client.expedition.ExpeditionScreen;
 import info.mudbourn.mmsdungeons.client.guild.GuildsClient;
 import info.mudbourn.mmsdungeons.client.locator.LocatorClient;
 import info.mudbourn.mmsdungeons.client.mobs.factions.FactionsClient;
@@ -11,6 +12,7 @@ import info.mudbourn.mmsdungeons.client.mobs.luminous.LuminousClient;
 import info.mudbourn.mmsdungeons.client.mobs.orpiment.OrpimentClient;
 import info.mudbourn.mmsdungeons.config.FeaturesConfig;
 import info.mudbourn.mmsdungeons.dungeon.DungeonBlocks;
+import info.mudbourn.mmsdungeons.net.ExpeditionMenuPayload;
 import info.mudbourn.mmsdungeons.net.PartyAlertPayload;
 import info.mudbourn.mmsdungeons.net.PartySyncPayload;
 import info.mudbourn.mmsdungeons.net.RegionNoticePayload;
@@ -34,6 +36,14 @@ public final class MmsDungeonsClient implements ClientModInitializer {
                 System.currentTimeMillis() + FeaturesConfig.get().alertSeconds * 1000L)));
         ClientPlayNetworking.registerGlobalReceiver(RegionNoticePayload.TYPE, (payload, context) ->
             context.client().execute(() -> RegionBanner.show(payload.title(), payload.color())));
+        ClientPlayNetworking.registerGlobalReceiver(
+            ExpeditionMenuPayload.TYPE,
+            (payload, context) -> context.client().execute(() -> ExpeditionScreen.receive(
+                context.client(),
+                payload
+            ))
+        );
+
         BlockEntityRendererRegistry.register(DungeonBlocks.DUNGEON_PORTAL_ENTITY, context -> new DungeonPortalRenderer());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             PartyView.clear();

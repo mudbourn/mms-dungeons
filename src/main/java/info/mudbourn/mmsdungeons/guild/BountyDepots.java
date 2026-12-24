@@ -3,8 +3,9 @@ package info.mudbourn.mmsdungeons.guild;
 import info.mudbourn.mmseconomy.deal.Spot;
 import info.mudbourn.mmseconomy.deal.WholesaleManager;
 import info.mudbourn.mmseconomy.market.Depot;
+import info.mudbourn.mmseconomy.market.DepotRecord;
+import info.mudbourn.mmseconomy.market.Depots;
 import info.mudbourn.mmseconomy.market.Market;
-import info.mudbourn.mmseconomy.market.ShopListing;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -18,11 +19,11 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 
 // Finds and reads mms-economy depots for guilds, quests and contracts.
-final class Depots {
+final class BountyDepots {
 
     private static final double LOOK_REACH = 6.0;
 
-    private Depots() {
+    private BountyDepots() {
     }
 
     // The depot the player looks at or owns nearby, or null.
@@ -35,15 +36,42 @@ final class Depots {
         return WholesaleManager.ownDepot(player);
     }
 
-    // Any complete depot the player has a shop listing at, or null.
-    static Spot ownedAny(MinecraftServer server, UUID owner) {
-        for (ShopListing listing : Market.get(server).all()) {
-            Spot spot = new Spot(listing.depot(), listing.dimension());
-            if (listing.owner().equals(owner) && !barrels(server, spot).isEmpty()) {
+    static Spot ownedAny(
+        MinecraftServer server,
+        UUID owner
+    ) {
+        for (DepotRecord record : Depots.get(server).ownedBy(owner)) {
+            if (record.parked()) {
+                continue;
+            }
+
+            Spot spot = new Spot(
+                record.pos,
+                record.dimension
+            );
+
+            if (!barrels(
+                server,
+                spot
+            ).isEmpty()) {
                 return spot;
             }
         }
+
         return null;
+    }
+
+    static boolean takenOver(
+        MinecraftServer server,
+        Spot spot,
+        UUID owner
+    ) {
+        DepotRecord record = Depots.get(server).at(
+            spot.dimension(),
+            spot.pos()
+        );
+
+        return record != null && !record.owner.equals(owner);
     }
 
     // The four barrels of a depot, or an empty list when the depot is missing or incomplete.

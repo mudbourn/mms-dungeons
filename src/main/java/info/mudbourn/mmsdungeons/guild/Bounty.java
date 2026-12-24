@@ -9,16 +9,54 @@ import java.util.function.Function;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.item.ItemStack;
 
-// A quest or contract: what is wanted, the escrowed reward, who posted it and who holds it.
 public final class Bounty {
 
-    // The proof item template and how many of it must be handed in.
-    public record Proof(ItemStack stack, int count) {
+    public record Proof(
+        ItemStack stack,
+        int count
+    ) {
 
         public static final Codec<Proof> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ItemStack.OPTIONAL_CODEC.fieldOf("stack").forGetter(Proof::stack),
-            Codec.INT.fieldOf("count").forGetter(Proof::count)
-        ).apply(instance, Proof::new));
+            ItemStack.OPTIONAL_CODEC
+                .fieldOf("stack")
+                .forGetter(Proof::stack),
+            Codec.INT
+                .fieldOf("count")
+                .forGetter(Proof::count)
+        ).apply(
+            instance,
+            Proof::new
+        ));
+    }
+
+    public record Goal(
+        String dungeon,
+        String difficulty,
+        boolean cleared
+    ) {
+
+        public static final Codec<Goal> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.STRING
+                .fieldOf("dungeon")
+                .forGetter(Goal::dungeon),
+            Codec.STRING
+                .fieldOf("difficulty")
+                .forGetter(Goal::difficulty),
+            Codec.BOOL
+                .fieldOf("cleared")
+                .forGetter(Goal::cleared)
+        ).apply(
+            instance,
+            Goal::new
+        ));
+
+        Goal withCleared(boolean value) {
+            return new Goal(
+                dungeon,
+                difficulty,
+                value
+            );
+        }
     }
 
     public static final Codec<Bounty> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -36,11 +74,17 @@ public final class Bounty {
         Codec.LONG.fieldOf("createdDay").forGetter(bounty -> bounty.createdDay),
         Codec.LONG.fieldOf("expiryDay").forGetter(bounty -> bounty.expiryDay),
         Codec.LONG.fieldOf("finishedDay").forGetter(bounty -> bounty.finishedDay),
-        Spot.CODEC.optionalFieldOf("posterDepot").forGetter(bounty -> Optional.ofNullable(bounty.posterDepot))
-    ).apply(instance, Bounty::new));
+        Spot.CODEC.optionalFieldOf("posterDepot").forGetter(bounty -> Optional.ofNullable(bounty.posterDepot)),
+        Goal.CODEC.optionalFieldOf("goal").forGetter(bounty -> Optional.ofNullable(bounty.goal))
+    ).apply(
+        instance,
+        Bounty::new
+    ));
 
-    // The codec for clients: it leaves out the poster depot.
-    public static final Codec<Bounty> VIEW_CODEC = CODEC.xmap(Function.identity(), Bounty::withoutDepot);
+    public static final Codec<Bounty> VIEW_CODEC = CODEC.xmap(
+        Function.identity(),
+        Bounty::withoutDepot
+    );
 
     public final UUID id;
     public final BountyKind kind;
@@ -57,6 +101,7 @@ public final class Bounty {
     public final long expiryDay;
     public long finishedDay;
     public final Spot posterDepot;
+    public Goal goal;
 
     public Bounty(
         UUID guild,
@@ -69,7 +114,8 @@ public final class Bounty {
         BountyType type,
         long createdDay,
         long expiryDay,
-        Spot posterDepot
+        Spot posterDepot,
+        Goal goal
     ) {
         this.id = UUID.randomUUID();
         this.kind = kind;
@@ -84,6 +130,7 @@ public final class Bounty {
         this.createdDay = createdDay;
         this.expiryDay = expiryDay;
         this.posterDepot = posterDepot;
+        this.goal = goal;
     }
 
     private Bounty(
@@ -101,7 +148,8 @@ public final class Bounty {
         long createdDay,
         long expiryDay,
         long finishedDay,
-        Optional<Spot> posterDepot
+        Optional<Spot> posterDepot,
+        Optional<Goal> goal
     ) {
         this.id = id;
         this.kind = kind;
@@ -118,6 +166,7 @@ public final class Bounty {
         this.expiryDay = expiryDay;
         this.finishedDay = finishedDay;
         this.posterDepot = posterDepot.orElse(null);
+        this.goal = goal.orElse(null);
     }
 
     private Bounty withoutDepot() {
@@ -136,7 +185,8 @@ public final class Bounty {
             createdDay,
             expiryDay,
             finishedDay,
-            Optional.empty()
+            Optional.empty(),
+            Optional.ofNullable(goal)
         );
     }
 

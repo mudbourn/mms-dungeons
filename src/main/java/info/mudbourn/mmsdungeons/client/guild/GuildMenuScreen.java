@@ -1,49 +1,76 @@
 package info.mudbourn.mmsdungeons.client.guild;
 
+import info.mudbourn.mmsdungeons.guild.ExpeditionNames;
+import info.mudbourn.mmsdungeons.guild.GuildClear;
+import info.mudbourn.mmsdungeons.guild.GuildColor;
+import info.mudbourn.mmsdungeons.guild.GuildEmblem;
+import info.mudbourn.mmsdungeons.guild.GuildIdentity;
+import info.mudbourn.mmsdungeons.guild.GuildRank;
 import info.mudbourn.mmsdungeons.net.GuildMenuActionPayload;
 import info.mudbourn.mmsdungeons.net.GuildMenuPayload;
+import info.mudbourn.mmseconomy.economy.Currency;
+import info.mudbourn.mmsrendercommon.client.panel.Dropdown;
+import info.mudbourn.mmsrendercommon.client.panel.HeaderRow;
+import info.mudbourn.mmsrendercommon.client.panel.LiveButton;
+import info.mudbourn.mmsrendercommon.client.panel.NavButton;
+import info.mudbourn.mmsrendercommon.client.panel.NavRow;
+import info.mudbourn.mmsrendercommon.client.panel.PanelScreen;
+import info.mudbourn.mmsrendercommon.client.panel.RowList;
+import info.mudbourn.mmsrendercommon.client.panel.SettingRow;
+import info.mudbourn.mmsrendercommon.client.panel.ValueBox;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.ContainerObjectSelectionList;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.StringRepresentable;
 import org.jspecify.annotations.Nullable;
 
-// The guild menu in Adventurer Tools: browse, found and join guilds, and run your own, without typing /guild.
-public final class GuildMenuScreen extends Screen {
+public final class GuildMenuScreen extends PanelScreen {
 
-    private static final int LABEL_COLOR = 0xFFAAAAAA;
-    private static final int NAME_COLOR = 0xFFFFFFFF;
-    private static final int ROW_HEIGHT = 22;
-    private static final int SMALL_BUTTON = 54;
-    private static final int PANEL_WIDTH = 300;
-    private static final int TREASURY_FIELD = 70;
+    private static final int TAB_WIDTH = 76;
+    private static final int SEARCH_WIDTH = 120;
+    private static final int BUTTON_WIDTH = 54;
+    private static final int WIDE_BUTTON_WIDTH = 100;
+    private static final int RANK_WIDTH = 84;
+    private static final int DROPDOWN_WIDTH = 130;
+    private static final int MONEY_WIDTH = 70;
+    private static final int TEXT_WIDTH = 150;
+    private static final int NAME_LENGTH = 32;
+    private static final int MAX_COMMISSION = 50;
+    private static final int MONEY_LENGTH = 12;
 
-    private final @Nullable Screen parent;
     private @Nullable GuildMenuPayload state;
+    private @Nullable Object shownState;
+    private Page page = Page.OVERVIEW;
     private boolean ownTab;
-    private @Nullable RowList list;
 
     public GuildMenuScreen(@Nullable Screen parent) {
-        super(Component.translatable("gui.mms_dungeons.guild_menu"));
-        this.parent = parent;
+        super(
+            Component.translatable("gui.mms_dungeons.guild_menu"),
+            parent
+        );
     }
 
-    // A fresh menu state from the server: rebuilds the open guild menu, if any.
-    static void receive(Minecraft client, GuildMenuPayload payload) {
+    static void receive(
+        Minecraft client,
+        GuildMenuPayload payload
+    ) {
         if (client.gui.screen() instanceof GuildMenuScreen screen) {
-            screen.ownTab |= screen.state == null && payload.mine() >= 0;
-            screen.state = payload;
-            screen.rebuildWidgets();
+            screen.show(payload);
         }
     }
 
@@ -52,125 +79,110 @@ public final class GuildMenuScreen extends Screen {
     }
 
     private static String quoted(String text) {
-        return "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        String escaped = text.replace(
+            "\\",
+            "\\\\"
+        ).replace(
+            "\"",
+            "\\\""
+        );
+
+        return "\"" + escaped + "\"";
+    }
+
+    private static MutableComponent text(
+        String key,
+        Object... values
+    ) {
+        return Component.translatable(
+            "gui.mms_dungeons.guild." + key,
+            values
+        );
+    }
+
+    private void show(GuildMenuPayload payload) {
+        boolean joined = payload.mine() >= 0 && (state == null || state.mine() < 0);
+
+        state = payload;
+        ownTab = payload.mine() >= 0 && (ownTab || joined);
+        rebuild();
+    }
+
+    private void rebuild() {
+        shownState = liveState();
+        rebuildWidgets();
+    }
+
+    private @Nullable Object liveState() {
+        if (!ownTab || page != Page.LAND || !GuildLand.available()) {
+            return null;
+        }
+
+        return Arrays.asList(
+            GuildLand.claimed(),
+            GuildLand.chunk(),
+            GuildLand.chunkOwner(),
+            GuildLand.ownsChunk(),
+            GuildLand.subclaims()
+        );
+    }
+
+    private void selectTab(boolean own) {
+        ownTab = own;
+        clearQuery();
+        rebuild();
+    }
+
+    private void selectPage(Page next) {
+        page = next;
+        rebuild();
+    }
+
+    private GuildMenuPayload.Row guild() {
+        return state.guilds().get(state.mine());
+    }
+
+    private boolean ranked(GuildRank needed) {
+        return state.rank().filter(rank -> rank.atLeast(needed)).isPresent();
+    }
+
+    private void confirm(
+        Component question,
+        Component detail,
+        String command
+    ) {
+        minecraft.setScreenAndShow(new ConfirmScreen(
+            accepted -> {
+                minecraft.setScreenAndShow(this);
+
+                if (accepted) {
+                    send(command);
+                }
+            },
+            question,
+            detail
+        ));
     }
 
     @Override
     protected void init() {
         if (state == null) {
             send("");
-            addRenderableWidget(Button.builder(Component.translatable("gui.mms_dungeons.close"), button -> onClose())
-                .bounds(width / 2 - 50, height - 28, 100, 20)
-                .build());
-            return;
         }
-        int left = width / 2 - PANEL_WIDTH / 2;
-        boolean inGuild = state.mine() >= 0;
-        boolean member = state.member();
-        addRenderableWidget(Button.builder(Component.translatable("gui.mms_dungeons.all_guilds"), button -> tab(false))
-            .bounds(left, 26, PANEL_WIDTH / 2 - 2, 20)
-            .build()).active = ownTab;
-        addRenderableWidget(Button.builder(Component.translatable("gui.mms_dungeons.my_guild"), button -> tab(true))
-            .bounds(left + PANEL_WIDTH / 2 + 2, 26, PANEL_WIDTH / 2 - 2, 20)
-            .build()).active = !ownTab && inGuild;
-        if (ownTab && inGuild) {
-            initOwn(left);
-        } else {
-            ownTab = false;
-            initAll(left, member);
-        }
-        addRenderableWidget(Button.builder(Component.translatable("gui.mms_dungeons.close"), button -> onClose())
-            .bounds(width / 2 - 50, height - 28, 100, 20)
-            .build());
+
+        super.init();
     }
 
-    private void tab(boolean own) {
-        ownTab = own;
-        rebuildWidgets();
-    }
+    @Override
+    public void tick() {
+        if (!Objects.equals(
+            liveState(),
+            shownState
+        )) {
+            rebuild();
+        }
 
-    // Every guild with its join button, and a name field to found a new one.
-    private void initAll(int left, boolean inGuild) {
-        int bottom = height - 34;
-        if (!inGuild) {
-            EditBox name = new EditBox(font, left, bottom - 20, PANEL_WIDTH - SMALL_BUTTON - 4, 20,
-                Component.translatable("gui.mms_dungeons.guild_name"));
-            name.setMaxLength(32);
-            name.setHint(Component.translatable("gui.mms_dungeons.guild_name"));
-            addRenderableWidget(name);
-            addRenderableWidget(Button.builder(Component.translatable("gui.mms_dungeons.found"),
-                    button -> send("found " + quoted(name.getValue().strip())))
-                .bounds(left + PANEL_WIDTH - SMALL_BUTTON, bottom - 20, SMALL_BUTTON, 20)
-                .build());
-            bottom -= 26;
-        }
-        list = addRenderableWidget(new RowList(52, bottom - 52));
-        for (GuildMenuPayload.Row row : state.guilds()) {
-            String detail = (row.isPublic() ? "Public, " : "") + "led by " + row.master() + ", "
-                + row.members() + " members, fee " + row.fee();
-            List<Button> buttons = inGuild ? List.of() : List.of(small("gui.mms_dungeons.join",
-                () -> send("join " + quoted(row.commandName()) + " confirm")));
-            list.add(row.name(), detail, row.charter(), buttons);
-        }
-    }
-
-    // The player's guild: its numbers, and for its manager the settings, members and exiles.
-    private void initOwn(int left) {
-        GuildMenuPayload.Row guild = state.guilds().get(state.mine());
-        list = addRenderableWidget(new RowList(52, height - 86));
-        list.add(guild.name(), "Fee " + guild.fee() + ", commission " + guild.commission() + "%", guild.charter(), List.of());
-        this.treasury();
-        if (state.manager()) {
-            setting("gui.mms_dungeons.set_charter", guild.charter(), 200, text -> "charter " + text);
-            setting("gui.mms_dungeons.set_fee", guild.fee(), 12, text -> "fee " + text);
-            setting("gui.mms_dungeons.set_commission", Integer.toString(guild.commission()), 2, text -> "commission " + text);
-            list.add(Component.translatable("gui.mms_dungeons.depot_hint").getString(), "", "", List.of(
-                small("gui.mms_dungeons.set_depot", () -> send("depot")),
-                small("gui.mms_dungeons.bind_board", () -> send("bind"))));
-        }
-        for (String member : state.members()) {
-            List<Button> buttons = !state.manager() || member.equals(guild.master()) ? List.of() : List.of(
-                small("gui.mms_dungeons.kick", () -> send("kick " + member)),
-                small("gui.mms_dungeons.banish", () -> send("banish " + member)),
-                small("gui.mms_dungeons.transfer", () -> send("transfer " + member)));
-            list.add(member, member.equals(guild.master()) ? "Guildmaster" : "Member", "", buttons);
-        }
-        for (String exile : state.banished()) {
-            List<Button> buttons = state.manager() ? List.of(small("gui.mms_dungeons.pardon", () -> send("pardon " + exile)))
-                : List.of();
-            list.add(exile, "Banished", "", buttons);
-        }
-        if (state.member() && !guild.master().equals(minecraft.player.getGameProfile().name())) {
-            addRenderableWidget(Button.builder(Component.translatable("gui.mms_dungeons.leave_guild"), button -> send("leave"))
-                .bounds(left, height - 56, PANEL_WIDTH, 20)
-                .build());
-        }
-    }
-
-    // The treasury: its balance, an amount field, and Deposit beside it, with Withdraw for whoever runs the guild.
-    private void treasury() {
-        EditBox amount = new EditBox(font, 0, 0, TREASURY_FIELD, 18, Component.translatable("gui.mms_dungeons.amount"));
-        amount.setMaxLength(12);
-        amount.setHint(Component.translatable("gui.mms_dungeons.amount"));
-        List<Button> buttons = new ArrayList<>();
-        buttons.add(small("gui.mms_dungeons.deposit", () -> send("deposit " + amount.getValue().strip())));
-        if (state.manager()) {
-            buttons.add(small("gui.mms_dungeons.withdraw", () -> send("withdraw " + amount.getValue().strip())));
-        }
-        list.addField(Component.translatable("gui.mms_dungeons.treasury", state.treasury()).getString(), amount, buttons);
-    }
-
-    // A settings row: a text field and a Set button that sends the command it builds.
-    private void setting(String key, String value, int max, UnaryOperator<String> command) {
-        EditBox box = new EditBox(font, 0, 0, PANEL_WIDTH - SMALL_BUTTON - 8 - 100, 18, Component.translatable(key));
-        box.setMaxLength(max);
-        box.setValue(value);
-        Button set = small("gui.mms_dungeons.set", () -> send(command.apply(box.getValue().strip())));
-        list.addField(Component.translatable(key).getString(), box, List.of(set));
-    }
-
-    private Button small(String key, Runnable action) {
-        return Button.builder(Component.translatable(key), button -> action.run()).size(SMALL_BUTTON, 18).build();
+        super.tick();
     }
 
     @Override
@@ -179,99 +191,900 @@ public final class GuildMenuScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        graphics.centeredText(font, title, width / 2, 12, NAME_COLOR);
+    protected int buildHeader() {
         if (state == null) {
-            graphics.centeredText(font, Component.translatable("gui.mms_dungeons.loading"), width / 2, height / 2, LABEL_COLOR);
-        } else if (state.guilds().isEmpty()) {
-            graphics.centeredText(font, Component.translatable("gui.mms_dungeons.no_guilds"), width / 2, 60, LABEL_COLOR);
+            return BAR_HEIGHT;
         }
+
+        addTab(
+            text("tab.all"),
+            GAP,
+            false
+        );
+
+        if (state.mine() >= 0) {
+            addTab(
+                text("tab.mine"),
+                GAP + TAB_WIDTH,
+                true
+            );
+        }
+
+        if (!ownTab) {
+            addSearch(
+                width - SEARCH_WIDTH - GAP,
+                GAP,
+                SEARCH_WIDTH
+            );
+        }
+
+        return BAR_HEIGHT;
     }
 
-    private final class RowList extends ContainerObjectSelectionList<RowList.Entry> {
+    private void addTab(
+        Component label,
+        int x,
+        boolean own
+    ) {
+        NavButton button = new NavButton(
+            label,
+            TAB_WIDTH,
+            true,
+            () -> ownTab == own,
+            () -> selectTab(own)
+        );
+        button.setPosition(
+            x,
+            GAP
+        );
+        addRenderableWidget(button);
+    }
 
-        RowList(int y, int height) {
-            super(GuildMenuScreen.this.minecraft, GuildMenuScreen.this.width, height, y, ROW_HEIGHT);
+    @Override
+    protected List<NavRow> navigation() {
+        if (!ownTab) {
+            return List.of();
         }
 
-        @Override
-        public int getRowWidth() {
-            return PANEL_WIDTH;
+        List<Page> pages = pages();
+
+        if (!pages.contains(page)) {
+            page = Page.OVERVIEW;
         }
 
-        void add(String name, String detail, String tooltip, List<Button> buttons) {
-            addEntry(new Entry(name, detail, tooltip, null, buttons));
+        return pages.stream()
+            .map(each -> new NavRow(new NavButton(
+                each.label(),
+                BUTTON_WIDTH,
+                false,
+                () -> each == page,
+                () -> selectPage(each)
+            )))
+            .toList();
+    }
+
+    private List<Page> pages() {
+        List<Page> pages = new ArrayList<>(List.of(
+            Page.OVERVIEW,
+            Page.MEMBERS,
+            Page.LAND,
+            Page.MONEY,
+            Page.EXPEDITIONS
+        ));
+
+        if (ranked(GuildRank.OFFICER)) {
+            pages.add(Page.BANISHED);
         }
 
-        void addField(String name, EditBox box, List<Button> buttons) {
-            addEntry(new Entry(name, "", "", box, buttons));
+        return pages;
+    }
+
+    @Override
+    protected List<RowList.Row> content() {
+        if (state == null) {
+            return List.of(note(text("loading")));
         }
 
-        // One row: a name with a grey detail, an optional text field, and buttons on the right.
-        final class Entry extends ContainerObjectSelectionList.Entry<Entry> {
+        if (!ownTab) {
+            return allGuilds();
+        }
 
-            private final String name;
-            private final String detail;
-            // The charter shown on hover, or empty for none.
-            private final String tooltip;
-            private final @Nullable EditBox box;
-            private final List<Button> buttons;
-            private final List<GuiEventListener> children = new ArrayList<>();
+        return switch (page) {
+            case OVERVIEW -> overview();
+            case MEMBERS -> members();
+            case LAND -> land();
+            case MONEY -> money();
+            case EXPEDITIONS -> expeditions();
+            case BANISHED -> banished();
+        };
+    }
 
-            Entry(String name, String detail, String tooltip, @Nullable EditBox box, List<Button> buttons) {
-                this.name = name;
-                this.detail = detail;
-                this.tooltip = tooltip;
-                this.box = box;
-                this.buttons = buttons;
-                if (box != null) {
-                    children.add(box);
-                }
-                children.addAll(buttons);
+    @Override
+    protected List<AbstractWidget> footer() {
+        return List.of(new LiveButton(
+            WIDE_BUTTON_WIDTH,
+            () -> CommonComponents.GUI_DONE,
+            this::onClose
+        ));
+    }
+
+    private List<RowList.Row> allGuilds() {
+        List<RowList.Row> rows = new ArrayList<>();
+        boolean free = state.mine() < 0;
+
+        if (free) {
+            rows.add(submitRow(
+                text("found"),
+                text("found.detail"),
+                text("found.button"),
+                new ValueBox(
+                    TEXT_WIDTH,
+                    text("found"),
+                    NAME_LENGTH,
+                    () -> "",
+                    name -> !name.isBlank(),
+                    () -> true,
+                    name -> send("found " + quoted(name.strip()))
+                )
+            ));
+        }
+
+        List<GuildMenuPayload.Row> shown = state.guilds().stream()
+            .filter(guild -> guild.name().toLowerCase(Locale.ROOT).contains(query()))
+            .toList();
+
+        if (shown.isEmpty()) {
+            rows.add(note(text(state.guilds().isEmpty() ? "none" : "no_match")));
+        }
+
+        for (GuildMenuPayload.Row guild : shown) {
+            Component detail = text(
+                guild.isPublic() ? "summary.public" : "summary",
+                guild.master(),
+                guild.members(),
+                guild.fee()
+            );
+            Component charter = guild.charter().isEmpty() ? null : Component.literal(guild.charter());
+
+            rows.add(free
+                ? new SettingRow(
+                    titled(guild),
+                    detail,
+                    charter,
+                    joinButton(guild)
+                )
+                : new SettingRow(
+                    titled(guild),
+                    detail,
+                    charter
+                ));
+        }
+
+        return rows;
+    }
+
+    private LiveButton joinButton(GuildMenuPayload.Row guild) {
+        return button(
+            "join",
+            () -> confirm(
+                guild.dues() > 0L
+                    ? text(
+                        "join.confirm.dues",
+                        guild.name(),
+                        guild.fee(),
+                        Currency.format(guild.dues()),
+                        guild.paydayDays()
+                    )
+                    : text(
+                        "join.confirm",
+                        guild.name(),
+                        guild.fee()
+                    ),
+                guild.charter().isEmpty() ? text("charter.none") : Component.literal(guild.charter()),
+                "join " + quoted(guild.commandName()) + " confirm"
+            )
+        );
+    }
+
+    private List<RowList.Row> overview() {
+        List<RowList.Row> rows = new ArrayList<>();
+        GuildMenuPayload.Row guild = guild();
+
+        rows.add(new SettingRow(
+            titled(guild),
+            text(
+                "led_by",
+                guild.master(),
+                guild.members()
+            ),
+            null
+        ));
+
+        state.rank().ifPresent(rank -> rows.add(new SettingRow(
+            text(
+                "your_rank",
+                rankLabel(rank)
+            ),
+            text("rank." + rank.getSerializedName() + ".detail"),
+            null
+        )));
+
+        if (ranked(GuildRank.GUILDMASTER)) {
+            rows.addAll(identity());
+        }
+
+        rows.add(new HeaderRow(text("charter")));
+        rows.add(note(guild.charter().isEmpty() ? text("charter.none") : Component.literal(guild.charter())));
+
+        if (ranked(GuildRank.OFFICER)) {
+            rows.add(commandRow(
+                "charter.edit",
+                TEXT_WIDTH,
+                state.status().charterLimit(),
+                guild.charter(),
+                charter -> !charter.isBlank(),
+                charter -> "charter " + charter
+            ));
+        }
+
+        if (state.status().canSucceed()) {
+            rows.add(new SettingRow(
+                text("succeed"),
+                text(
+                    "succeed.detail",
+                    guild.master()
+                ),
+                null,
+                button(
+                    "succeed.button",
+                    () -> confirm(
+                        text(
+                            "succeed.confirm",
+                            guild.name()
+                        ),
+                        text(
+                            "succeed.detail",
+                            guild.master()
+                        ),
+                        "succeed"
+                    )
+                )
+            ));
+        }
+
+        if (!guild.master().equals(minecraft.player.getGameProfile().name())) {
+            rows.add(new SettingRow(
+                text("leave"),
+                null,
+                null,
+                button(
+                    "leave.button",
+                    () -> confirm(
+                        text(
+                            "leave.confirm",
+                            guild.name()
+                        ),
+                        text("leave.detail"),
+                        "leave"
+                    )
+                )
+            ));
+        }
+
+        return rows;
+    }
+
+    private List<RowList.Row> identity() {
+        GuildIdentity identity = guild().identity();
+
+        return List.of(
+            new HeaderRow(text("identity")),
+            commandRow(
+                "tag",
+                MONEY_WIDTH,
+                GuildIdentity.MAX_TAG_LENGTH,
+                identity.tag(),
+                GuildIdentity::validTag,
+                tag -> "tag " + tag
+            ),
+            new EmblemRow(
+                identity,
+                Component.empty()
+                    .append(identity.badge())
+                    .append(" ")
+                    .append(minecraft.player.getDisplayName())
+            ),
+            choiceRow(
+                "emblem",
+                List.of(GuildEmblem.values()),
+                identity.emblem(),
+                GuildMenuScreen::emblemLabel
+            ),
+            choiceRow(
+                "color",
+                List.of(GuildColor.values()),
+                identity.color(),
+                GuildMenuScreen::colorLabel
+            ),
+            symbolRow(identity),
+            choiceRow(
+                "symbolcolor",
+                List.of(GuildColor.values()),
+                identity.symbolColor(),
+                GuildMenuScreen::colorLabel
+            )
+        );
+    }
+
+    private RowList.Row symbolRow(GuildIdentity identity) {
+        List<Optional<GuildEmblem>> options = Stream.concat(
+            Stream.of(Optional.<GuildEmblem>empty()),
+            Arrays.stream(GuildEmblem.values()).map(Optional::of)
+        ).toList();
+
+        return new SettingRow(
+            text("symbol"),
+            text("symbol.detail"),
+            null,
+            new Dropdown<>(
+                this,
+                DROPDOWN_WIDTH,
+                () -> options,
+                identity::symbol,
+                option -> option.map(GuildMenuScreen::emblemLabel).orElseGet(() -> text("symbol.none")),
+                option -> send("symbol " + option.map(GuildEmblem::getSerializedName).orElse("none"))
+            )
+        );
+    }
+
+    private <T extends StringRepresentable> RowList.Row choiceRow(
+        String key,
+        List<T> options,
+        T current,
+        Function<T, Component> label
+    ) {
+        return new SettingRow(
+            text(key),
+            text(key + ".detail"),
+            null,
+            new Dropdown<>(
+                this,
+                DROPDOWN_WIDTH,
+                () -> options,
+                () -> current,
+                label,
+                option -> send(key + " " + option.getSerializedName())
+            )
+        );
+    }
+
+    private static Component emblemLabel(GuildEmblem emblem) {
+        return GuildIdentity.glyph(emblem.sprite())
+            .append(" ")
+            .append(text("emblem." + emblem.getSerializedName()));
+    }
+
+    private static Component colorLabel(GuildColor color) {
+        return text("color." + color.getSerializedName()).withColor(color.rgb);
+    }
+
+    private static Component titled(GuildMenuPayload.Row guild) {
+        return Component.empty()
+            .append(guild.identity().badge())
+            .append(" " + guild.name());
+    }
+
+    private List<RowList.Row> members() {
+        List<RowList.Row> rows = new ArrayList<>();
+
+        state.members().stream()
+            .sorted((first, second) -> second.rank().compareTo(first.rank()))
+            .map(this::memberRow)
+            .forEach(rows::add);
+
+        return rows;
+    }
+
+    private SettingRow memberRow(GuildMenuPayload.Member member) {
+        String name = member.name();
+        List<AbstractWidget> controls = new ArrayList<>();
+        boolean below = state.rank().filter(rank -> !member.rank().atLeast(rank)).isPresent();
+
+        if (ranked(GuildRank.OFFICER) && below) {
+            controls.add(new Dropdown<>(
+                this,
+                RANK_WIDTH,
+                this::assignableRanks,
+                member::rank,
+                GuildMenuScreen::rankLabel,
+                rank -> assign(
+                    member,
+                    rank
+                )
+            ));
+            controls.add(memberButton(
+                "kick",
+                name
+            ));
+            controls.add(memberButton(
+                "banish",
+                name
+            ));
+        }
+
+        return new SettingRow(
+            Component.literal(name),
+            text(
+                member.online() ? "member.online" : "member.offline",
+                rankLabel(member.rank())
+            ),
+            null,
+            controls.toArray(AbstractWidget[]::new)
+        );
+    }
+
+    private void assign(
+        GuildMenuPayload.Member member,
+        GuildRank rank
+    ) {
+        if (rank == member.rank()) {
+            return;
+        }
+
+        if (rank == GuildRank.GUILDMASTER) {
+            confirm(
+                text(
+                    "transfer.confirm",
+                    guild().name(),
+                    member.name()
+                ),
+                text("transfer.detail"),
+                "transfer " + member.name()
+            );
+
+            return;
+        }
+
+        send("rank " + member.name() + " " + rank.getSerializedName());
+    }
+
+    private List<GuildRank> assignableRanks() {
+        return ranked(GuildRank.GUILDMASTER)
+            ? List.of(GuildRank.values())
+            : List.of(
+                GuildRank.MEMBER,
+                GuildRank.BUILDER
+            );
+    }
+
+    private LiveButton memberButton(
+        String action,
+        String name
+    ) {
+        return button(
+            action,
+            () -> confirm(
+                text(
+                    action + ".confirm",
+                    name
+                ),
+                text(action + ".detail"),
+                action + " " + name
+            )
+        );
+    }
+
+    private List<RowList.Row> land() {
+        List<RowList.Row> rows = new ArrayList<>();
+
+        if (!guild().isPublic()) {
+            if (GuildLand.available()) {
+                rows.addAll(claims());
+            } else {
+                rows.add(note(text("land.unavailable")));
+            }
+        }
+
+        rows.add(new HeaderRow(text("places")));
+        rows.add(place(
+            "depot",
+            state.status().hasDepot() ? "depot.set" : "depot.unset",
+            "depot"
+        ));
+
+        if (ranked(GuildRank.OFFICER)) {
+            if (ranked(GuildRank.GUILDMASTER) && state.status().hasDepot()) {
+                rows.add(new SettingRow(
+                    text("depot.release"),
+                    text("depot.release.detail"),
+                    text("depot.release.hint"),
+                    button(
+                        "depot.release.button",
+                        () -> confirm(
+                            text("depot.release.confirm"),
+                            text("depot.release.detail"),
+                            "depot release"
+                        )
+                    )
+                ));
             }
 
-            @Override
-            public List<? extends GuiEventListener> children() {
-                return children;
-            }
+            rows.add(place(
+                "board",
+                "board.detail",
+                "bind"
+            ));
+        }
 
-            @Override
-            public List<? extends NarratableEntry> narratables() {
-                return buttons;
-            }
+        rows.add(new SettingRow(
+            text("portal"),
+            text(state.status().hasPortal() ? "portal.set" : "portal.unset"),
+            null
+        ));
 
-            @Override
-            public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered,
-                                       float partialTick) {
-                int x = getContentX() + 4;
-                int right = getContentRight();
-                for (int i = buttons.size() - 1; i >= 0; i--) {
-                    Button button = buttons.get(i);
-                    right -= button.getWidth();
-                    button.setX(right);
-                    button.setY(getContentYMiddle() - button.getHeight() / 2);
-                    button.extractRenderState(graphics, mouseX, mouseY, partialTick);
-                    right -= 2;
-                }
-                if (box != null) {
-                    box.setX(right - box.getWidth() - 2);
-                    box.setY(getContentYMiddle() - box.getHeight() / 2);
-                    box.extractRenderState(graphics, mouseX, mouseY, partialTick);
-                    right = box.getX() - 2;
-                }
-                int textWidth = right - x - 4;
-                if (detail.isEmpty()) {
-                    graphics.text(font, font.plainSubstrByWidth(name, textWidth), x, getContentYMiddle() - 4, NAME_COLOR, true);
-                } else {
-                    graphics.text(font, font.plainSubstrByWidth(name, textWidth), x, getContentY() + 1, NAME_COLOR, true);
-                    graphics.text(font, font.plainSubstrByWidth(detail, textWidth), x, getContentY() + 11, LABEL_COLOR, false);
-                }
-                if (hovered && !tooltip.isEmpty() && mouseX < right) {
-                    graphics.setTooltipForNextFrame(font, Component.translatable("gui.mms_dungeons.charter_tooltip")
-                        .append(Component.literal(tooltip).withStyle(ChatFormatting.ITALIC)), mouseX, mouseY);
-                }
-            }
+        return rows;
+    }
+
+    private List<RowList.Row> claims() {
+        List<RowList.Row> rows = new ArrayList<>();
+        rows.add(note(text(
+            "claimed",
+            GuildLand.claimed(),
+            state.status().claimLimit()
+        )));
+
+        if (ranked(GuildRank.BUILDER)) {
+            rows.add(new SettingRow(
+                text("claim_as_guild"),
+                text("claim_as_guild.detail"),
+                null,
+                LiveButton.toggle(
+                    BUTTON_WIDTH,
+                    GuildLand::claiming,
+                    GuildLand::claimAsGuild
+                )
+            ));
+
+            rows.add(new SettingRow(
+                text("subclaim"),
+                text("subclaim.detail"),
+                null,
+                new Dropdown<>(
+                    this,
+                    DROPDOWN_WIDTH,
+                    GuildLand::subclaims,
+                    GuildLand::subclaim,
+                    GuildLand::subclaimLabel,
+                    id -> GuildLand.selectSubclaim(
+                        id,
+                        this
+                    )
+                )
+            ));
+
+            rows.add(new SettingRow(
+                GuildLand.chunkOwner(),
+                text(
+                    "chunk",
+                    GuildLand.chunk().x(),
+                    GuildLand.chunk().z()
+                ),
+                null,
+                button(
+                    GuildLand.ownsChunk() ? "unclaim" : "claim",
+                    GuildLand::toggleChunk
+                ).enabledWhen(GuildLand::canToggleChunk)
+            ));
+        }
+
+        if (ranked(GuildRank.OFFICER)) {
+            rows.add(new SettingRow(
+                text("claim_settings"),
+                text("claim_settings.detail"),
+                null,
+                button(
+                    "open",
+                    () -> GuildLand.openSettings(this)
+                )
+            ));
+        }
+
+        return rows;
+    }
+
+    private SettingRow place(
+        String key,
+        String detail,
+        String command
+    ) {
+        return ranked(GuildRank.OFFICER)
+            ? new SettingRow(
+                text(key),
+                text(detail),
+                text(key + ".hint"),
+                button(
+                    "set",
+                    () -> send(command)
+                )
+            )
+            : new SettingRow(
+                text(key),
+                text(detail),
+                null
+            );
+    }
+
+    private List<RowList.Row> money() {
+        List<RowList.Row> rows = new ArrayList<>();
+        rows.add(note(text(
+            "treasury",
+            state.treasury()
+        )));
+
+        rows.add(commandRow(
+            "deposit",
+            MONEY_WIDTH,
+            MONEY_LENGTH,
+            "",
+            amount -> Currency.parse(amount) > 0,
+            amount -> "deposit " + amount
+        ));
+
+        if (ranked(GuildRank.GUILDMASTER)) {
+            rows.add(commandRow(
+                "withdraw",
+                MONEY_WIDTH,
+                MONEY_LENGTH,
+                "",
+                amount -> Currency.parse(amount) > 0,
+                amount -> "withdraw " + amount
+            ));
+
+            rows.add(new HeaderRow(text("terms")));
+
+            rows.add(commandRow(
+                "fee",
+                MONEY_WIDTH,
+                MONEY_LENGTH,
+                guild().fee().substring(1),
+                fee -> Currency.parse(fee) >= 0,
+                fee -> "fee " + fee
+            ));
+
+            rows.add(commandRow(
+                "commission",
+                MONEY_WIDTH,
+                2,
+                Integer.toString(guild().commission()),
+                percent -> percent.matches("[0-9]+") && Integer.parseInt(percent) <= MAX_COMMISSION,
+                percent -> "commission " + percent
+            ));
+        } else {
+            rows.add(new HeaderRow(text("terms")));
+            rows.add(note(text(
+                "terms.current",
+                guild().fee(),
+                guild().commission()
+            )));
+        }
+
+        if (!guild().isPublic()) {
+            rows.addAll(payroll());
+        }
+
+        rows.add(new HeaderRow(text("history")));
+
+        if (state.ledger().history().isEmpty()) {
+            rows.add(note(text("history.none")));
+        }
+
+        for (GuildMenuPayload.Entry entry : state.ledger().history()) {
+            rows.add(new SettingRow(
+                Component.literal(entry.text()),
+                text(
+                    entry.change() < 0L ? "history.out" : "history.in",
+                    entry.day(),
+                    Currency.format(Math.abs(entry.change()))
+                ),
+                null
+            ));
+        }
+
+        return rows;
+    }
+
+    private List<RowList.Row> payroll() {
+        GuildMenuPayload.Ledger ledger = state.ledger();
+        List<RowList.Row> rows = new ArrayList<>();
+        rows.add(new HeaderRow(text("payroll")));
+        rows.add(note(text(
+            "payroll.next",
+            guild().paydayDays(),
+            ledger.daysLeft()
+        )));
+
+        if (!ranked(GuildRank.GUILDMASTER)) {
+            rows.add(note(text(
+                "payroll.dues",
+                Currency.format(guild().dues())
+            )));
+            rows.add(note(text(
+                "payroll.pay",
+                Currency.format(ledger.memberPay()),
+                Currency.format(ledger.builderPay()),
+                Currency.format(ledger.officerPay())
+            )));
+
+            return rows;
+        }
+
+        rows.add(commandRow(
+            "payday",
+            MONEY_WIDTH,
+            2,
+            Integer.toString(guild().paydayDays()),
+            days -> days.matches("[0-9]+") && Integer.parseInt(days) > 0,
+            days -> "payday " + days
+        ));
+        rows.add(moneyRow(
+            "dues",
+            guild().dues(),
+            "dues"
+        ));
+        rows.add(moneyRow(
+            "pay.member",
+            ledger.memberPay(),
+            "pay member"
+        ));
+        rows.add(moneyRow(
+            "pay.builder",
+            ledger.builderPay(),
+            "pay builder"
+        ));
+        rows.add(moneyRow(
+            "pay.officer",
+            ledger.officerPay(),
+            "pay officer"
+        ));
+
+        return rows;
+    }
+
+    private SettingRow moneyRow(
+        String key,
+        long value,
+        String command
+    ) {
+        return commandRow(
+            key,
+            MONEY_WIDTH,
+            MONEY_LENGTH,
+            Currency.format(value).substring(1),
+            amount -> Currency.parse(amount) >= 0,
+            amount -> command + " " + amount
+        );
+    }
+
+    private List<RowList.Row> banished() {
+        if (state.banished().isEmpty()) {
+            return List.of(note(text("banished.none")));
+        }
+
+        List<RowList.Row> rows = new ArrayList<>();
+
+        for (String exile : state.banished()) {
+            rows.add(new SettingRow(
+                Component.literal(exile),
+                null,
+                null,
+                button(
+                    "pardon",
+                    () -> send("pardon " + exile)
+                )
+            ));
+        }
+
+        return rows;
+    }
+
+    private List<RowList.Row> expeditions() {
+        if (state.clears().isEmpty()) {
+            return List.of(note(text("expeditions.none")));
+        }
+
+        List<RowList.Row> rows = new ArrayList<>();
+
+        for (GuildClear clear : state.clears()) {
+            rows.add(new SettingRow(
+                ExpeditionNames.dungeon(clear.dungeon()),
+                text(
+                    "expeditions.clears",
+                    ExpeditionNames.difficulty(clear.difficulty()),
+                    clear.count()
+                ),
+                null
+            ));
+        }
+
+        return rows;
+    }
+
+    private SettingRow commandRow(
+        String key,
+        int width,
+        int maxLength,
+        String value,
+        Predicate<String> valid,
+        UnaryOperator<String> command
+    ) {
+        return submitRow(
+            text(key),
+            text(key + ".detail"),
+            text(key + ".button"),
+            new ValueBox(
+                width,
+                text(key),
+                maxLength,
+                () -> value,
+                typed -> valid.test(typed.strip()),
+                () -> true,
+                typed -> send(command.apply(typed.strip()))
+            )
+        );
+    }
+
+    private SettingRow submitRow(
+        Component label,
+        Component detail,
+        Component action,
+        ValueBox box
+    ) {
+        return new SettingRow(
+            label,
+            detail,
+            null,
+            box,
+            new LiveButton(
+                BUTTON_WIDTH,
+                () -> action,
+                box::submit
+            ).enabledWhen(box::canSubmit)
+        );
+    }
+
+    private static SettingRow note(Component message) {
+        return new SettingRow(
+            message,
+            null,
+            null
+        );
+    }
+
+    private static LiveButton button(
+        String key,
+        Runnable action
+    ) {
+        return new LiveButton(
+            BUTTON_WIDTH,
+            () -> text(key),
+            action
+        );
+    }
+
+    private static Component rankLabel(GuildRank rank) {
+        return text("rank." + rank.getSerializedName());
+    }
+
+    private enum Page {
+        OVERVIEW,
+        MEMBERS,
+        LAND,
+        MONEY,
+        EXPEDITIONS,
+        BANISHED;
+
+        private Component label() {
+            return text("page." + name().toLowerCase(Locale.ROOT));
         }
     }
 }

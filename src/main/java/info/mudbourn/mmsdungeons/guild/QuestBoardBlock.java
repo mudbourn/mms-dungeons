@@ -25,10 +25,8 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
-// A 3 wide, 2 tall guild quest board whose bottom middle block holds its data and five invisible parts.
 public class QuestBoardBlock extends HorizontalDirectionalBlock implements EntityBlock {
 
-    // Column across the board, 0 to 2, with 1 the middle, and row, 0 or 1, of each block of the board.
     public static final IntegerProperty COLUMN = IntegerProperty.create("column", 0, 2);
     public static final IntegerProperty ROW = IntegerProperty.create("row", 0, 1);
     private static final int MIDDLE = 1;
@@ -42,17 +40,14 @@ public class QuestBoardBlock extends HorizontalDirectionalBlock implements Entit
         return state.getValue(COLUMN) == MIDDLE && state.getValue(ROW) == 0;
     }
 
-    // Where the block of this column and row sits, for a board whose main block is at main.
     private static BlockPos partPos(BlockPos main, Direction facing, int column, int row) {
         return main.relative(facing.getClockWise(), column - MIDDLE).above(row);
     }
 
-    // The main block of the board a part of it belongs to; the main block itself for the main block.
     public static BlockPos mainPos(BlockPos pos, BlockState state) {
         return partPos(pos, state.getValue(FACING), MIDDLE * 2 - state.getValue(COLUMN), 0).below(state.getValue(ROW));
     }
 
-    // Places only where all six blocks of the board have room.
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
@@ -80,7 +75,6 @@ public class QuestBoardBlock extends HorizontalDirectionalBlock implements Entit
         return isMain(state) ? new QuestBoardBlockEntity(pos, state) : null;
     }
 
-    // A part goes when a neighbouring part of the board is gone, like a bed.
     @Override
     protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
                                      Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
@@ -100,7 +94,6 @@ public class QuestBoardBlock extends HorizontalDirectionalBlock implements Entit
         return state;
     }
 
-    // Clears the other parts without drops when a creative player breaks the board.
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide() && player.preventsBlockDrops()) {
@@ -139,13 +132,18 @@ public class QuestBoardBlock extends HorizontalDirectionalBlock implements Entit
             return;
         }
         Guild guild = Guilds.data().guildOf(player.getUUID());
-        if (guild != null && player.getUUID().equals(guild.master)) {
+
+        if (guild != null && Guilds.allowed(
+            player,
+            guild,
+            GuildRank.OFFICER
+        )) {
             board.bind(guild.id);
             player.sendSystemMessage(Component.literal(
                 "This quest board now lists the quests and contracts of " + guild.name + "."));
         } else {
             player.sendSystemMessage(Component.literal(
-                "This quest board is not bound to a guild. A guildmaster or an admin can bind it with /guild bind."));
+                "This quest board is not bound to a guild. An officer or an admin can bind it with /guild bind."));
         }
     }
 

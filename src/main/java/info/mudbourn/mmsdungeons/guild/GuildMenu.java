@@ -1,39 +1,64 @@
 package info.mudbourn.mmsdungeons.guild;
 
+import info.mudbourn.mmsdungeons.config.GuildsConfig;
 import info.mudbourn.mmsdungeons.net.BoardNoticePayload;
 import info.mudbourn.mmsdungeons.net.GuildMenuActionPayload;
 import info.mudbourn.mmsdungeons.net.GuildMenuPayload;
 import info.mudbourn.mmseconomy.economy.Currency;
+import info.mudbourn.mmseconomy.account.Accounts;
+import info.mudbourn.mmseconomy.history.HistoryEntry;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.UUID;
+import java.util.Optional;
+import net.dungeonz.dungeon.Dungeon;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-// The guild menu: runs its buttons as the player's own /guild commands, so every rule stays in GuildCommands.
 final class GuildMenu {
+
+    private static final int HISTORY_SHOWN = 50;
 
     private GuildMenu() {
     }
 
     static void register() {
-        PayloadTypeRegistry.clientboundPlay().register(GuildMenuPayload.TYPE, GuildMenuPayload.CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(GuildMenuActionPayload.TYPE, GuildMenuActionPayload.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(GuildMenuActionPayload.TYPE, (payload, context) -> {
-            ServerPlayer player = context.player();
-            String command = payload.command().strip();
-            if (!command.isEmpty() && !command.startsWith("admin")) {
-                run(player, command);
+        PayloadTypeRegistry.clientboundPlay().register(
+            GuildMenuPayload.TYPE,
+            GuildMenuPayload.CODEC
+        );
+
+        PayloadTypeRegistry.serverboundPlay().register(
+            GuildMenuActionPayload.TYPE,
+            GuildMenuActionPayload.CODEC
+        );
+
+        ServerPlayNetworking.registerGlobalReceiver(
+            GuildMenuActionPayload.TYPE,
+            (payload, context) -> {
+                ServerPlayer player = context.player();
+                String command = payload.command().strip();
+
+                if (!command.isEmpty() && !command.startsWith("admin")) {
+                    run(
+                        player,
+                        command
+                    );
+                }
+
+                send(player);
             }
-            send(player);
-        });
+        );
     }
 
-    // Runs the command with the player's own permissions and hands its replies back as one notice.
-    private static void run(ServerPlayer player, String command) {
+    private static void run(
+        ServerPlayer player,
+        String command
+    ) {
         List<String> lines = new ArrayList<>();
         boolean[] failed = {false};
         CommandSource capture = new CommandSource() {
@@ -58,46 +83,151 @@ final class GuildMenu {
                 return false;
             }
         };
-        player.level().getServer().getCommands()
-            .performPrefixedCommand(player.createCommandSourceStack().withSource(capture), "guild " + command);
+
+        player.level().getServer().getCommands().performPrefixedCommand(
+            player.createCommandSourceStack().withSource(capture),
+            "guild " + command
+        );
+
         if (!lines.isEmpty()) {
-            ServerPlayNetworking.send(player, new BoardNoticePayload(String.join("\n", lines), failed[0]));
+            ServerPlayNetworking.send(
+                player,
+                new BoardNoticePayload(
+                    String.join(
+                        "\n",
+                        lines
+                    ),
+                    failed[0]
+                )
+            );
         }
     }
 
     static void send(ServerPlayer player) {
         GuildData data = Guilds.data();
-        UUID id = player.getUUID();
-        Guild own = data.guildOf(id);
-        boolean admin = Guilds.isAdmin(player);
+        MinecraftServer server = player.level().getServer();
+        Guild own = data.guildOf(player.getUUID());
         List<GuildMenuPayload.Row> rows = new ArrayList<>();
+
         for (Guild guild : data.guilds) {
             rows.add(new GuildMenuPayload.Row(
                 guild.name,
                 guild.commandName(),
+                guild.identity,
                 guild.isPublic,
                 guild.master == null ? "the admins" : Guilds.nameOf(guild.master),
                 guild.members.size(),
                 Currency.format(guild.joinFee),
                 guild.commissionPercent,
-                guild.charter));
+                guild.charter,
+                guild.payroll.dues,
+                guild.payroll.days
+            ));
         }
-        // The menu only ever shows the guild the player is in; an admin runs the public guild from inside it.
-        Guild managed = own;
-        boolean manager = managed != null && (id.equals(managed.master) || managed.isPublic && admin);
-        List<String> members = new ArrayList<>();
+
+        List<GuildMenuPayload.Member> members = new ArrayList<>();
         List<String> banished = new ArrayList<>();
-        if (managed != null) {
-            managed.members.forEach(member -> members.add(Guilds.nameOf(member)));
-            managed.banished.forEach(exile -> banished.add(Guilds.nameOf(exile)));
+        GuildMenuPayload.Status status = new GuildMenuPayload.Status(
+            0,
+            0,
+            false,
+            false,
+            false,
+            0
+        );
+
+        if (own != null) {
+            own.members.forEach(member -> members.add(new GuildMenuPayload.Member(
+                Guilds.nameOf(member),
+                own.rank(member),
+                server.getPlayerList().getPlayer(member) != null
+            )));
+            own.banished.forEach(exile -> banished.add(Guilds.nameOf(exile)));
+            status = new GuildMenuPayload.Status(
+                own.isPublic ? 0 : GuildClaims.claimCount(
+                    server,
+                    own
+                ),
+                own.isPublic ? 0 : GuildsConfig.get().guildClaims,
+                GuildAccounts.hasDepot(
+                    server,
+                    own
+                ),
+                own.portal != null,
+                Guilds.canSucceed(
+                    player,
+                    own
+                ),
+                GuildsConfig.get().maxCharterLength
+            );
         }
-        ServerPlayNetworking.send(player, new GuildMenuPayload(
-            rows,
-            managed == null ? -1 : data.guilds.indexOf(managed),
-            own != null,
-            manager,
-            managed == null ? "" : Currency.format(managed.treasury),
-            members,
-            banished));
+
+        ServerPlayNetworking.send(
+            player,
+            new GuildMenuPayload(
+                rows,
+                own == null ? -1 : data.guilds.indexOf(own),
+                own == null ? Optional.empty() : Optional.of(Guilds.rankOf(
+                    player,
+                    own
+                )),
+                own == null ? "" : Currency.format(GuildAccounts.balance(
+                    server,
+                    own
+                )),
+                own == null ? GuildMenuPayload.Ledger.EMPTY : ledger(
+                    server,
+                    own
+                ),
+                members,
+                banished,
+                status,
+                own == null ? List.of() : clears(own)
+            )
+        );
+    }
+
+    private static List<GuildClear> clears(Guild guild) {
+        return guild.clears.stream()
+            .sorted(Comparator.comparing(GuildClear::dungeon)
+                .thenComparingInt(GuildMenu::difficultyOrder))
+            .toList();
+    }
+
+    private static int difficultyOrder(GuildClear clear) {
+        Dungeon dungeon = Dungeon.getDungeon(clear.dungeon());
+
+        return dungeon == null ? -1 : dungeon.getDifficultyList().indexOf(clear.difficulty());
+    }
+
+    private static GuildMenuPayload.Ledger ledger(
+        MinecraftServer server,
+        Guild guild
+    ) {
+        List<GuildMenuPayload.Entry> history = Accounts.get(server).history(guild.id).stream()
+            .limit(HISTORY_SHOWN)
+            .map(entry -> new GuildMenuPayload.Entry(
+                entry.day(),
+                describe(entry),
+                entry.net()
+            ))
+            .toList();
+
+        return new GuildMenuPayload.Ledger(
+            guild.payroll.pay(GuildRank.MEMBER),
+            guild.payroll.pay(GuildRank.BUILDER),
+            guild.payroll.pay(GuildRank.OFFICER),
+            Paydays.daysLeft(
+                server,
+                guild
+            ),
+            history
+        );
+    }
+
+    private static String describe(HistoryEntry entry) {
+        return entry.item().isEmpty()
+            ? entry.counterparty()
+            : entry.count() + " x " + entry.item() + ", " + entry.counterparty();
     }
 }

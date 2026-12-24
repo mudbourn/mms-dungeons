@@ -14,15 +14,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.dungeonz.DungeonzMain;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-// The packets between the quest board screens and the quest and contract rules.
 final class GuildNetworking {
 
     private record Board(UUID guild, String dimension, BlockPos pos) {
@@ -34,12 +33,35 @@ final class GuildNetworking {
     }
 
     static void register() {
-        PayloadTypeRegistry.clientboundPlay().register(OpenBoardPayload.TYPE, OpenBoardPayload.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(BountyListPayload.TYPE, BountyListPayload.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(BoardNoticePayload.TYPE, BoardNoticePayload.CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(RequestBountiesPayload.TYPE, RequestBountiesPayload.CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(PostBountyPayload.TYPE, PostBountyPayload.CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(BountyActionPayload.TYPE, BountyActionPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(
+            OpenBoardPayload.TYPE,
+            OpenBoardPayload.CODEC
+        );
+
+        PayloadTypeRegistry.clientboundPlay().register(
+            BountyListPayload.TYPE,
+            BountyListPayload.CODEC
+        );
+
+        PayloadTypeRegistry.clientboundPlay().register(
+            BoardNoticePayload.TYPE,
+            BoardNoticePayload.CODEC
+        );
+
+        PayloadTypeRegistry.serverboundPlay().register(
+            RequestBountiesPayload.TYPE,
+            RequestBountiesPayload.CODEC
+        );
+
+        PayloadTypeRegistry.serverboundPlay().register(
+            PostBountyPayload.TYPE,
+            PostBountyPayload.CODEC
+        );
+
+        PayloadTypeRegistry.serverboundPlay().register(
+            BountyActionPayload.TYPE,
+            BountyActionPayload.CODEC
+        );
 
         ServerPlayNetworking.registerGlobalReceiver(RequestBountiesPayload.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();
@@ -66,13 +88,45 @@ final class GuildNetworking {
         OPEN.clear();
     }
 
-    // Opens the board screen and starts tracking which board the player stands at.
-    static void open(ServerPlayer player, Guild guild, BlockPos pos) {
-        OPEN.put(player.getUUID(), new Board(guild.id, player.level().dimension().identifier().toString(), pos));
-        boolean manager = guild.master != null && guild.master.equals(player.getUUID())
-            || guild.isPublic && Guilds.isAdmin(player);
-        ServerPlayNetworking.send(player, new OpenBoardPayload(guild.id, guild.name, manager));
-        sendList(player, Optional.of(guild.id));
+    static void open(
+        ServerPlayer player,
+        Guild guild,
+        BlockPos pos
+    ) {
+        OPEN.put(
+            player.getUUID(),
+            new Board(
+                guild.id,
+                player.level().dimension().identifier().toString(),
+                pos
+            )
+        );
+
+        boolean manager = Guilds.allowed(
+            player,
+            guild,
+            GuildRank.OFFICER
+        );
+
+        ServerPlayNetworking.send(
+            player,
+            new OpenBoardPayload(
+                guild.id,
+                guild.name,
+                manager,
+                DungeonzMain.DUNGEONS.stream()
+                    .map(dungeon -> new OpenBoardPayload.Choice(
+                        dungeon.getDungeonTypeId(),
+                        dungeon.getDifficultyList()
+                    ))
+                    .toList()
+            )
+        );
+
+        sendList(
+            player,
+            Optional.of(guild.id)
+        );
     }
 
     private static void act(ServerPlayer player, BountyActionPayload payload) {
@@ -115,7 +169,6 @@ final class GuildNetworking {
         finish(player, scope, error, done);
     }
 
-    // Tells the player the outcome and refreshes everyone looking at the same guild's board.
     private static void finish(ServerPlayer player, Guild guild, String error, String done) {
         ServerPlayNetworking.send(player, new BoardNoticePayload(error != null ? error : done, error != null));
         if (error != null) {
@@ -130,7 +183,6 @@ final class GuildNetworking {
         }
     }
 
-    // The guild of the board the player stands at, or null when they are too far or none is open.
     private static Guild boardGuild(ServerPlayer player) {
         Board board = OPEN.get(player.getUUID());
         if (board == null || !board.dimension().equals(player.level().dimension().identifier().toString())) {

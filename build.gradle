@@ -45,7 +45,9 @@ dependencies {
         "libs/26.3/scorchful-0.18.3+26.1.x.jar",
         "libs/26.3/frostiful-fabric-3.1.1+26.1.x.jar",
         "libs/26.3/yumi-commons-core-2.0.0.jar",
-        "libs/26.3/yumi-commons-event-2.0.0.jar"
+        "libs/26.3/yumi-commons-event-2.0.0.jar",
+        "libs/26.3/ForgeConfigAPIPort-v26.3.1-mc26.3.x-Fabric.jar",
+        "libs/26.3/dungeonz-fabric-1.4.0+26.3.jar"
     )
 }
 

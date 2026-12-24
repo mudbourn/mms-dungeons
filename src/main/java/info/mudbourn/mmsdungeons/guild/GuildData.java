@@ -3,6 +3,7 @@ package info.mudbourn.mmsdungeons.guild;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.config.GuildsConfig;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -58,6 +59,36 @@ public final class GuildData extends SavedData {
             }
         }
         return null;
+    }
+
+    boolean tagTaken(
+        String tag,
+        Guild asker
+    ) {
+        return guilds.stream().anyMatch(guild -> guild != asker && guild.identity.tag().equalsIgnoreCase(tag));
+    }
+
+    void add(Guild guild) {
+        String wanted = guild.identity.tag();
+        String stem = wanted.substring(
+            0,
+            Math.min(
+                wanted.length(),
+                GuildIdentity.MAX_TAG_LENGTH - 2
+            )
+        );
+        String tag = wanted;
+
+        for (int number = 2; GuildsConfig.get().reserved(tag) || tagTaken(
+            tag,
+            guild
+        ); number++) {
+            tag = stem + number;
+        }
+
+        guild.identity = guild.identity.withTag(tag);
+        guilds.add(guild);
+        setDirty();
     }
 
     public Guild guildOf(UUID player) {

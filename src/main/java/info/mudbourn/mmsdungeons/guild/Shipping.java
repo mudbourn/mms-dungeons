@@ -20,7 +20,10 @@ final class Shipping {
         if (bounty.posterDepot == null) {
             return;
         }
-        List<Container> barrels = Depots.barrels(server, guild.depot);
+        List<Container> barrels = GuildAccounts.barrels(
+            server,
+            guild
+        );
         int taken = Depot.take(barrels, bounty.proof.stack(), bounty.proof.count());
         if (taken > 0) {
             data.shipments.add(new Shipment(
@@ -40,9 +43,16 @@ final class Shipping {
                 continue;
             }
             ServerPlayer owner = server.getPlayerList().getPlayer(shipment.recipient);
-            List<Container> barrels = Depots.barrels(server, shipment.depot);
+            List<Container> barrels = BountyDepots.takenOver(
+                server,
+                shipment.depot,
+                shipment.recipient
+            ) ? List.of() : BountyDepots.barrels(
+                server,
+                shipment.depot
+            );
             if (barrels.isEmpty()) {
-                Spot found = Depots.ownedAny(server, shipment.recipient);
+                Spot found = BountyDepots.ownedAny(server, shipment.recipient);
                 if (found == null) {
                     if (owner != null) {
                         owner.sendSystemMessage(Component.literal(
@@ -51,7 +61,7 @@ final class Shipping {
                     continue;
                 }
                 shipment.depot = found;
-                barrels = Depots.barrels(server, found);
+                barrels = BountyDepots.barrels(server, found);
             }
             int inserted = Depot.insert(barrels, shipment.stack, shipment.count);
             shipment.count -= inserted;

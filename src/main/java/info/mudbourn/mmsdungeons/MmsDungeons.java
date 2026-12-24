@@ -6,6 +6,7 @@ import info.mudbourn.mmsdungeons.census.SeedCensus;
 import info.mudbourn.mmsdungeons.corpse.Corpses;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.dungeon.DungeonFishing;
+import info.mudbourn.mmsdungeons.expedition.Expeditions;
 import info.mudbourn.mmsdungeons.guild.Guilds;
 import info.mudbourn.mmsdungeons.locator.Locators;
 import info.mudbourn.mmsdungeons.mobs.factions.HumanFactions;
@@ -35,6 +36,7 @@ public final class MmsDungeons implements ModInitializer {
         DungeonFishing.register();
         Parties.register();
         Guilds.register();
+        Expeditions.register();
         Corpses.register();
         AerialHellPortals.register();
         AerialHellVoid.register();

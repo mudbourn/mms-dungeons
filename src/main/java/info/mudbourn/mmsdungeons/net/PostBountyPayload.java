@@ -9,14 +9,15 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.world.item.ItemStack;
 
-// Client to server: post a quest or contract at the open board.
 public record PostBountyPayload(
     String title,
     String description,
     ItemStack proof,
     int count,
     long reward,
-    BountyType tag
+    BountyType tag,
+    String dungeon,
+    String difficulty
 ) implements CustomPacketPayload {
 
     public static final Type<PostBountyPayload> TYPE = new Type<>(MmsDungeons.id("post_bounty"));
@@ -33,11 +34,20 @@ public record PostBountyPayload(
         ByteBufCodecs.VAR_LONG,
         PostBountyPayload::reward,
         ByteBufCodecs.idMapper(
-            ByIdMap.continuous(BountyType::ordinal, BountyType.values(), ByIdMap.OutOfBoundsStrategy.CLAMP),
+            ByIdMap.continuous(
+                BountyType::ordinal,
+                BountyType.values(),
+                ByIdMap.OutOfBoundsStrategy.CLAMP
+            ),
             BountyType::ordinal
         ),
         PostBountyPayload::tag,
-        PostBountyPayload::new);
+        ByteBufCodecs.STRING_UTF8,
+        PostBountyPayload::dungeon,
+        ByteBufCodecs.STRING_UTF8,
+        PostBountyPayload::difficulty,
+        PostBountyPayload::new
+    );
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

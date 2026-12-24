@@ -17,7 +17,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.KeyMapping;
 
-// Client side of guilds: the quest board renderer and screens, the packet receivers and the My Quests and Contracts key.
 public final class GuildsClient {
 
     private GuildsClient() {
@@ -29,7 +28,12 @@ public final class GuildsClient {
 
         ClientPlayNetworking.registerGlobalReceiver(OpenBoardPayload.TYPE, (payload, context) ->
             context.client().execute(() -> context.client().setScreenAndShow(
-                new QuestBoardScreen(payload.guildId(), payload.guildName(), payload.postsQuests()))));
+                new QuestBoardScreen(
+                    payload.guildId(),
+                    payload.guildName(),
+                    payload.postsQuests(),
+                    payload.dungeons()
+                ))));
         ClientPlayNetworking.registerGlobalReceiver(BountyListPayload.TYPE, (payload, context) ->
             context.client().execute(() -> BountySync.push(payload.guildId(), payload.bounties())));
         ClientPlayNetworking.registerGlobalReceiver(GuildMenuPayload.TYPE, (payload, context) ->
@@ -49,7 +53,6 @@ public final class GuildsClient {
         });
     }
 
-    // A board result: a toast over an open screen, where the action bar is hidden, else the action bar.
     private static void notice(Minecraft client, BoardNoticePayload payload) {
         Component message = Component.literal(payload.message());
         if (client.gui.screen() == null) {

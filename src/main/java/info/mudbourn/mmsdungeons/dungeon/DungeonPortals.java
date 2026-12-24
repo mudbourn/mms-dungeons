@@ -1,6 +1,8 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
 import info.mudbourn.mmsdungeons.MmsDungeons;
+import info.mudbourn.mmsdungeons.expedition.ExpeditionMenu;
+import info.mudbourn.mmsdungeons.expedition.Expeditions;
 import info.mudbourn.mmsdungeons.guild.GuildPortals;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -161,12 +163,61 @@ public final class DungeonPortals {
         if (DungeonDimension.isDungeon(level)) {
             return leaveDungeon(player, anchor);
         }
+
+        GlobalPos portal = GlobalPos.of(
+            level.dimension(),
+            anchor
+        );
+
+        if (GuildPortals.ownerOf(portal) != null && !Expeditions.boundForCaverns(player)) {
+            return openExpeditions(
+                player,
+                level,
+                anchor
+            );
+        }
+
         return enterDungeon(player, level, anchor);
+    }
+
+    private static TeleportTransition openExpeditions(
+        ServerPlayer player,
+        ServerLevel level,
+        BlockPos anchor
+    ) {
+        Component refusal = GuildPortals.refusal(
+            player,
+            GlobalPos.of(
+                level.dimension(),
+                anchor
+            )
+        );
+
+        if (refusal == null && !GateCheck.passes(player)) {
+            refusal = GateCheck.shortfall(false);
+        }
+
+        if (refusal != null) {
+            return turnBack(
+                player,
+                level,
+                anchor,
+                refusal
+            );
+        }
+
+        ExpeditionMenu.open(
+            player,
+            anchor
+        );
+
+        return null;
     }
 
     private static TeleportTransition enterDungeon(ServerPlayer player, ServerLevel level, BlockPos anchor) {
         if (DeepRebuild.isClosed()) {
             player.sendSystemMessage(DeepRebuild.CLOSED, true);
+            Expeditions.clearCaverns(player);
             return null;
         }
         Component refusal = GuildPortals.refusal(player, GlobalPos.of(level.dimension(), anchor));
@@ -196,6 +247,7 @@ public final class DungeonPortals {
             waitInPortal(player);
             return null;
         }
+        Expeditions.clearCaverns(player);
         return transition(player, dungeon, Vec3.atBottomCenterOf(standingSpotNear(dungeon, exit)));
     }
 
@@ -206,6 +258,7 @@ public final class DungeonPortals {
 
     private static TeleportTransition turnBack(ServerPlayer player, ServerLevel level, BlockPos anchor, Component message) {
         player.sendSystemMessage(message, true);
+        Expeditions.clearCaverns(player);
         Vec3 spot = Vec3.atBottomCenterOf(standingSpotNear(level, anchor));
         player.teleportTo(spot.x, spot.y, spot.z);
         return null;
@@ -598,7 +651,7 @@ public final class DungeonPortals {
         return true;
     }
 
-    private static BlockPos standingSpotNear(ServerLevel level, BlockPos anchor) {
+    public static BlockPos standingSpotNear(ServerLevel level, BlockPos anchor) {
         BlockPos best = anchor.above(OPENING + 1);
         double bestDistance = Double.MAX_VALUE;
         for (BlockPos spot : BlockPos.betweenClosed(anchor.offset(-STAND_RADIUS, -1, -STAND_RADIUS), anchor.offset(STAND_RADIUS, OPENING, STAND_RADIUS))) {
