@@ -42,6 +42,10 @@ public final class FeaturesConfig {
     public double newBossWeight = 3.0;
     public double unfinishedHours = 24.0;
     public double healthPerExtraPlayer = 0.35;
+    public double mimicShareEasy = 1.0 / 12.0;
+    public double mimicShareNormal = 1.0 / 8.0;
+    public double mimicShareHard = 1.0 / 6.0;
+    public double mimicShareExtreme = 1.0 / 4.0;
     public double ghostRange = 24.0;
     public int ghostRechargeSeconds = 30;
     public double deathFoundShareEasy = 0.2;
@@ -107,6 +111,26 @@ public final class FeaturesConfig {
         newBossWeight = Math.max(1.0, newBossWeight);
         unfinishedHours = Math.max(0.0, unfinishedHours);
         healthPerExtraPlayer = Math.max(0.0, healthPerExtraPlayer);
+        mimicShareEasy = Math.clamp(
+            mimicShareEasy,
+            0.0,
+            1.0
+        );
+        mimicShareNormal = Math.clamp(
+            mimicShareNormal,
+            0.0,
+            1.0
+        );
+        mimicShareHard = Math.clamp(
+            mimicShareHard,
+            0.0,
+            1.0
+        );
+        mimicShareExtreme = Math.clamp(
+            mimicShareExtreme,
+            0.0,
+            1.0
+        );
         ghostRange = Math.max(
             4.0,
             ghostRange

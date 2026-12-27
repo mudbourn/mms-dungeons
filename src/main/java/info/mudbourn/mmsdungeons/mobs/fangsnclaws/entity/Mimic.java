@@ -46,13 +46,12 @@ public class Mimic extends Monster {
     private static final int CATCH_TICKS = 20;
     private static final int CHEW_TICKS = 35;
     private static final int CHEW_BEAT = 10;
-    private static final float CHEW_DAMAGE = 2.0f;
+    private static final float CHEW_SHARE = 0.5f;
     private static final float AXE_FACTOR = 1.5f;
     private static final double HOP_SPEED = 0.7;
     private static final double HOP_LIFT = 0.55;
     private static final double HOP_RANGE_SQUARED = 256.0;
     private static final int TOUCH_GAP = 20;
-    private static final float KEEP_CHANCE = 0.3f;
     private static final String RANDOM_SIZE_SKIP = "random_mob_sizes.checked";
     private static final List<Identifier> RANDOM_SIZE_MODIFIERS = List.of(
         Identifier.parse("random_mob_sizes:health_scale"),
@@ -206,7 +205,11 @@ public class Mimic extends Monster {
             this.chewTicks--;
             this.hold(victim, this.mouth);
             boolean bite = this.chewTicks % CHEW_BEAT == CHEW_BEAT / 2;
-            if (bite && victim.hurtServer(level, this.damageSources().mobAttack(this), CHEW_DAMAGE)) {
+            if (bite && victim.hurtServer(
+                level,
+                this.damageSources().mobAttack(this),
+                (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * CHEW_SHARE
+            )) {
                 victim.setInvulnerableTime(0);
             }
             if (this.chewTicks == 0) {
@@ -280,7 +283,6 @@ public class Mimic extends Monster {
         return false;
     }
 
-    // Swallows the chest and digests some of its stacks; the rest drop on death.
     public void consumeChest(BlockPos pos) {
         Level level = this.level();
         BlockState state = level.getBlockState(pos);
@@ -292,7 +294,6 @@ public class Mimic extends Monster {
                 }
                 chest.setItem(slot, ItemStack.EMPTY);
             }
-            this.storedLoot.removeIf(stack -> this.getRandom().nextFloat() >= KEEP_CHANCE);
         }
         Direction facing = state.hasProperty(ChestBlock.FACING) ? state.getValue(ChestBlock.FACING) : Direction.NORTH;
         float yaw = facing.getAxis() == Direction.Axis.Y ? 0.0f : facing.toYRot();

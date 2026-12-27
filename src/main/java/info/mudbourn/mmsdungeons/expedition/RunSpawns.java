@@ -2,6 +2,11 @@ package info.mudbourn.mmsdungeons.expedition;
 
 import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.config.FeaturesConfig;
+import info.mudbourn.mmsdungeons.mobs.fangsnclaws.MimicChests;
+import java.util.List;
+import net.dungeonz.dungeon.Dungeon;
+import net.dungeonz.dungeon.DungeonPlacementHandler;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -10,6 +15,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -38,6 +45,49 @@ public final class RunSpawns {
         }
 
         return bossAdded;
+    }
+
+    static void placeMimics(
+        ServerLevel level,
+        List<BlockPos> chests,
+        Dungeon dungeon,
+        String difficulty
+    ) {
+        double share = mimicShare(difficulty);
+
+        for (BlockPos pos : chests) {
+            BlockState state = level.getBlockState(pos);
+            boolean chest = state.is(Blocks.CHEST) || state.is(Blocks.TRAPPED_CHEST);
+
+            if (!chest || level.getRandom().nextDouble() >= share) {
+                continue;
+            }
+
+            Mob mimic = MimicChests.replace(
+                level,
+                pos
+            );
+
+            if (mimic != null) {
+                DungeonPlacementHandler.strengthenMob(
+                    mimic,
+                    dungeon,
+                    difficulty,
+                    false
+                );
+            }
+        }
+    }
+
+    private static double mimicShare(String difficulty) {
+        FeaturesConfig config = FeaturesConfig.get();
+
+        return switch (difficulty) {
+            case Difficulties.EASY -> config.mimicShareEasy;
+            case Difficulties.HARD -> config.mimicShareHard;
+            case Difficulties.EXTREME -> config.mimicShareExtreme;
+            default -> config.mimicShareNormal;
+        };
     }
 
     public static void bossAdded() {

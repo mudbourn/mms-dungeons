@@ -10,13 +10,31 @@ public final class MimicChests {
     private MimicChests() {
     }
 
-    static void replace(ServerLevel level, BlockPos pos) {
-        Mimic mimic = FangsNClawsMobs.MIMIC.create(level, EntitySpawnReason.STRUCTURE);
+    public static Mimic replace(
+        ServerLevel level,
+        BlockPos pos
+    ) {
+        Mimic mimic = FangsNClawsMobs.MIMIC.create(
+            level,
+            EntitySpawnReason.STRUCTURE
+        );
+
         if (mimic == null) {
-            return;
+            return null;
         }
-        mimic.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0f, 0.0f);
+
+        mimic.snapTo(
+            pos.getX() + 0.5,
+            pos.getY(),
+            pos.getZ() + 0.5,
+            0.0f,
+            0.0f
+        );
+
         mimic.consumeChest(pos);
+
         level.addFreshEntity(mimic);
+
+        return mimic;
     }
 }

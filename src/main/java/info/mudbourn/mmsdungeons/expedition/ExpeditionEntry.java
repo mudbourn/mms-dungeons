@@ -656,13 +656,22 @@ final class ExpeditionEntry {
 
         boolean bossAdded = RunSpawns.during(
             run,
-            () -> DungeonPlacementHandler.refreshDungeon(
-                server,
-                level,
-                entity,
-                dungeon,
-                run.difficulty
-            )
+            () -> {
+                DungeonPlacementHandler.refreshDungeon(
+                    server,
+                    level,
+                    entity,
+                    dungeon,
+                    run.difficulty
+                );
+
+                RunSpawns.placeMimics(
+                    level,
+                    entity.getChestPosList(),
+                    dungeon,
+                    run.difficulty
+                );
+            }
         );
 
         entity.setChanged();
