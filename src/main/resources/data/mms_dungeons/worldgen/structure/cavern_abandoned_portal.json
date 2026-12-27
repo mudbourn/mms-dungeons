@@ -13,7 +13,7 @@
       "absolute": -110
     }
   },
-  "start_pool": "aerialhell:overworld_abandonned_portal/portal_pool",
+  "start_pool": "mms_dungeons:cavern_portal",
   "step": "underground_structures",
   "terrain_adaptation": "beard_box",
   "use_expansion_hack": false,

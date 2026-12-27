@@ -6,6 +6,8 @@ import info.mudbourn.mmseconomy.market.Depot;
 import info.mudbourn.mmseconomy.market.DepotRecord;
 import info.mudbourn.mmseconomy.market.Depots;
 import info.mudbourn.mmseconomy.market.Market;
+import info.mudbourn.mmsdungeons.expedition.ChunkLoads;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -17,16 +19,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 
-// Finds and reads mms-economy depots for guilds, quests and contracts.
 final class BountyDepots {
 
     private static final double LOOK_REACH = 6.0;
+    private static final int DEPOT_SPAN = 2;
 
     private BountyDepots() {
     }
 
-    // The depot the player looks at or owns nearby, or null.
     static Spot ownedNearby(ServerPlayer player) {
         ServerLevel world = player.level();
         BlockPos looked = Depot.lookedAtDepot(player, LOOK_REACH);
@@ -36,20 +38,74 @@ final class BountyDepots {
         return WholesaleManager.ownDepot(player);
     }
 
+    static void load(
+        MinecraftServer server,
+        List<Spot> spots,
+        Runnable body,
+        Runnable failed
+    ) {
+        for (Spot spot : spots) {
+            ServerLevel level = level(
+                server,
+                spot
+            );
+
+            if (level == null) {
+                continue;
+            }
+
+            List<ChunkPos> chunks = around(spot.pos());
+            boolean missing = chunks.stream().anyMatch(chunk -> level.getChunkSource().getChunkNow(
+                chunk.x(),
+                chunk.z()
+            ) == null);
+
+            if (missing) {
+                ChunkLoads.load(
+                    level,
+                    chunks,
+                    ready -> {
+                        if (ready) {
+                            load(
+                                server,
+                                spots,
+                                body,
+                                failed
+                            );
+                        } else {
+                            failed.run();
+                        }
+                    }
+                );
+
+                return;
+            }
+        }
+
+        body.run();
+    }
+
+    static List<Spot> spots(
+        MinecraftServer server,
+        UUID owner
+    ) {
+        return Depots.get(server).ownedBy(owner).stream()
+            .filter(record -> !record.parked())
+            .map(record -> new Spot(
+                record.pos,
+                record.dimension
+            ))
+            .toList();
+    }
+
     static Spot ownedAny(
         MinecraftServer server,
         UUID owner
     ) {
-        for (DepotRecord record : Depots.get(server).ownedBy(owner)) {
-            if (record.parked()) {
-                continue;
-            }
-
-            Spot spot = new Spot(
-                record.pos,
-                record.dimension
-            );
-
+        for (Spot spot : spots(
+            server,
+            owner
+        )) {
             if (!barrels(
                 server,
                 spot
@@ -74,20 +130,18 @@ final class BountyDepots {
         return record != null && !record.owner.equals(owner);
     }
 
-    // The four barrels of a depot, or an empty list when the depot is missing or incomplete.
     static List<Container> barrels(MinecraftServer server, Spot spot) {
-        if (spot == null) {
-            return List.of();
-        }
-        Identifier id = Identifier.tryParse(spot.dimension());
-        if (id == null) {
-            return List.of();
-        }
-        ServerLevel world = server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
-        return world == null ? List.of() : Depot.barrels(world, spot.pos());
+        ServerLevel world = spot == null ? null : level(
+            server,
+            spot
+        );
+
+        return world == null ? List.of() : Depot.barrels(
+            world,
+            spot.pos()
+        );
     }
 
-    // How many more of the stack the depot has room for.
     static int room(List<Container> barrels, ItemStack template) {
         int room = 0;
         int limit = template.getMaxStackSize();
@@ -103,5 +157,37 @@ final class BountyDepots {
             }
         }
         return room;
+    }
+
+    private static ServerLevel level(
+        MinecraftServer server,
+        Spot spot
+    ) {
+        Identifier id = Identifier.tryParse(spot.dimension());
+
+        return id == null ? null : server.getLevel(ResourceKey.create(
+            Registries.DIMENSION,
+            id
+        ));
+    }
+
+    private static List<ChunkPos> around(BlockPos pos) {
+        List<ChunkPos> chunks = new ArrayList<>();
+
+        for (int x = -DEPOT_SPAN; x <= DEPOT_SPAN; x += DEPOT_SPAN) {
+            for (int z = -DEPOT_SPAN; z <= DEPOT_SPAN; z += DEPOT_SPAN) {
+                ChunkPos chunk = ChunkPos.containing(pos.offset(
+                    x,
+                    0,
+                    z
+                ));
+
+                if (!chunks.contains(chunk)) {
+                    chunks.add(chunk);
+                }
+            }
+        }
+
+        return chunks;
     }
 }

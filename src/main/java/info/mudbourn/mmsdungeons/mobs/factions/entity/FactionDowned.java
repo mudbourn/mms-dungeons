@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.factions.entity;
 
+import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import net.minecraft.world.entity.Mob;
 import java.util.List;
 import java.util.ArrayList;
@@ -137,6 +138,7 @@ final class FactionDowned {
             if (player.isShiftKeyDown()
                 && player.isAlive()
                 && !player.isSpectator()
+                && !Ghosts.isGhost(player)
                 && player.distanceToSqr(this.mob) <= PLAYER_REVIVE_REACH * PLAYER_REVIVE_REACH) {
                 return player;
             }

@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.locator;
 
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
+import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import info.mudbourn.mmsdungeons.net.CycleLocatorPayload;
 import info.mudbourn.mmsdungeons.net.LocatorPick;
 import info.mudbourn.mmsdungeons.net.LocatorPoi;
@@ -18,14 +19,15 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
-// Sends the tuning list, applies a tuning, and cycles the focus.
 final class LocatorNetworking {
 
     private LocatorNetworking() {
@@ -36,51 +38,171 @@ final class LocatorNetworking {
         PayloadTypeRegistry.serverboundPlay().register(TuneLocatorPayload.TYPE, TuneLocatorPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(CycleLocatorPayload.TYPE, CycleLocatorPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(TuneLocatorPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> tune(context.player(), payload)));
+            context.server().execute(() -> {
+                if (!Ghosts.isGhost(context.player())) {
+                    tune(
+                        context.player(),
+                        payload
+                    );
+                }
+            }));
         ServerPlayNetworking.registerGlobalReceiver(CycleLocatorPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> LocatorItem.cycle(context.player())));
+            context.server().execute(() -> {
+                if (!Ghosts.isGhost(context.player())) {
+                    LocatorItem.cycle(context.player());
+                }
+            }));
     }
 
     static void open(ServerPlayer player) {
         ItemStack stack = held(player);
         List<LocatorPick> picks = new ArrayList<>();
+
         if (stack != null) {
             for (LocatorTarget target : LocatorItem.selection(stack)) {
-                picks.add(new LocatorPick(target.kind(), target.id()));
+                picks.add(new LocatorPick(
+                    target.kind(),
+                    target.id()
+                ));
             }
         }
-        if (stack != null && LocatorItem.isRedstone(stack) && player.level().dimension() != DungeonDimension.LEVEL) {
-            List<LocatorPoi> world = new ArrayList<>();
-            for (LocatorTarget target : Locators.WORLD_TARGETS.getOrDefault(player.level().dimension(), List.of())) {
-                world.add(new LocatorPoi(target.id(), LocatorRegions.ALL));
-            }
-            ServerPlayNetworking.send(player, new OpenTuningPayload(world, List.of(), List.of(), picks, 0, false));
-            return;
+
+        boolean redstone = stack != null && LocatorItem.isRedstone(stack);
+
+        ServerPlayNetworking.send(
+            player,
+            redstone ? worldList(player, picks) : dungeonList(player, picks)
+        );
+    }
+
+    private static OpenTuningPayload worldList(
+        ServerPlayer player,
+        List<LocatorPick> picks
+    ) {
+        ServerLevel level = LocatorSignal.underground(player.level().dimension())
+            ? player.level().getServer().overworld()
+            : player.level();
+        List<LocatorPoi> world = new ArrayList<>();
+
+        for (LocatorTarget target : Locators.presets(level)) {
+            world.add(poi(
+                target,
+                LocatorRegions.ALL
+            ));
         }
-        ServerLevel dungeon = player.level().getServer().getLevel(DungeonDimension.LEVEL);
-        if (dungeon == null) {
-            dungeon = player.level();
-        }
-        List<Holder<Biome>> biomes = new ArrayList<>(dungeon.getChunkSource().getGenerator().getBiomeSource().possibleBiomes());
-        Registry<Structure> registry = dungeon.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+
+        return new OpenTuningPayload(
+            world,
+            List.of(),
+            List.of(),
+            picks,
+            0,
+            false
+        );
+    }
+
+    private static OpenTuningPayload dungeonList(
+        ServerPlayer player,
+        List<LocatorPick> picks
+    ) {
+        ResourceKey<Level> dimension = player.level().dimension();
         List<LocatorPoi> presets = new ArrayList<>();
-        for (LocatorTarget target : Locators.TARGETS) {
-            presets.add(new LocatorPoi(target.id(), LocatorRegions.mask(dungeon, target)));
+
+        if (LocatorSignal.isExpedition(dimension)) {
+            addSignals(
+                player,
+                presets
+            );
+
+            return new OpenTuningPayload(
+                presets,
+                List.of(),
+                List.of(),
+                picks,
+                0,
+                false
+            );
         }
+
+        boolean aerial = LocatorSignal.isAerialHell(dimension);
+        ServerLevel cavern = player.level().getServer().getLevel(DungeonDimension.LEVEL);
+        ServerLevel level = aerial || cavern == null ? player.level() : cavern;
+        List<Holder<Biome>> biomes = new ArrayList<>(level.getChunkSource().getGenerator().getBiomeSource().possibleBiomes());
+        Registry<Structure> registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+
+        for (LocatorTarget target : Locators.presets(level)) {
+            presets.add(poi(
+                target,
+                aerial ? LocatorRegions.ALL : LocatorRegions.mask(level, target)
+            ));
+        }
+
+        if (LocatorSignal.underground(dimension)) {
+            addSignals(
+                player,
+                presets
+            );
+        }
+
         List<LocatorPoi> structures = new ArrayList<>();
+
         for (Holder.Reference<Structure> holder : registry.listElements().toList()) {
             if (biomes.stream().anyMatch(biome -> holder.value().biomes().contains(biome))) {
-                structures.add(new LocatorPoi(holder.key().identifier(), LocatorRegions.structure(dungeon, holder)));
+                structures.add(new LocatorPoi(
+                    LocatorTarget.Kind.STRUCTURE,
+                    holder.key().identifier(),
+                    aerial ? LocatorRegions.ALL : LocatorRegions.structure(level, holder),
+                    ""
+                ));
             }
         }
+
         List<LocatorPoi> biomeEntries = new ArrayList<>();
+
         for (Holder<Biome> biome : biomes) {
-            ServerLevel level = dungeon;
-            biome.unwrapKey().ifPresent(key -> biomeEntries.add(new LocatorPoi(key.identifier(), LocatorRegions.biome(level, biome))));
+            biome.unwrapKey().ifPresent(key -> biomeEntries.add(new LocatorPoi(
+                LocatorTarget.Kind.BIOME,
+                key.identifier(),
+                aerial ? LocatorRegions.ALL : LocatorRegions.biome(level, biome),
+                ""
+            )));
         }
+
         structures.sort(Comparator.comparing(LocatorPoi::id));
         biomeEntries.sort(Comparator.comparing(LocatorPoi::id));
-        ServerPlayNetworking.send(player, new OpenTuningPayload(presets, structures, biomeEntries, picks, LocatorRegions.current(player), true));
+
+        return new OpenTuningPayload(
+            presets,
+            structures,
+            biomeEntries,
+            picks,
+            LocatorRegions.current(player),
+            !aerial
+        );
+    }
+
+    private static void addSignals(
+        ServerPlayer player,
+        List<LocatorPoi> presets
+    ) {
+        for (LocatorTarget target : LocatorLive.signals(player)) {
+            presets.add(poi(
+                target,
+                LocatorRegions.ALL
+            ));
+        }
+    }
+
+    private static LocatorPoi poi(
+        LocatorTarget target,
+        int regions
+    ) {
+        return new LocatorPoi(
+            target.kind(),
+            target.id(),
+            regions,
+            target.name()
+        );
     }
 
     private static void tune(ServerPlayer player, TuneLocatorPayload payload) {
@@ -119,6 +241,10 @@ final class LocatorNetworking {
             case PRESET -> Locators.preset(pick.id()) != null;
             case STRUCTURE -> player.level().registryAccess().lookupOrThrow(Registries.STRUCTURE).containsKey(pick.id());
             case BIOME -> player.level().registryAccess().lookupOrThrow(Registries.BIOME).containsKey(pick.id());
+            case BOSS -> pick.id().equals(LocatorTarget.boss().id());
+            case EXIT -> pick.id().equals(LocatorTarget.wayOut().id());
+            case BODY -> LocatorTarget.ownerOf(pick.id()) != null
+                && LocatorLive.owners(player).contains(LocatorTarget.ownerOf(pick.id()));
         };
     }
 

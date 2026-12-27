@@ -1,0 +1,65 @@
+{
+  "elements": [
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "aerialhell:overworld_abandonned_portal/portal_1",
+        "processors": {
+          "processors": [
+            {
+              "processor_type": "mms_dungeons:gatekeeper_spawner"
+            }
+          ]
+        },
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "aerialhell:overworld_abandonned_portal/portal_2",
+        "processors": {
+          "processors": [
+            {
+              "processor_type": "mms_dungeons:gatekeeper_spawner"
+            }
+          ]
+        },
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "aerialhell:overworld_abandonned_portal/portal_3",
+        "processors": {
+          "processors": [
+            {
+              "processor_type": "mms_dungeons:gatekeeper_spawner"
+            }
+          ]
+        },
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "aerialhell:overworld_abandonned_portal/portal_4",
+        "processors": {
+          "processors": [
+            {
+              "processor_type": "mms_dungeons:gatekeeper_spawner"
+            }
+          ]
+        },
+        "projection": "rigid"
+      },
+      "weight": 1
+    }
+  ],
+  "fallback": "minecraft:empty"
+}

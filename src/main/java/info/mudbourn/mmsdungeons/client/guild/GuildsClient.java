@@ -6,6 +6,7 @@ import info.mudbourn.mmsdungeons.guild.GuildBlocks;
 import info.mudbourn.mmsdungeons.net.BountyListPayload;
 import info.mudbourn.mmsdungeons.net.BoardNoticePayload;
 import info.mudbourn.mmsdungeons.net.GuildMenuPayload;
+import info.mudbourn.mmsdungeons.net.MarketPayload;
 import info.mudbourn.mmsdungeons.net.OpenBoardPayload;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.components.toasts.SystemToast;
@@ -31,11 +32,12 @@ public final class GuildsClient {
                 new QuestBoardScreen(
                     payload.guildId(),
                     payload.guildName(),
-                    payload.postsQuests(),
-                    payload.dungeons()
+                    payload.postsQuests()
                 ))));
         ClientPlayNetworking.registerGlobalReceiver(BountyListPayload.TYPE, (payload, context) ->
             context.client().execute(() -> BountySync.push(payload.guildId(), payload.bounties())));
+        ClientPlayNetworking.registerGlobalReceiver(MarketPayload.TYPE, (payload, context) ->
+            context.client().execute(() -> MarketScreen.receive(context.client(), payload)));
         ClientPlayNetworking.registerGlobalReceiver(GuildMenuPayload.TYPE, (payload, context) ->
             context.client().execute(() -> GuildMenuScreen.receive(context.client(), payload)));
         ClientPlayNetworking.registerGlobalReceiver(BoardNoticePayload.TYPE, (payload, context) ->

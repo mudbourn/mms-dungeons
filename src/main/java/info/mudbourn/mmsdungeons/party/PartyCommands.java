@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import info.mudbourn.mmsdungeons.config.FeaturesConfig;
+import info.mudbourn.mmsdungeons.guild.Milestones;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -96,6 +97,10 @@ final class PartyCommands {
             return fail(ctx, "That party is full.");
         }
         data.add(party, player.getUUID());
+        Milestones.partied(
+            server,
+            party.members
+        );
         broadcast(server, party, player.getGameProfile().name() + " joined the party.");
         return 1;
     }

@@ -14,8 +14,11 @@ import net.minecraft.world.item.ItemStack;
 public record ExpeditionMenuPayload(
     boolean open,
     Optional<Component> notice,
-    Optional<Running> running,
-    List<Entry> dungeons
+    boolean joinable,
+    List<Difficulty> difficulties,
+    List<Member> party,
+    Aerial aerial,
+    List<Opponent> opponents
 ) implements CustomPacketPayload {
 
     public static final Type<ExpeditionMenuPayload> TYPE = new Type<>(MmsDungeons.id("expedition_menu"));
@@ -23,16 +26,9 @@ public record ExpeditionMenuPayload(
     private static final StreamCodec<RegistryFriendlyByteBuf, Optional<Component>> REASON =
         ByteBufCodecs.optional(ComponentSerialization.TRUSTED_STREAM_CODEC);
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, ExpeditionMenuPayload> CODEC = StreamCodec.composite(
-        ByteBufCodecs.BOOL,
-        ExpeditionMenuPayload::open,
-        REASON,
-        ExpeditionMenuPayload::notice,
-        ByteBufCodecs.optional(Running.CODEC),
-        ExpeditionMenuPayload::running,
-        Entry.CODEC.apply(ByteBufCodecs.list()),
-        ExpeditionMenuPayload::dungeons,
-        ExpeditionMenuPayload::new
+    public static final StreamCodec<RegistryFriendlyByteBuf, ExpeditionMenuPayload> CODEC = StreamCodec.of(
+        (buffer, payload) -> payload.write(buffer),
+        ExpeditionMenuPayload::read
     );
 
     @Override
@@ -40,80 +36,72 @@ public record ExpeditionMenuPayload(
         return TYPE;
     }
 
-    public record Running(
-        String dungeon,
-        String difficulty,
-        Optional<Component> joinProblem
-    ) {
+    private void write(RegistryFriendlyByteBuf buffer) {
+        buffer.writeBoolean(open);
 
-        private static final StreamCodec<RegistryFriendlyByteBuf, Running> CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8,
-            Running::dungeon,
-            ByteBufCodecs.STRING_UTF8,
-            Running::difficulty,
-            REASON,
-            Running::joinProblem,
-            Running::new
+        REASON.encode(
+            buffer,
+            notice
+        );
+
+        buffer.writeBoolean(joinable);
+
+        Difficulty.CODEC.apply(ByteBufCodecs.list()).encode(
+            buffer,
+            difficulties
+        );
+
+        Member.CODEC.apply(ByteBufCodecs.list()).encode(
+            buffer,
+            party
+        );
+
+        Aerial.CODEC.encode(
+            buffer,
+            aerial
+        );
+
+        Opponent.CODEC.apply(ByteBufCodecs.list()).encode(
+            buffer,
+            opponents
         );
     }
 
-    public record Entry(
-        String dungeon,
-        int minSize,
-        int maxSize,
-        int cooldownSeconds,
-        List<Difficulty> difficulties
-    ) {
-
-        private static final StreamCodec<RegistryFriendlyByteBuf, Entry> CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8,
-            Entry::dungeon,
-            ByteBufCodecs.VAR_INT,
-            Entry::minSize,
-            ByteBufCodecs.VAR_INT,
-            Entry::maxSize,
-            ByteBufCodecs.VAR_INT,
-            Entry::cooldownSeconds,
-            Difficulty.CODEC.apply(ByteBufCodecs.list()),
-            Entry::difficulties,
-            Entry::new
+    private static ExpeditionMenuPayload read(RegistryFriendlyByteBuf buffer) {
+        return new ExpeditionMenuPayload(
+            buffer.readBoolean(),
+            REASON.decode(buffer),
+            buffer.readBoolean(),
+            Difficulty.CODEC.apply(ByteBufCodecs.list()).decode(buffer),
+            Member.CODEC.apply(ByteBufCodecs.list()).decode(buffer),
+            Aerial.CODEC.decode(buffer),
+            Opponent.CODEC.apply(ByteBufCodecs.list()).decode(buffer)
         );
     }
 
     public record Difficulty(
         String id,
-        List<Required> required,
+        Optional<Component> locked,
         List<ItemStack> loot,
-        List<Member> members,
+        int minSize,
+        int maxSize,
         Optional<Component> startProblem
     ) {
 
         private static final StreamCodec<RegistryFriendlyByteBuf, Difficulty> CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8,
             Difficulty::id,
-            Required.CODEC.apply(ByteBufCodecs.list()),
-            Difficulty::required,
+            REASON,
+            Difficulty::locked,
             ItemStack.OPTIONAL_LIST_STREAM_CODEC,
             Difficulty::loot,
-            Member.CODEC.apply(ByteBufCodecs.list()),
-            Difficulty::members,
+            ByteBufCodecs.VAR_INT,
+            Difficulty::minSize,
+            ByteBufCodecs.VAR_INT,
+            Difficulty::maxSize,
             REASON,
             Difficulty::startProblem,
             Difficulty::new
-        );
-    }
-
-    public record Required(
-        ItemStack stack,
-        int held
-    ) {
-
-        private static final StreamCodec<RegistryFriendlyByteBuf, Required> CODEC = StreamCodec.composite(
-            ItemStack.OPTIONAL_STREAM_CODEC,
-            Required::stack,
-            ByteBufCodecs.VAR_INT,
-            Required::held,
-            Required::new
         );
     }
 
@@ -128,6 +116,43 @@ public record ExpeditionMenuPayload(
             REASON,
             Member::problem,
             Member::new
+        );
+    }
+
+    public record Aerial(
+        Optional<Component> locked,
+        Optional<Component> problem,
+        long regrowsAt,
+        boolean firstTrip,
+        List<Member> party
+    ) {
+
+        private static final StreamCodec<RegistryFriendlyByteBuf, Aerial> CODEC = StreamCodec.composite(
+            REASON,
+            Aerial::locked,
+            REASON,
+            Aerial::problem,
+            ByteBufCodecs.VAR_LONG,
+            Aerial::regrowsAt,
+            ByteBufCodecs.BOOL,
+            Aerial::firstTrip,
+            Member.CODEC.apply(ByteBufCodecs.list()),
+            Aerial::party,
+            Aerial::new
+        );
+    }
+
+    public record Opponent(
+        Optional<Component> name,
+        int count
+    ) {
+
+        private static final StreamCodec<RegistryFriendlyByteBuf, Opponent> CODEC = StreamCodec.composite(
+            REASON,
+            Opponent::name,
+            ByteBufCodecs.VAR_INT,
+            Opponent::count,
+            Opponent::new
         );
     }
 }

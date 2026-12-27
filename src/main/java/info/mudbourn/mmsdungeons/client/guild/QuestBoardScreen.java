@@ -6,7 +6,6 @@ import info.mudbourn.mmsdungeons.guild.BountyStatus;
 import info.mudbourn.mmsdungeons.guild.BountyView;
 import info.mudbourn.mmsdungeons.guild.ExpeditionNames;
 import info.mudbourn.mmsdungeons.net.BountyActionPayload;
-import info.mudbourn.mmsdungeons.net.OpenBoardPayload;
 import info.mudbourn.mmsdungeons.net.RequestBountiesPayload;
 import info.mudbourn.mmseconomy.economy.Currency;
 import java.util.List;
@@ -25,7 +24,6 @@ public final class QuestBoardScreen extends Screen implements BountySync.Listene
     private final UUID guild;
     private final String guildName;
     private final boolean postsQuests;
-    private final List<OpenBoardPayload.Choice> dungeons;
     private BountyList list;
     private Button take;
     private Button handIn;
@@ -33,8 +31,7 @@ public final class QuestBoardScreen extends Screen implements BountySync.Listene
     public QuestBoardScreen(
         UUID guild,
         String guildName,
-        boolean postsQuests,
-        List<OpenBoardPayload.Choice> dungeons
+        boolean postsQuests
     ) {
         super(Component.translatable(
             "gui.mms_dungeons.quest_board",
@@ -43,7 +40,6 @@ public final class QuestBoardScreen extends Screen implements BountySync.Listene
         this.guild = guild;
         this.guildName = guildName;
         this.postsQuests = postsQuests;
-        this.dungeons = dungeons;
     }
 
     @Override
@@ -98,8 +94,7 @@ public final class QuestBoardScreen extends Screen implements BountySync.Listene
                 Component.translatable("gui.mms_dungeons.post"),
                 button -> minecraft.setScreenAndShow(new PostBountyScreen(
                     this,
-                    postsQuests,
-                    dungeons
+                    postsQuests
                 ))
             )
             .bounds(
@@ -129,6 +124,18 @@ public final class QuestBoardScreen extends Screen implements BountySync.Listene
             .bounds(
                 left + (BUTTON_WIDTH + 4) * 4,
                 y,
+                BUTTON_WIDTH,
+                20
+            )
+            .build());
+
+        addRenderableWidget(Button.builder(
+                Component.translatable("gui.mms_dungeons.market"),
+                button -> minecraft.player.connection.sendCommand("guild market")
+            )
+            .bounds(
+                8,
+                4,
                 BUTTON_WIDTH,
                 20
             )
@@ -264,7 +271,6 @@ public final class QuestBoardScreen extends Screen implements BountySync.Listene
             )
             : Component.translatable(
                 bounty.goal.cleared() ? "gui.mms_dungeons.goal_cleared" : "gui.mms_dungeons.goal_open",
-                ExpeditionNames.dungeon(bounty.goal.dungeon()),
                 ExpeditionNames.difficulty(bounty.goal.difficulty())
             );
 

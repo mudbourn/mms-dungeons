@@ -22,6 +22,8 @@ import net.minecraft.world.phys.Vec3;
 
 final class GuildAccounts {
 
+    static final String DEPOT_FAILED = "The depot could not be loaded. Try again.";
+
     private static final double LOOK_REACH = 6.0;
 
     private GuildAccounts() {
@@ -74,6 +76,23 @@ final class GuildAccounts {
     // END Treasury //
 
     // Depot //
+        static void withDepot(
+            MinecraftServer server,
+            Guild guild,
+            Runnable body,
+            Runnable failed
+        ) {
+            BountyDepots.load(
+                server,
+                BountyDepots.spots(
+                    server,
+                    guild.id
+                ),
+                body,
+                failed
+            );
+        }
+
         static List<Container> barrels(
             MinecraftServer server,
             Guild guild

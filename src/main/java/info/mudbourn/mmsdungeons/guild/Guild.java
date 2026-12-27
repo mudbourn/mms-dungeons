@@ -93,19 +93,30 @@ public final class Guild {
     ));
 
     public static final Codec<Guild> CODEC = Codec.mapPair(
-            CORE_CODEC,
-            GuildClear.CODEC
-                .listOf()
-                .optionalFieldOf(
-                    "clears",
-                    List.of()
-                )
+            Codec.mapPair(
+                CORE_CODEC,
+                GuildClear.CODEC
+                    .listOf()
+                    .optionalFieldOf(
+                        "clears",
+                        List.of()
+                    )
+            ),
+            GuildMarket.CODEC.optionalFieldOf("market")
         )
         .xmap(
-            pair -> pair.getFirst().restoreClears(pair.getSecond()),
+            pair -> pair.getFirst()
+                .getFirst()
+                .restore(
+                    pair.getFirst().getSecond(),
+                    pair.getSecond()
+                ),
             guild -> Pair.of(
-                guild,
-                guild.clears
+                Pair.of(
+                    guild,
+                    guild.clears
+                ),
+                Optional.of(guild.market)
             )
         )
         .codec();
@@ -152,6 +163,7 @@ public final class Guild {
     final GuildPayroll payroll;
     GuildIdentity identity;
     final List<GuildClear> clears = new ArrayList<>();
+    GuildMarket market = new GuildMarket();
 
     public Guild(
         UUID id,
@@ -213,10 +225,18 @@ public final class Guild {
         this.identity = identity.orElseGet(() -> GuildIdentity.of(this.name));
     }
 
-    private Guild restoreClears(List<GuildClear> saved) {
-        clears.addAll(saved);
+    private Guild restore(
+        List<GuildClear> savedClears,
+        Optional<GuildMarket> savedMarket
+    ) {
+        clears.addAll(savedClears);
+        savedMarket.ifPresent(saved -> market = saved);
 
         return this;
+    }
+
+    public List<GuildClear> clears() {
+        return List.copyOf(clears);
     }
 
     void recordClear(
@@ -297,6 +317,7 @@ public final class Guild {
         members.remove(member);
         ranks.remove(member);
         payroll.remove(member);
+        market.members.remove(member);
     }
 
     public static String displayName(String typed) {

@@ -10,27 +10,40 @@ import info.mudbourn.mmsrendercommon.client.panel.NavRow;
 import info.mudbourn.mmsrendercommon.client.panel.PanelScreen;
 import info.mudbourn.mmsrendercommon.client.panel.RowList;
 import info.mudbourn.mmsrendercommon.client.panel.SettingRow;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 public final class ExpeditionScreen extends PanelScreen {
 
-    private static final int BUTTON_WIDTH = 54;
+    private static final int BUTTON_WIDTH = 62;
     private static final int WIDE_BUTTON_WIDTH = 100;
     private static final int DROPDOWN_WIDTH = 110;
-    private static final int ENOUGH = 0xFFFFFFFF;
-    private static final int SHORT = 0xFFFF5555;
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofLocalizedDateTime(
+        FormatStyle.MEDIUM,
+        FormatStyle.SHORT
+    );
+
+    private enum Page {
+        DUNGEON,
+        CAVERNS,
+        AERIAL,
+        OPPONENTS
+    }
 
     private ExpeditionMenuPayload state;
-    private String selected = "";
     private String difficulty = "";
-    private boolean caverns;
+    private Page page = Page.DUNGEON;
+    private boolean confirming;
 
     private ExpeditionScreen(ExpeditionMenuPayload state) {
         super(
@@ -38,10 +51,6 @@ public final class ExpeditionScreen extends PanelScreen {
             null
         );
         this.state = state;
-        state.running().ifPresent(running -> {
-            selected = running.dungeon();
-            difficulty = running.difficulty();
-        });
     }
 
     public static void receive(
@@ -66,10 +75,6 @@ public final class ExpeditionScreen extends PanelScreen {
         );
     }
 
-    private static Component dungeonName(String dungeon) {
-        return Component.translatable("dungeon." + dungeon);
-    }
-
     private static Component difficultyName(String id) {
         return Component.translatable("dungeonz.difficulty." + id);
     }
@@ -82,45 +87,20 @@ public final class ExpeditionScreen extends PanelScreen {
         );
     }
 
-    private ExpeditionMenuPayload.Entry entry() {
-        return state.dungeons()
-            .stream()
-            .filter(each -> each.dungeon().equals(selected))
-            .findFirst()
-            .orElseGet(() -> state.dungeons().isEmpty() ? null : state.dungeons().getFirst());
-    }
-
     private ExpeditionMenuPayload.Difficulty chosen() {
-        ExpeditionMenuPayload.Entry entry = entry();
-
-        if (entry == null || entry.difficulties().isEmpty()) {
-            return null;
-        }
-
-        return entry.difficulties()
+        return state.difficulties()
             .stream()
             .filter(each -> each.id().equals(difficulty))
             .findFirst()
-            .orElse(entry.difficulties().getFirst());
-    }
-
-    private void select(
-        String dungeon,
-        boolean toCaverns
-    ) {
-        selected = dungeon;
-        caverns = toCaverns;
-        rebuildWidgets();
+            .orElseGet(() -> state.difficulties().isEmpty() ? null : state.difficulties().getFirst());
     }
 
     private void send(
         ExpeditionActionPayload.Action action,
-        String dungeon,
         String difficultyId
     ) {
         ClientPlayNetworking.send(new ExpeditionActionPayload(
             action,
-            dungeon,
             difficultyId
         ));
     }
@@ -134,29 +114,19 @@ public final class ExpeditionScreen extends PanelScreen {
     protected List<NavRow> navigation() {
         List<NavRow> rows = new ArrayList<>();
 
-        for (ExpeditionMenuPayload.Entry each : state.dungeons()) {
+        for (Page each : Page.values()) {
             rows.add(new NavRow(new NavButton(
-                dungeonName(each.dungeon()),
+                text("type." + each.name().toLowerCase(Locale.ROOT)),
                 BUTTON_WIDTH,
                 false,
-                () -> !caverns && entry() != null && entry().dungeon().equals(each.dungeon()),
-                () -> select(
-                    each.dungeon(),
-                    false
-                )
+                () -> page == each,
+                () -> {
+                    page = each;
+                    confirming = false;
+                    rebuildWidgets();
+                }
             )));
         }
-
-        rows.add(new NavRow(new NavButton(
-            text("caverns"),
-            BUTTON_WIDTH,
-            false,
-            () -> caverns,
-            () -> select(
-                selected,
-                true
-            )
-        )));
 
         return rows;
     }
@@ -165,91 +135,132 @@ public final class ExpeditionScreen extends PanelScreen {
     protected List<RowList.Row> content() {
         List<RowList.Row> rows = new ArrayList<>();
         state.notice().ifPresent(notice -> rows.add(note(notice)));
+        rows.add(new HeaderRow(text("type." + page.name().toLowerCase(Locale.ROOT))));
 
-        if (caverns) {
-            rows.add(new HeaderRow(text("caverns")));
-            rows.add(note(text("caverns.description")));
-
-            return rows;
+        switch (page) {
+            case DUNGEON -> dungeon(rows);
+            case CAVERNS -> rows.add(note(text("caverns.description")));
+            case AERIAL -> aerial(rows);
+            case OPPONENTS -> opponents(rows);
         }
 
-        ExpeditionMenuPayload.Entry entry = entry();
+        return rows;
+    }
 
-        if (entry == null) {
-            rows.add(note(text("none")));
-
-            return rows;
-        }
-
-        state.running().ifPresent(running -> rows.add(note(text(
-            "running",
-            dungeonName(running.dungeon()),
-            difficultyName(running.difficulty())
-        ))));
-        rows.add(new HeaderRow(dungeonName(entry.dungeon())));
-        description(entry.dungeon()).forEach(line -> rows.add(note(line)));
-        rows.add(new SettingRow(
-            text("group_size"),
-            text(
-                "group_size.value",
-                entry.minSize(),
-                entry.maxSize()
-            ),
-            null
-        ));
-
-        if (entry.cooldownSeconds() > 0) {
-            rows.add(note(text(
-                "cooldown",
-                entry.cooldownSeconds() / 3600,
-                entry.cooldownSeconds() / 60 % 60,
-                entry.cooldownSeconds() % 60
-            )));
-        }
-
+    private void dungeon(List<RowList.Row> rows) {
         ExpeditionMenuPayload.Difficulty chosen = chosen();
 
         if (chosen == null) {
-            return rows;
+            rows.add(note(text("none")));
+
+            return;
         }
 
         rows.add(new SettingRow(
             Component.translatable("dungeonz.difficulty"),
             null,
             null,
-            difficultyDropdown(entry)
+            difficultyDropdown()
         ));
+        rows.add(new SettingRow(
+            text("group_size"),
+            text(
+                "group_size.value",
+                chosen.minSize(),
+                chosen.maxSize()
+            ),
+            null
+        ));
+        chosen.locked()
+            .or(chosen::startProblem)
+            .ifPresent(problem -> rows.add(note(problem)));
 
-        if (state.running().isEmpty()) {
-            chosen.startProblem().ifPresent(problem -> rows.add(note(problem)));
-        } else {
-            state.running()
-                .flatMap(ExpeditionMenuPayload.Running::joinProblem)
-                .ifPresent(problem -> rows.add(note(problem)));
+        if (!chosen.loot().isEmpty()) {
+            rows.add(new HeaderRow(text("loot")));
+            rows.add(new LootRow(chosen.loot()));
         }
 
-        addItems(
+        party(
             rows,
-            chosen
+            state.party()
         );
+    }
+
+    private void aerial(List<RowList.Row> rows) {
+        rows.add(note(text("aerial.description")));
+        rows.add(new SettingRow(
+            text("aerial.regrowth"),
+            regrowth(state.aerial().regrowsAt()),
+            null
+        ));
+
+        if (state.aerial().firstTrip()) {
+            rows.add(note(text(confirming ? "aerial.confirm" : "aerial.first_trip")));
+        }
+
+        state.aerial()
+            .locked()
+            .or(state.aerial()::problem)
+            .ifPresent(problem -> rows.add(note(problem)));
+        party(
+            rows,
+            state.aerial().party()
+        );
+    }
+
+    private static Component regrowth(long time) {
+        return time <= System.currentTimeMillis()
+            ? text("aerial.regrowth.due")
+            : Component.literal(DATE.format(Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault())));
+    }
+
+    private void enterAerialHell() {
+        if (state.aerial().firstTrip() && !confirming) {
+            confirming = true;
+            rebuildWidgets();
+
+            return;
+        }
+
+        send(
+            ExpeditionActionPayload.Action.AERIAL,
+            ""
+        );
+    }
+
+    private void opponents(List<RowList.Row> rows) {
+        for (ExpeditionMenuPayload.Opponent opponent : state.opponents()) {
+            rows.add(new SettingRow(
+                opponent.name().orElse(text("opponent.unknown")),
+                opponent.name().isPresent() ? text(
+                    "opponent.count",
+                    opponent.count()
+                ) : null,
+                null
+            ));
+        }
+    }
+
+    private static void party(
+        List<RowList.Row> rows,
+        List<ExpeditionMenuPayload.Member> members
+    ) {
         rows.add(new HeaderRow(text("party")));
 
-        for (ExpeditionMenuPayload.Member member : chosen.members()) {
+        for (ExpeditionMenuPayload.Member member : members) {
             rows.add(new SettingRow(
                 Component.literal(member.name()),
                 member.problem().orElse(text("ready")),
                 null
             ));
         }
-
-        return rows;
     }
 
-    private Dropdown<String> difficultyDropdown(ExpeditionMenuPayload.Entry entry) {
+    private Dropdown<String> difficultyDropdown() {
         return new Dropdown<>(
             this,
             DROPDOWN_WIDTH,
-            () -> entry.difficulties()
+            () -> state.difficulties()
                 .stream()
                 .map(ExpeditionMenuPayload.Difficulty::id)
                 .toList(),
@@ -262,86 +273,47 @@ public final class ExpeditionScreen extends PanelScreen {
         );
     }
 
-    private static void addItems(
-        List<RowList.Row> rows,
-        ExpeditionMenuPayload.Difficulty chosen
-    ) {
-        if (!chosen.required().isEmpty()) {
-            rows.add(new HeaderRow(text("required")));
-
-            for (ExpeditionMenuPayload.Required required : chosen.required()) {
-                rows.add(new ItemRow(
-                    required.stack(),
-                    text(
-                        "required.value",
-                        required.stack().getHoverName(),
-                        required.held(),
-                        required.stack().getCount()
-                    ),
-                    required.held() >= required.stack().getCount() ? ENOUGH : SHORT
-                ));
-            }
-        }
-
-        if (!chosen.loot().isEmpty()) {
-            rows.add(new HeaderRow(text("loot")));
-            rows.add(new LootRow(chosen.loot()));
-        }
-    }
-
-    private static List<Component> description(String dungeon) {
-        List<Component> lines = new ArrayList<>();
-        String prefix = "dungeon." + dungeon + ".description.";
-
-        for (int number = 1; Language.getInstance().has(prefix + number); number++) {
-            if (!Language.getInstance().getOrDefault(prefix + number).isBlank()) {
-                lines.add(Component.translatable(prefix + number));
-            }
-        }
-
-        if (!lines.isEmpty() && lines.getLast().getString().endsWith(":")) {
-            lines.removeLast();
-        }
-
-        return lines;
-    }
-
     @Override
     protected List<AbstractWidget> footer() {
         List<AbstractWidget> buttons = new ArrayList<>();
 
-        if (caverns) {
+        if (page == Page.CAVERNS) {
             buttons.add(new LiveButton(
                 WIDE_BUTTON_WIDTH,
                 () -> text("enter"),
                 () -> {
                     send(
                         ExpeditionActionPayload.Action.CAVERNS,
-                        "",
                         ""
                     );
                     onClose();
                 }
             ));
-        } else if (state.running().isPresent()) {
+        } else if (page == Page.AERIAL) {
             buttons.add(new LiveButton(
                 WIDE_BUTTON_WIDTH,
-                () -> text("join"),
-                () -> send(
-                    ExpeditionActionPayload.Action.JOIN,
-                    "",
-                    ""
-                )
+                () -> text(confirming ? "enter_anyway" : "enter"),
+                this::enterAerialHell
             )
-                .enabledWhen(() -> state.running().flatMap(ExpeditionMenuPayload.Running::joinProblem).isEmpty())
-                .hint(() -> state.running().flatMap(ExpeditionMenuPayload.Running::joinProblem).orElse(null)));
-        } else {
+                .enabledWhen(() -> state.aerial().problem().isEmpty())
+                .hint(() -> state.aerial().problem().orElse(null)));
+        } else if (page == Page.DUNGEON) {
+            if (state.joinable()) {
+                buttons.add(new LiveButton(
+                    WIDE_BUTTON_WIDTH,
+                    () -> text("join"),
+                    () -> send(
+                        ExpeditionActionPayload.Action.JOIN,
+                        ""
+                    )
+                ));
+            }
+
             buttons.add(new LiveButton(
                 WIDE_BUTTON_WIDTH,
                 () -> text("start"),
                 () -> send(
                     ExpeditionActionPayload.Action.START,
-                    entry().dungeon(),
                     chosen().id()
                 )
             )

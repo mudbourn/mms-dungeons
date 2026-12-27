@@ -1,14 +1,12 @@
 package info.mudbourn.mmsdungeons.expedition;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import info.mudbourn.mmsdungeons.guild.Guild;
-import info.mudbourn.mmsdungeons.guild.GuildCommands;
-import info.mudbourn.mmsdungeons.guild.Guilds;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.server.level.ServerPlayer;
 
 final class ExpeditionCommands {
 
@@ -21,7 +19,10 @@ final class ExpeditionCommands {
                 .executes(ExpeditionCommands::leave))
             .then(Commands.literal("end")
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .then(GuildCommands.guildArgument("guild")
+                .then(Commands.argument(
+                    "player",
+                    EntityArgument.player()
+                )
                     .executes(ExpeditionCommands::end))));
     }
 
@@ -35,30 +36,28 @@ final class ExpeditionCommands {
         return 1;
     }
 
-    private static int end(CommandContext<CommandSourceStack> ctx) {
-        String name = StringArgumentType.getString(
+    private static int end(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = EntityArgument.getPlayer(
             ctx,
-            "guild"
+            "player"
         );
-        Guild guild = Guilds.data().byName(name);
 
-        if (guild == null) {
+        if (!Expeditions.end(
+            ctx.getSource().getServer(),
+            player
+        )) {
             ctx.getSource().sendFailure(Expeditions.text(
-                "command.no_guild",
-                name
+                "command.not_in_run",
+                player.getDisplayName()
             ));
 
             return 0;
         }
 
-        boolean ended = Expeditions.end(
-            ctx.getSource().getServer(),
-            guild
-        );
         ctx.getSource().sendSuccess(
             () -> Expeditions.text(
-                ended ? "command.ended" : "command.cooldown_cleared",
-                guild.name
+                "command.ended",
+                player.getDisplayName()
             ),
             true
         );

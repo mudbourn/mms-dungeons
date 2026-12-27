@@ -7,7 +7,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 
-// One party member's synced stats and position, as the client draws them.
 public record PartyMember(
     UUID id,
     String name,
@@ -18,29 +17,54 @@ public record PartyMember(
     double x,
     double y,
     double z,
-    Identifier dimension
+    Identifier dimension,
+    boolean ghost,
+    float charge
 ) {
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, PartyMember> CODEC = StreamCodec.composite(
-        UUIDUtil.STREAM_CODEC,
-        PartyMember::id,
-        ByteBufCodecs.STRING_UTF8,
-        PartyMember::name,
-        ByteBufCodecs.FLOAT,
-        PartyMember::health,
-        ByteBufCodecs.FLOAT,
-        PartyMember::maxHealth,
-        ByteBufCodecs.VAR_INT,
-        PartyMember::food,
-        ByteBufCodecs.VAR_INT,
-        PartyMember::armor,
-        ByteBufCodecs.DOUBLE,
-        PartyMember::x,
-        ByteBufCodecs.DOUBLE,
-        PartyMember::y,
-        ByteBufCodecs.DOUBLE,
-        PartyMember::z,
-        Identifier.STREAM_CODEC,
-        PartyMember::dimension,
-        PartyMember::new);
+    public static final StreamCodec<RegistryFriendlyByteBuf, PartyMember> CODEC = StreamCodec.of(
+        (buffer, member) -> member.write(buffer),
+        PartyMember::read
+    );
+
+    private void write(RegistryFriendlyByteBuf buffer) {
+        UUIDUtil.STREAM_CODEC.encode(
+            buffer,
+            id
+        );
+        ByteBufCodecs.STRING_UTF8.encode(
+            buffer,
+            name
+        );
+        buffer.writeFloat(health);
+        buffer.writeFloat(maxHealth);
+        buffer.writeVarInt(food);
+        buffer.writeVarInt(armor);
+        buffer.writeDouble(x);
+        buffer.writeDouble(y);
+        buffer.writeDouble(z);
+        Identifier.STREAM_CODEC.encode(
+            buffer,
+            dimension
+        );
+        buffer.writeBoolean(ghost);
+        buffer.writeFloat(charge);
+    }
+
+    private static PartyMember read(RegistryFriendlyByteBuf buffer) {
+        return new PartyMember(
+            UUIDUtil.STREAM_CODEC.decode(buffer),
+            ByteBufCodecs.STRING_UTF8.decode(buffer),
+            buffer.readFloat(),
+            buffer.readFloat(),
+            buffer.readVarInt(),
+            buffer.readVarInt(),
+            buffer.readDouble(),
+            buffer.readDouble(),
+            buffer.readDouble(),
+            Identifier.STREAM_CODEC.decode(buffer),
+            buffer.readBoolean(),
+            buffer.readFloat()
+        );
+    }
 }

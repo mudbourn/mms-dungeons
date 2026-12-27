@@ -81,6 +81,11 @@ final class GuildClaims {
         MinecraftServer server,
         Guild guild
     ) {
+        pushLimit(
+            server,
+            guild
+        );
+
         if (guild.landReady) {
             return;
         }
@@ -103,6 +108,29 @@ final class GuildClaims {
         if (opened && named) {
             guild.landReady = true;
             Guilds.data().setDirty();
+        }
+    }
+
+    static void pushLimit(
+        MinecraftServer server,
+        Guild guild
+    ) {
+        if (guild.isPublic) {
+            return;
+        }
+
+        IPlayerConfigAPI config = configs(server).getLoadedConfig(guild.id);
+        int bonus = Math.max(
+            0,
+            Grades.claims(guild) - ServerConfig.CONFIG.maxPlayerClaims.get()
+        );
+
+        if (!Integer.valueOf(bonus).equals(config.getRaw(PlayerConfigOptions.BONUS_CHUNK_CLAIMS))) {
+            set(
+                config,
+                PlayerConfigOptions.BONUS_CHUNK_CLAIMS,
+                bonus
+            );
         }
     }
 
@@ -576,7 +604,7 @@ final class GuildClaims {
                 x,
                 z
             );
-            int limit = GuildsConfig.get().guildClaims;
+            int limit = Grades.claims(guild);
 
             if (claim != null && owner.equals(claim.getPlayerId()) || manager.getPlayerInfo(owner).getClaimCount() < limit) {
                 return pass;

@@ -4,12 +4,18 @@
     {
       "rolls": 1,
       "entries": [
-        {"type": "minecraft:item", "name": "knightquest:chaotic_essence"}
+        {
+          "type": "minecraft:item",
+          "name": "knightquest:chaotic_essence"
+        }
       ]
     },
     {
       "rolls": 1,
-      "conditions": [{"condition": "minecraft:random_chance", "chance": 0.1}],
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.1
+      },
       "entries": [
         {
           "type": "minecraft:item",

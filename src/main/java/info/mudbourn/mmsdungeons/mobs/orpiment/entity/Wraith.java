@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.orpiment.entity;
 
+import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import info.mudbourn.mmsdungeons.mobs.orpiment.Orpiment;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentEffects;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentMobs;
@@ -168,7 +169,7 @@ public class Wraith extends Monster {
         Player nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         for (Player player : this.level().players()) {
-            if (!player.isCreative() && !player.isSpectator() && player.isAlive()) {
+            if (!player.isCreative() && !player.isSpectator() && !Ghosts.isGhost(player) && player.isAlive()) {
                 double distance = this.distanceToSqr(player);
                 if (distance <= range * range && distance < nearestDistance) {
                     nearestDistance = distance;

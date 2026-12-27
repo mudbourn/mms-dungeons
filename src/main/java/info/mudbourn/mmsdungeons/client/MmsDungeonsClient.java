@@ -2,6 +2,7 @@ package info.mudbourn.mmsdungeons.client;
 
 import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.client.expedition.ExpeditionScreen;
+import info.mudbourn.mmsdungeons.client.ghost.GhostClient;
 import info.mudbourn.mmsdungeons.client.guild.GuildsClient;
 import info.mudbourn.mmsdungeons.client.locator.LocatorClient;
 import info.mudbourn.mmsdungeons.client.mobs.factions.FactionsClient;
@@ -12,17 +13,20 @@ import info.mudbourn.mmsdungeons.client.mobs.luminous.LuminousClient;
 import info.mudbourn.mmsdungeons.client.mobs.orpiment.OrpimentClient;
 import info.mudbourn.mmsdungeons.config.FeaturesConfig;
 import info.mudbourn.mmsdungeons.dungeon.DungeonBlocks;
+import info.mudbourn.mmsdungeons.expedition.HealthCap;
 import info.mudbourn.mmsdungeons.net.ExpeditionMenuPayload;
 import info.mudbourn.mmsdungeons.net.PartyAlertPayload;
 import info.mudbourn.mmsdungeons.net.PartySyncPayload;
 import info.mudbourn.mmsdungeons.net.RegionNoticePayload;
 import info.mudbourn.mmsdungeons.party.PartyView;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.event.Event;
 
 public final class MmsDungeonsClient implements ClientModInitializer {
 
@@ -49,8 +53,18 @@ public final class MmsDungeonsClient implements ClientModInitializer {
             PartyView.clear();
             RegionBanner.clear();
         });
+        ClientLifecycleEvents.CLIENT_STARTED.addPhaseOrdering(
+            Event.DEFAULT_PHASE,
+            HealthCap.LATE_PHASE
+        );
+        ClientLifecycleEvents.CLIENT_STARTED.register(
+            HealthCap.LATE_PHASE,
+            client -> HealthCap.raise()
+        );
+        GhostClient.register();
         GuildsClient.register();
         LocatorClient.register();
+        CasketClient.register();
         KoboldsClient.register();
         OrpimentClient.register();
         KnightQuestClient.register();

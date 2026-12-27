@@ -10,19 +10,22 @@
           "name": "mms_dungeons:quest_board"
         }
       ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        },
-        {
-          "condition": "minecraft:block_state_property",
-          "block": "mms_dungeons:quest_board",
-          "properties": {
-            "column": "1",
-            "row": "0"
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "mms_dungeons:quest_board",
+            "state": {
+              "column": "1",
+              "row": "0"
+            }
           }
-        }
-      ]
+        ]
+      }
     }
   ]
 }

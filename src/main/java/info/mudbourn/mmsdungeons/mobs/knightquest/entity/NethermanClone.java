@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest.entity;
 
+import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -49,7 +50,7 @@ public class NethermanClone extends Monster {
         super.tick();
         if (this.level() instanceof ServerLevel level && this.isAlive()) {
             for (Player player : level.players()) {
-                if (!player.isSpectator() && this.distanceTo(player) <= BURST_RANGE) {
+                if (!player.isSpectator() && !Ghosts.isGhost(player) && this.distanceTo(player) <= BURST_RANGE) {
                     this.kill(level);
                     return;
                 }

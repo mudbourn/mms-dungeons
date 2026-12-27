@@ -10,12 +10,12 @@ import info.mudbourn.mmseconomy.history.History;
 import info.mudbourn.mmseconomy.history.HistoryCategory;
 import info.mudbourn.mmseconomy.history.HistoryEntry;
 import info.mudbourn.mmseconomy.market.Depot;
+import info.mudbourn.mmsdungeons.expedition.Difficulties;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import net.dungeonz.dungeon.Dungeon;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -57,11 +57,8 @@ final class BountyService {
 
         boolean expedition = request.tag() == BountyType.EXPEDITION;
 
-        if (expedition && !knownGoal(
-            request.dungeon(),
-            request.difficulty()
-        )) {
-            return "Choose a dungeon and a difficulty.";
+        if (expedition && !Difficulties.ORDER.contains(request.difficulty())) {
+            return "Choose a difficulty.";
         }
 
         if (!expedition && (template.isEmpty() || request.count() < 1 || request.count() > config.maxProofCount)) {
@@ -72,7 +69,7 @@ final class BountyService {
             return "Set a reward above zero.";
         }
 
-        if (data.bountiesOf(guild.id).stream().filter(Bounty::open).count() >= config.bountiesPerGuild) {
+        if (data.bountiesOf(guild.id).stream().filter(Bounty::open).count() >= Grades.bounties(guild)) {
             return "This guild has too many open postings.";
         }
 
@@ -112,7 +109,6 @@ final class BountyService {
 
         Bounty.Goal goal = expedition
             ? new Bounty.Goal(
-                request.dungeon(),
                 request.difficulty(),
                 false
             )
@@ -358,7 +354,7 @@ final class BountyService {
                 guild,
                 bounty
             )
-            : bounty.goal.cleared() ? null : "Your party has not cleared that dungeon on that difficulty yet.";
+            : bounty.goal.cleared() ? null : "Your party has not cleared that difficulty yet.";
 
         if (problem != null) {
             return problem;
@@ -450,14 +446,13 @@ final class BountyService {
     static void expeditionFinished(
         MinecraftServer server,
         GuildData data,
-        String dungeon,
         String difficulty,
         Set<UUID> finishers
     ) {
         for (Bounty bounty : data.bounties) {
             Bounty.Goal goal = bounty.goal;
 
-            if (goal == null || goal.cleared() || bounty.status != BountyStatus.IN_PROGRESS || !goal.dungeon().equals(dungeon)) {
+            if (goal == null || goal.cleared() || bounty.status != BountyStatus.IN_PROGRESS) {
                 continue;
             }
 
@@ -466,8 +461,7 @@ final class BountyService {
             if (Collections.disjoint(
                 party,
                 finishers
-            ) || !hardEnough(
-                dungeon,
+            ) || !Difficulties.atLeast(
                 difficulty,
                 goal.difficulty()
             )) {
@@ -490,36 +484,6 @@ final class BountyService {
                 }
             }
         }
-    }
-
-    private static boolean knownGoal(
-        String dungeon,
-        String difficulty
-    ) {
-        Dungeon known = Dungeon.getDungeon(dungeon);
-
-        return known != null && known.getDifficultyList().contains(difficulty);
-    }
-
-    private static boolean hardEnough(
-        String dungeon,
-        String done,
-        String wanted
-    ) {
-        if (done.equals(wanted)) {
-            return true;
-        }
-
-        Dungeon known = Dungeon.getDungeon(dungeon);
-
-        if (known == null) {
-            return false;
-        }
-
-        List<String> order = known.getDifficultyList();
-        int needed = order.indexOf(wanted);
-
-        return needed >= 0 && order.indexOf(done) >= needed;
     }
 
     static void dayChange(
@@ -679,7 +643,7 @@ final class BountyService {
         return total;
     }
 
-    private static void remove(
+    static void remove(
         ServerPlayer player,
         ItemStack template,
         int amount

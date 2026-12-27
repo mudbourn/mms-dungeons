@@ -4,7 +4,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Consumer;
 import net.dungeonz.DungeonzMain;
 import net.dungeonz.block.entity.DungeonPortalEntity;
 import net.dungeonz.dungeon.Dungeon;
@@ -19,6 +18,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
@@ -36,6 +36,8 @@ final class ExpeditionPlots {
     private static final int ORIGIN_SCALE = 16;
     private static final int ORIGIN_Y = 100;
     private static final int CHUNK_MARGIN = 16;
+    private static final int SLOT = SPACING * ORIGIN_SCALE;
+    static final int SLOT_CHUNKS = SectionPos.blockToSectionCoord(SLOT);
     private static final int EDGE_VALUES = 6;
     private static final int JIGSAW_DEPTH = 64;
     private static final int JIGSAW_REACH = 512;
@@ -65,10 +67,42 @@ final class ExpeditionPlots {
         );
     }
 
+    static AABB bounds(int index) {
+        BlockPos origin = origin(index);
+        int reach = SLOT / 2;
+
+        return new AABB(
+            origin.getX() - reach,
+            Double.NEGATIVE_INFINITY,
+            origin.getZ() - reach,
+            origin.getX() + reach - 1,
+            Double.POSITIVE_INFINITY,
+            origin.getZ() + reach - 1
+        );
+    }
+
+    static int indexCovering(BlockPos pos) {
+        boolean plotSide = pos.getZ() > ROW_Z * ORIGIN_SCALE / 2;
+
+        return plotSide ? Math.floorDiv(pos.getX() + SLOT / 2, SLOT) : 0;
+    }
+
     static int indexAt(BlockPos pos) {
         boolean onRow = pos.getY() == 0 && pos.getZ() == ROW_Z && pos.getX() % SPACING == 0;
 
         return onRow ? pos.getX() / SPACING : 0;
+    }
+
+    static boolean loaded(
+        ServerLevel level,
+        int index
+    ) {
+        BlockPos anchor = anchor(index);
+
+        return level.getChunkSource().getChunkNow(
+            SectionPos.blockToSectionCoord(anchor.getX()),
+            SectionPos.blockToSectionCoord(anchor.getZ())
+        ) != null;
     }
 
     static DungeonPortalEntity entity(
@@ -82,36 +116,6 @@ final class ExpeditionPlots {
         );
 
         return chunk != null && chunk.getBlockEntity(anchor) instanceof DungeonPortalEntity entity ? entity : null;
-    }
-
-    static void withEntity(
-        ServerLevel level,
-        int index,
-        Consumer<DungeonPortalEntity> action
-    ) {
-        DungeonPortalEntity loaded = entity(
-            level,
-            index
-        );
-
-        if (loaded != null) {
-            action.accept(loaded);
-
-            return;
-        }
-
-        ChunkLoads.load(
-            level,
-            anchor(index),
-            ready -> {
-                if (ready) {
-                    action.accept(entity(
-                        level,
-                        index
-                    ));
-                }
-            }
-        );
     }
 
     static DungeonPortalEntity place(
@@ -141,13 +145,26 @@ final class ExpeditionPlots {
 
         entity.setDungeonType(dungeon.getDungeonTypeId());
 
-        entity.setMinGroupSize(Expeditions.minGroupSize(dungeon));
+        entity.setMinGroupSize(ExpeditionEntry.minGroupSize(dungeon));
 
         entity.setMaxGroupSize(dungeon.getMaxGroupSize());
 
         entity.setChanged();
 
         return entity;
+    }
+
+    static void release(
+        ServerLevel level,
+        int index
+    ) {
+        BlockPos anchor = anchor(index);
+
+        level.setChunkForced(
+            SectionPos.blockToSectionCoord(anchor.getX()),
+            SectionPos.blockToSectionCoord(anchor.getZ()),
+            false
+        );
     }
 
     static Set<ChunkPos> chunks(

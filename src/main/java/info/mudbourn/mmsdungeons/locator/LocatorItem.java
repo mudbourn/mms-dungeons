@@ -1,5 +1,7 @@
 package info.mudbourn.mmsdungeons.locator;
 
+import fr.factionbedrock.aerialhell.Registry.Worldgen.AerialHellDimensions;
+import info.mudbourn.mmsdungeons.aerialhell.AerialHellRegrowth;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +32,6 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
-// Opens the tuning screen with sneak and use, switches the device on and off with use, and cycles its focus. The redstone model also works outside the dungeon and spends a stored charge per lock.
 public final class LocatorItem extends Item {
 
     private static final int TOGGLE_COOLDOWN = 10;
@@ -38,9 +39,6 @@ public final class LocatorItem extends Item {
     private static final String FOCUS = "LocatorFocus";
     private static final String PICK_KIND = "Kind";
     private static final String PICK_ID = "Id";
-    private static final String SELECTED = "LocatorSelected";
-    private static final String SELECTED_KIND = "LocatorSelectedKind";
-    private static final String SELECTED_ID = "LocatorSelectedId";
     private static final String FOUND_KIND = "LocatorFoundKind";
     private static final String FOUND_ID = "LocatorFoundId";
     private static final String ON = "LocatorOn";
@@ -48,6 +46,7 @@ public final class LocatorItem extends Item {
     private static final String Y = "LocatorY";
     private static final String Z = "LocatorZ";
     private static final String FOUND_DIM = "LocatorFoundDim";
+    private static final String FOUND_REGROWTH = "LocatorFoundRegrowth";
     private static final String CHARGES = "LocatorCharges";
     private static final int BLOCK_CHARGES = 9;
     private static final int BAR_COLOR = 0xC8201A;
@@ -72,21 +71,40 @@ public final class LocatorItem extends Item {
     }
 
     static boolean works(ServerLevel level, ItemStack stack) {
-        return level.dimension() == DungeonDimension.LEVEL || isRedstone(stack);
+        return LocatorSignal.of(
+            level.dimension(),
+            isRedstone(stack)
+        ) != null;
     }
 
-    static boolean hasCharge(ItemStack stack) {
-        return !isRedstone(stack) || charges(stack) > 0;
+    static boolean hasCharge(ServerLevel level, ItemStack stack) {
+        LocatorSignal signal = LocatorSignal.of(
+            level.dimension(),
+            isRedstone(stack)
+        );
+
+        return signal == null || !isRedstone(stack) || charges(stack) >= signal.charges();
     }
 
-    static void spendCharge(ItemStack stack) {
-        setCharges(stack, charges(stack) - 1);
+    static void spendCharge(ServerLevel level, ItemStack stack) {
+        LocatorSignal signal = LocatorSignal.of(
+            level.dimension(),
+            true
+        );
+
+        setCharges(
+            stack,
+            charges(stack) - signal.charges()
+        );
     }
 
-    static boolean anyRedstoneOn(ServerPlayer player) {
+    static boolean anyWorking(ServerPlayer player, ServerLevel level) {
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
-            if (isRedstone(stack) && isOn(stack)) {
+            if (Locators.isLocator(stack) && isOn(stack) && works(
+                level,
+                stack
+            )) {
                 return true;
             }
         }
@@ -94,7 +112,7 @@ public final class LocatorItem extends Item {
     }
 
     static List<LocatorTarget> focusedHere(ItemStack stack, ServerLevel level) {
-        return focused(stack).stream().filter(target -> Locators.validIn(level.dimension(), target)).toList();
+        return focused(stack).stream().filter(target -> Locators.validIn(level, target)).toList();
     }
 
     @Override
@@ -124,6 +142,8 @@ public final class LocatorItem extends Item {
         if (redstone) {
             lines.accept(Component.translatable("locator.mms_dungeons.charges", charges(stack), Locators.MAX_CHARGES).withStyle(ChatFormatting.RED));
             lines.accept(Component.translatable("locator.mms_dungeons.charge_hint").withStyle(ChatFormatting.GRAY));
+        } else {
+            lines.accept(Component.translatable("locator.mms_dungeons.council_made").withStyle(ChatFormatting.GRAY));
         }
     }
 
@@ -149,7 +169,6 @@ public final class LocatorItem extends Item {
 
     @Override
     public InteractionResult use(Level level, Player user, InteractionHand hand) {
-        // In the off hand the device only listens: clicks never switch, tune or cycle it.
         if (hand == InteractionHand.OFF_HAND) {
             return InteractionResult.PASS;
         }
@@ -199,9 +218,6 @@ public final class LocatorItem extends Item {
                 list.add(entry);
             }
             tag.put(SET, list);
-            tag.remove(SELECTED);
-            tag.remove(SELECTED_KIND);
-            tag.remove(SELECTED_ID);
             tag.putInt(FOCUS, -1);
             tag.putBoolean(ON, false);
             clearFound(tag);
@@ -218,7 +234,7 @@ public final class LocatorItem extends Item {
             player.sendSystemMessage(targets.isEmpty() ? Component.translatable("locator.mms_dungeons.no_target") : targets.get(0).label(), true);
             return;
         }
-        if (!hasCharge(stack)) {
+        if (player.level() instanceof ServerLevel level && !hasCharge(level, stack)) {
             player.sendSystemMessage(Component.translatable("locator.mms_dungeons.no_charge"), true);
             return;
         }
@@ -237,7 +253,12 @@ public final class LocatorItem extends Item {
                 setOn(stack, false);
                 player.sendSystemMessage(Component.translatable("locator.mms_dungeons.not_here"), true);
             } else {
-                LocatorSessions.startSearch(player, level, here);
+                LocatorSessions.startSearch(
+                    player,
+                    level,
+                    stack,
+                    here
+                );
             }
         } else {
             LocatorSessions.startStatic(player, focused(stack));
@@ -260,6 +281,7 @@ public final class LocatorItem extends Item {
     static void setFound(ItemStack stack, ServerLevel level, LocatorTarget target, BlockPos pos) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
             tag.putString(FOUND_DIM, level.dimension().identifier().toString());
+            tag.putInt(FOUND_REGROWTH, AerialHellRegrowth.generation());
             tag.putString(FOUND_KIND, target.kind().name());
             tag.putString(FOUND_ID, target.id().toString());
             tag.putInt(X, pos.getX());
@@ -287,7 +309,6 @@ public final class LocatorItem extends Item {
         }
     }
 
-    // Drops the found position from every switched-on locator, keeping them on.
     static void clearLocks(ServerPlayer player) {
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
@@ -307,36 +328,32 @@ public final class LocatorItem extends Item {
             setOn(stack, true);
             player.sendSystemMessage(Component.translatable("locator.mms_dungeons.no_signal"), true);
             LocatorSessions.startStatic(player, targets);
-        } else if (!hasCharge(stack)) {
+        } else if (!hasCharge(level, stack)) {
             player.sendSystemMessage(Component.translatable("locator.mms_dungeons.no_charge"), true);
         } else if (focusedHere(stack, level).isEmpty()) {
             player.sendSystemMessage(Component.translatable("locator.mms_dungeons.not_here"), true);
         } else {
             setOn(stack, true);
-            LocatorSessions.startSearch(player, level, focusedHere(stack, level));
+            LocatorSessions.startSearch(
+                player,
+                level,
+                stack,
+                focusedHere(stack,
+                level)
+            );
         }
     }
 
     static List<LocatorTarget> selection(ItemStack stack) {
         CompoundTag tag = tag(stack);
         List<LocatorTarget> out = new ArrayList<>();
-        if (tag.contains(SET)) {
-            for (Tag entry : tag.getListOrEmpty(SET)) {
-                if (entry instanceof CompoundTag compound) {
-                    LocatorTarget target = named(compound, PICK_KIND, PICK_ID);
-                    if (target != null) {
-                        out.add(target);
-                    }
+        for (Tag entry : tag.getListOrEmpty(SET)) {
+            if (entry instanceof CompoundTag compound) {
+                LocatorTarget target = named(compound, PICK_KIND, PICK_ID);
+                if (target != null) {
+                    out.add(target);
                 }
             }
-            return out;
-        }
-        LocatorTarget legacy = named(tag, SELECTED_KIND, SELECTED_ID);
-        if (legacy == null && tag.contains(SELECTED)) {
-            legacy = Locators.TARGETS.get(Math.floorMod(tag.getIntOr(SELECTED, 0), Locators.TARGETS.size()));
-        }
-        if (legacy != null) {
-            out.add(legacy);
         }
         return out;
     }
@@ -363,7 +380,10 @@ public final class LocatorItem extends Item {
 
     private static boolean foundIn(ItemStack stack, ServerLevel level) {
         String dimension = tag(stack).getStringOr(FOUND_DIM, DungeonDimension.LEVEL.identifier().toString());
-        return dimension.equals(level.dimension().identifier().toString());
+        boolean regrown = level.dimension().equals(AerialHellDimensions.AERIAL_HELL_DIMENSION)
+            && tag(stack).getIntOr(FOUND_REGROWTH, 0) != AerialHellRegrowth.generation();
+
+        return !regrown && dimension.equals(level.dimension().identifier().toString());
     }
 
     private static BlockPos foundPos(ItemStack stack) {
@@ -384,6 +404,7 @@ public final class LocatorItem extends Item {
         tag.remove(Y);
         tag.remove(Z);
         tag.remove(FOUND_DIM);
+        tag.remove(FOUND_REGROWTH);
     }
 
     private static CompoundTag tag(ItemStack stack) {

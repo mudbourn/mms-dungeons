@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.guild;
 
 import info.mudbourn.mmsdungeons.config.GuildsConfig;
+import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import info.mudbourn.mmsdungeons.net.BoardNoticePayload;
 import info.mudbourn.mmsdungeons.net.GuildMenuActionPayload;
 import info.mudbourn.mmsdungeons.net.GuildMenuPayload;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.dungeonz.dungeon.Dungeon;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -41,6 +43,11 @@ final class GuildMenu {
             GuildMenuActionPayload.TYPE,
             (payload, context) -> {
                 ServerPlayer player = context.player();
+
+                if (Ghosts.isGhost(player)) {
+                    return;
+                }
+
                 String command = payload.command().strip();
 
                 if (!command.isEmpty() && !command.startsWith("admin")) {
@@ -121,7 +128,8 @@ final class GuildMenu {
                 guild.commissionPercent,
                 guild.charter,
                 guild.payroll.dues,
-                guild.payroll.days
+                guild.payroll.days,
+                guild.isPublic ? 0 : Grades.of(guild)
             ));
         }
 
@@ -140,7 +148,16 @@ final class GuildMenu {
             own.members.forEach(member -> members.add(new GuildMenuPayload.Member(
                 Guilds.nameOf(member),
                 own.rank(member),
-                server.getPlayerList().getPlayer(member) != null
+                server.getPlayerList().getPlayer(member) != null,
+                quota(
+                    own,
+                    member
+                ),
+                own.market.state(member).handed(),
+                Quota.shortfall(
+                    own,
+                    member
+                )
             )));
             own.banished.forEach(exile -> banished.add(Guilds.nameOf(exile)));
             status = new GuildMenuPayload.Status(
@@ -148,7 +165,7 @@ final class GuildMenu {
                     server,
                     own
                 ),
-                own.isPublic ? 0 : GuildsConfig.get().guildClaims,
+                own.isPublic ? 0 : Grades.claims(own),
                 GuildAccounts.hasDepot(
                     server,
                     own
@@ -182,9 +199,48 @@ final class GuildMenu {
                 members,
                 banished,
                 status,
+                own == null || own.isPublic ? GuildMenuPayload.Progress.EMPTY : progress(
+                    player,
+                    own
+                ),
                 own == null ? List.of() : clears(own)
             )
         );
+    }
+
+    private static GuildMenuPayload.Progress progress(
+        ServerPlayer player,
+        Guild guild
+    ) {
+        UUID id = player.getUUID();
+
+        return new GuildMenuPayload.Progress(
+            Grades.next(guild),
+            quota(
+                guild,
+                id
+            ),
+            guild.market.state(id).handed(),
+            Quota.shortfall(
+                guild,
+                id
+            ),
+            Quota.penalty(
+                guild,
+                id
+            ),
+            Paydays.daysLeft(
+                player.level().getServer(),
+                guild
+            )
+        );
+    }
+
+    private static long quota(
+        Guild guild,
+        UUID member
+    ) {
+        return guild.isPublic || member.equals(guild.master) ? 0L : guild.market.quota;
     }
 
     private static List<GuildClear> clears(Guild guild) {

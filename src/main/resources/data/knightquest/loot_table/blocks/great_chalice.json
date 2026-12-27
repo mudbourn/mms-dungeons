@@ -3,9 +3,14 @@
   "pools": [
     {
       "rolls": 1.0,
-      "conditions": [{"condition": "minecraft:survives_explosion"}],
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
       "entries": [
-        {"type": "minecraft:item", "name": "knightquest:great_chalice"}
+        {
+          "type": "minecraft:item",
+          "name": "knightquest:great_chalice"
+        }
       ]
     }
   ],

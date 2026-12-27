@@ -186,7 +186,6 @@ final class BountyList extends ObjectSelectionList<BountyList.Row> {
             if (bounty.goal != null) {
                 Component goal = Component.translatable(
                     "gui.mms_dungeons.goal_short",
-                    ExpeditionNames.dungeon(bounty.goal.dungeon()),
                     ExpeditionNames.difficulty(bounty.goal.difficulty())
                 );
                 String shown = mc.font.plainSubstrByWidth(

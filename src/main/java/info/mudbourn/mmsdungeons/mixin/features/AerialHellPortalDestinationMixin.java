@@ -3,6 +3,7 @@ package info.mudbourn.mmsdungeons.mixin.features;
 import fr.factionbedrock.aerialhell.Block.AerialHellPortalBlock;
 import fr.factionbedrock.aerialhell.Registry.Worldgen.AerialHellDimensions;
 import info.mudbourn.mmsdungeons.aerialhell.AerialHellPortals;
+import info.mudbourn.mmsdungeons.expedition.AerialHellEntry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// Sends players leaving Aerial Hell to their respawn point and stops portals from working outside the dungeon and Aerial Hell.
 @Mixin(AerialHellPortalBlock.class)
 public abstract class AerialHellPortalDestinationMixin {
 
@@ -25,6 +25,12 @@ public abstract class AerialHellPortalDestinationMixin {
         CallbackInfoReturnable<TeleportTransition> cir
     ) {
         if (level.dimension().equals(AerialHellDimensions.AERIAL_HELL_DIMENSION)) {
+            if (entity instanceof ServerPlayer player && AerialHellEntry.sendBack(player)) {
+                cir.setReturnValue(null);
+
+                return;
+            }
+
             TeleportTransition exit = entity instanceof ServerPlayer player
                 ? player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING)
                 : null;

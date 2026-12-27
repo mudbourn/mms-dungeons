@@ -11,14 +11,14 @@ import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
-// Every guild, quest and contract, and the shipments in transit, saved with the world.
 public final class GuildData extends SavedData {
 
     public static final Codec<GuildData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         Guild.CODEC.listOf().fieldOf("guilds").forGetter(data -> data.guilds),
         Bounty.CODEC.listOf().fieldOf("bounties").forGetter(data -> data.bounties),
         Shipment.CODEC.listOf().fieldOf("shipments").forGetter(data -> data.shipments),
-        Codec.LONG.fieldOf("lastDay").forGetter(data -> data.lastDay)
+        Codec.LONG.fieldOf("lastDay").forGetter(data -> data.lastDay),
+        Codec.LONG.fieldOf("stockDay").forGetter(data -> data.stockDay)
     ).apply(instance, GuildData::new));
 
     public static final SavedDataType<GuildData> TYPE = new SavedDataType<>(
@@ -31,15 +31,17 @@ public final class GuildData extends SavedData {
     public final List<Bounty> bounties = new ArrayList<>();
     public final List<Shipment> shipments = new ArrayList<>();
     public long lastDay = -1L;
+    long stockDay = -1L;
 
     public GuildData() {
     }
 
-    private GuildData(List<Guild> guilds, List<Bounty> bounties, List<Shipment> shipments, long lastDay) {
+    private GuildData(List<Guild> guilds, List<Bounty> bounties, List<Shipment> shipments, long lastDay, long stockDay) {
         this.guilds.addAll(guilds);
         this.bounties.addAll(bounties);
         this.shipments.addAll(shipments);
         this.lastDay = lastDay;
+        this.stockDay = stockDay;
     }
 
     public Guild byId(UUID id) {

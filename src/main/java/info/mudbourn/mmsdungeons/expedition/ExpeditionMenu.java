@@ -1,6 +1,9 @@
 package info.mudbourn.mmsdungeons.expedition;
 
+import info.mudbourn.mmsdungeons.aerialhell.AerialHellRegrowth;
 import info.mudbourn.mmsdungeons.dungeon.DungeonBlocks;
+import info.mudbourn.mmsdungeons.dungeon.GateCheck;
+import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import info.mudbourn.mmsdungeons.guild.Guild;
 import info.mudbourn.mmsdungeons.guild.GuildPortals;
 import info.mudbourn.mmsdungeons.guild.Guilds;
@@ -12,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import net.dungeonz.DungeonzMain;
+import java.util.function.Function;
 import net.dungeonz.dungeon.Dungeon;
 import net.dungeonz.util.DungeonHelper;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -22,6 +25,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -115,9 +119,13 @@ public final class ExpeditionMenu {
         ServerPlayer player,
         ExpeditionActionPayload payload
     ) {
+        if (Ghosts.isGhost(player)) {
+            return;
+        }
+
         GlobalPos portal = OPEN.get(player.getUUID());
 
-        if (portal == null || Expeditions.data() == null || !Expeditions.nearPortal(
+        if (portal == null || Expeditions.data() == null || !ExpeditionEntry.nearPortal(
             player,
             portal
         ) || !isPortal(
@@ -133,10 +141,17 @@ public final class ExpeditionMenu {
             return;
         }
 
-        Component problem = Expeditions.memberProblem(
+        Component problem = ExpeditionEntry.memberProblem(
             player,
             portal
         );
+
+        if (problem != null && GuildPortals.quotaBlocks(
+            player,
+            portal
+        )) {
+            player.sendSystemMessage(problem);
+        }
 
         if (problem == null) {
             problem = perform(
@@ -165,37 +180,33 @@ public final class ExpeditionMenu {
         Guild guild,
         ExpeditionActionPayload payload
     ) {
-        if (payload.action() == ExpeditionActionPayload.Action.CAVERNS) {
-            if (!touchingPortal(player)) {
-                return Expeditions.text("problem.not_in_portal");
-            }
-
-            Expeditions.bindForCaverns(player);
-
-            return null;
-        }
-
-        if (payload.action() == ExpeditionActionPayload.Action.JOIN) {
-            return Expeditions.join(
+        return switch (payload.action()) {
+            case CAVERNS -> enterCaverns(player);
+            case JOIN -> ExpeditionEntry.join(
+                player,
+                portal
+            );
+            case AERIAL -> AerialHellEntry.enter(
+                player,
+                portal
+            );
+            case START -> ExpeditionEntry.start(
                 player,
                 portal,
-                guild
+                guild,
+                payload.difficulty()
             );
+        };
+    }
+
+    private static Component enterCaverns(ServerPlayer player) {
+        if (!touchingPortal(player)) {
+            return Expeditions.text("problem.not_in_portal");
         }
 
-        Dungeon dungeon = Dungeon.getDungeon(payload.dungeon());
+        Expeditions.bindForCaverns(player);
 
-        if (dungeon == null || !dungeon.getDifficultyList().contains(payload.difficulty())) {
-            return Expeditions.text("problem.failed");
-        }
-
-        return Expeditions.start(
-            player,
-            portal,
-            guild,
-            dungeon,
-            payload.difficulty()
-        );
+        return null;
     }
 
     private static void send(
@@ -205,27 +216,11 @@ public final class ExpeditionMenu {
         Optional<Component> notice
     ) {
         Guild guild = GuildPortals.ownerOf(portal);
-        ExpeditionData.Run run = Expeditions.data().run(guild.id);
-        Optional<ExpeditionMenuPayload.Running> running = run != null && Expeditions.sharesParty(
-            player,
-            run
-        )
-            ? Optional.of(new ExpeditionMenuPayload.Running(
-                run.dungeon,
-                run.difficulty,
-                Optional.ofNullable(Expeditions.joinProblem(
-                    player,
-                    portal,
-                    guild
-                ))
-            ))
-            : Optional.empty();
+        ExpeditionData.Run own = Expeditions.data().runOf(player.getUUID());
         Optional<Component> status = notice;
 
-        if (status.isEmpty() && Expeditions.preparing(guild)) {
+        if (status.isEmpty() && own != null && !own.ready) {
             status = Optional.of(Expeditions.text("problem.preparing"));
-        } else if (status.isEmpty() && run != null && running.isEmpty()) {
-            status = Optional.of(Expeditions.text("problem.in_use"));
         }
 
         ServerPlayNetworking.send(
@@ -233,139 +228,204 @@ public final class ExpeditionMenu {
             new ExpeditionMenuPayload(
                 open,
                 status,
-                running,
-                DungeonzMain.DUNGEONS.stream()
-                    .map(dungeon -> entry(
-                        player,
+                ExpeditionEntry.joinable(
+                    player,
+                    portal
+                ) != null,
+                difficulties(
+                    player,
+                    portal,
+                    guild
+                ),
+                party(
+                    player,
+                    member -> ExpeditionEntry.takeProblem(
+                        member,
                         portal,
-                        guild,
-                        dungeon
-                    ))
-                    .toList()
+                        player
+                    )
+                ),
+                aerial(
+                    player,
+                    portal
+                ),
+                opponents(player)
             )
         );
     }
 
-    private static ExpeditionMenuPayload.Entry entry(
+    private static List<ExpeditionMenuPayload.Difficulty> difficulties(
         ServerPlayer player,
         GlobalPos portal,
-        Guild guild,
-        Dungeon dungeon
+        Guild guild
     ) {
-        return new ExpeditionMenuPayload.Entry(
-            dungeon.getDungeonTypeId(),
-            Expeditions.minGroupSize(dungeon),
-            dungeon.getMaxGroupSize(),
-            Expeditions.cooldownSeconds(
-                player.level().getServer(),
+        return Difficulties.ORDER
+            .stream()
+            .filter(difficulty -> !guild.isPublic || difficulty.equals(Difficulties.EASY))
+            .filter(difficulty -> !ExpeditionDraw.candidates(difficulty).isEmpty())
+            .map(difficulty -> difficulty(
+                player,
+                portal,
                 guild,
-                dungeon.getDungeonTypeId()
-            ),
-            dungeon.getDifficultyList()
-                .stream()
-                .map(difficulty -> difficulty(
-                    player,
-                    portal,
-                    guild,
-                    dungeon,
-                    difficulty
-                ))
-                .toList()
-        );
+                difficulty
+            ))
+            .toList();
     }
 
     private static ExpeditionMenuPayload.Difficulty difficulty(
         ServerPlayer player,
         GlobalPos portal,
         Guild guild,
-        Dungeon dungeon,
         String difficulty
     ) {
-        List<ExpeditionMenuPayload.Required> required = Expeditions.required(
-            dungeon,
-            difficulty
-        )
+        List<Dungeon> dungeons = ExpeditionDraw.candidates(difficulty)
             .stream()
-            .map(stack -> new ExpeditionMenuPayload.Required(
-                stack,
-                count(
-                    player,
-                    stack
-                )
-            ))
+            .map(ExpeditionDraw.Candidate::loaded)
+            .distinct()
             .toList();
+        List<ItemStack> items = new ArrayList<>();
 
-        return new ExpeditionMenuPayload.Difficulty(
-            difficulty,
-            required,
-            loot(
+        for (Dungeon dungeon : dungeons) {
+            for (ItemStack stack : loot(
                 player.level().getServer(),
                 dungeon
             ).getOrDefault(
                 difficulty,
                 List.of()
-            ),
-            members(
-                player,
-                portal,
-                dungeon,
+            )) {
+                addDistinct(
+                    items,
+                    stack
+                );
+            }
+        }
+
+        return new ExpeditionMenuPayload.Difficulty(
+            difficulty,
+            Optional.ofNullable(ExpeditionEntry.lockedReason(
+                guild,
                 difficulty
-            ),
-            Optional.ofNullable(Expeditions.startProblem(
+            )),
+            items,
+            dungeons.stream()
+                .mapToInt(ExpeditionEntry::minGroupSize)
+                .min()
+                .getAsInt(),
+            dungeons.stream()
+                .mapToInt(Dungeon::getMaxGroupSize)
+                .max()
+                .getAsInt(),
+            Optional.ofNullable(ExpeditionEntry.startProblem(
                 player,
                 portal,
                 guild,
-                dungeon,
                 difficulty
             ))
         );
     }
 
-    private static int count(
+    private static List<ExpeditionMenuPayload.Member> party(
         ServerPlayer player,
-        ItemStack wanted
-    ) {
-        return player.getInventory()
-            .getNonEquipmentItems()
-            .stream()
-            .filter(stack -> ItemStack.isSameItem(
-                stack,
-                wanted
-            ))
-            .mapToInt(ItemStack::getCount)
-            .sum();
-    }
-
-    private static List<ExpeditionMenuPayload.Member> members(
-        ServerPlayer player,
-        GlobalPos portal,
-        Dungeon dungeon,
-        String difficulty
+        Function<ServerPlayer, Component> problemOf
     ) {
         List<ExpeditionMenuPayload.Member> members = new ArrayList<>();
 
         for (UUID id : Guilds.partyMembers(player.getUUID())) {
             ServerPlayer member = player.level().getServer().getPlayerList().getPlayer(id);
-            Component problem = Expeditions.memberProblem(
-                member,
-                portal
-            );
-
-            if (problem == null && !Expeditions.canPay(
-                member,
-                dungeon,
-                difficulty
-            )) {
-                problem = Expeditions.text("problem.missing_items");
-            }
 
             members.add(new ExpeditionMenuPayload.Member(
                 member == null ? Guilds.nameOf(id) : member.getGameProfile().name(),
-                Optional.ofNullable(problem)
+                Optional.ofNullable(member == null ? Expeditions.text("problem.offline") : problemOf.apply(member))
             ));
         }
 
         return members;
+    }
+
+    private static ExpeditionMenuPayload.Aerial aerial(
+        ServerPlayer player,
+        GlobalPos portal
+    ) {
+        return new ExpeditionMenuPayload.Aerial(
+            Optional.ofNullable(AerialHellEntry.lockedReason(
+                player,
+                portal
+            )),
+            Optional.ofNullable(AerialHellEntry.problem(
+                player,
+                portal
+            )),
+            AerialHellRegrowth.due(),
+            !ExpeditionProgress.get(player.level().getServer()).aerialVisited(player.getUUID()),
+            party(
+                player,
+                member -> aerialMemberProblem(
+                    member,
+                    portal,
+                    player
+                )
+            )
+        );
+    }
+
+    private static Component aerialMemberProblem(
+        ServerPlayer member,
+        GlobalPos portal,
+        ServerPlayer viewer
+    ) {
+        Component problem = ExpeditionEntry.memberProblem(
+            member,
+            portal,
+            viewer
+        );
+
+        if (problem != null) {
+            return problem;
+        }
+
+        Component locked = AerialHellEntry.lockedReason(
+            member,
+            portal
+        );
+
+        if (locked != null) {
+            return locked;
+        }
+
+        return GateCheck.passesDeep(member) ? null : GateCheck.shortfall(true);
+    }
+
+    private static List<ExpeditionMenuPayload.Opponent> opponents(ServerPlayer player) {
+        ExpeditionProgress progress = ExpeditionProgress.get(player.level().getServer());
+
+        return ExpeditionDraw.bosses()
+            .stream()
+            .map(boss -> {
+                int count = progress.beaten(
+                    player.getUUID(),
+                    boss
+                );
+
+                return new ExpeditionMenuPayload.Opponent(
+                    count == 0
+                        ? Optional.empty()
+                        : Optional.of(BuiltInRegistries.ENTITY_TYPE.getValue(boss).getDescription()),
+                    count
+                );
+            })
+            .toList();
+    }
+
+    private static void addDistinct(
+        List<ItemStack> items,
+        ItemStack stack
+    ) {
+        if (!stack.isEmpty() && items.stream().noneMatch(seen -> ItemStack.isSameItem(
+            seen,
+            stack
+        ))) {
+            items.add(stack.copyWithCount(1));
+        }
     }
 
     private static Map<String, List<ItemStack>> loot(
@@ -382,14 +442,10 @@ public final class ExpeditionMenu {
                 ).forEach((difficulty, stacks) -> {
                     List<ItemStack> items = new ArrayList<>();
 
-                    for (ItemStack stack : stacks) {
-                        if (!stack.isEmpty() && items.stream().noneMatch(seen -> ItemStack.isSameItem(
-                            seen,
-                            stack
-                        ))) {
-                            items.add(stack.copyWithCount(1));
-                        }
-                    }
+                    stacks.forEach(stack -> addDistinct(
+                        items,
+                        stack
+                    ));
 
                     distinct.put(
                         difficulty,

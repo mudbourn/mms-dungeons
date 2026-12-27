@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.orpiment.block.entity;
 
+import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentBlocks;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentParticles;
 import info.mudbourn.mmsdungeons.mobs.orpiment.OrpimentSounds;
@@ -44,7 +45,7 @@ public class BurstSpawnerBlockEntity extends BlockEntity {
         }
         boolean survivalNearby = level.getEntitiesOfClass(Player.class, new AABB(pos).inflate(DETECTION_RANGE))
             .stream()
-            .anyMatch(player -> !player.getAbilities().instabuild && !player.isSpectator());
+            .anyMatch(player -> !player.getAbilities().instabuild && !player.isSpectator() && !Ghosts.isGhost(player));
         if (!survivalNearby) {
             return;
         }

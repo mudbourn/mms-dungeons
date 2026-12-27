@@ -94,7 +94,7 @@ public final class DungeonGeneration extends SavedData {
         if (generation == 0) {
             return worldSeed;
         }
-        return LabyrinthSites.mix(worldSeed ^ generation * SEED_SALT);
+        return SeedMix.mix(worldSeed ^ generation * SEED_SALT);
     }
     public static boolean isStale(ChunkPos pos) {
         DungeonGeneration data = loaded;

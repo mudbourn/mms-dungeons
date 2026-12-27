@@ -2,8 +2,11 @@ package info.mudbourn.mmsdungeons.dungeon;
 
 import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.expedition.ExpeditionMenu;
+import info.mudbourn.mmsdungeons.expedition.ExpeditionProgress;
 import info.mudbourn.mmsdungeons.expedition.Expeditions;
+import info.mudbourn.mmsdungeons.guild.Guild;
 import info.mudbourn.mmsdungeons.guild.GuildPortals;
+import info.mudbourn.mmsdungeons.guild.Guilds;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,7 +39,6 @@ public final class DungeonPortals {
 
     private static final int ARRIVAL_SEARCH = 32;
     private static final int ARRIVAL_STEP = 4;
-    private static final int ARRIVAL_CLEARANCE = 2;
     private static final int MAX_PORTAL_BLOCKS = 256;
     private static final int ROOF_Y = 157;
     private static final int ROOF_GAP = 2;
@@ -47,14 +49,13 @@ public final class DungeonPortals {
     private static final int FALLBACK_Y = 140;
     private static final int OPENING = 3;
     private static final int SITE_RADIUS = 4096;
-    private static final int CHUNK_ATTEMPTS = 16;
     private static final int SITE_ATTEMPTS = 24;
     private static final int ROOM_MARGIN = 2;
     private static final int ROOM_DEPTH = 5;
     private static final int TUNNEL_REACH = 48;
     private static final int TUNNEL_DROP = 48;
     private static final int OPEN_AREA = 64;
-    static final int EXIT_LOAD_RADIUS = 4;
+    private static final int EXIT_LOAD_RADIUS = 4;
     private static final int TUNNEL_MARGIN = 2;
     private static final int TUNNEL_HEIGHT = 3;
     private static final int STAND_RADIUS = 4;
@@ -80,33 +81,11 @@ public final class DungeonPortals {
         PORTAL_MOVES.add(player.getUUID());
     }
 
-    static BlockPos arrivalColumn(int x, int z) {
-        LabyrinthSites.Site site = LabyrinthSites.siteAt(x, z);
-        if (site == null || !LabyrinthSites.present(site, DddRuin.Level.SANCTUARY)) {
-            return new BlockPos(x, 0, z);
-        }
-        int west = x - site.minX();
-        int east = site.maxX() - x;
-        int north = z - site.minZ();
-        int south = site.maxZ() - z;
-        int nearest = Math.min(Math.min(west, east), Math.min(north, south));
-        if (nearest == west) {
-            return new BlockPos(site.minX() - ARRIVAL_CLEARANCE, 0, z);
-        }
-        if (nearest == east) {
-            return new BlockPos(site.maxX() + ARRIVAL_CLEARANCE, 0, z);
-        }
-        return nearest == north
-            ? new BlockPos(x, 0, site.minZ() - ARRIVAL_CLEARANCE)
-            : new BlockPos(x, 0, site.maxZ() + ARRIVAL_CLEARANCE);
-    }
-
     static void sendToArrival(ServerPlayer player, ServerLevel dungeon, int requestedX, int requestedZ, Runnable after) {
         if (!PENDING_ARRIVALS.add(player.getUUID())) {
             return;
         }
-        BlockPos column = arrivalColumn(requestedX, requestedZ);
-        ChunkPos chunk = new ChunkPos(column.getX() >> 4, column.getZ() >> 4);
+        ChunkPos chunk = new ChunkPos(requestedX >> 4, requestedZ >> 4);
         dungeon.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, chunk, ARRIVAL_RADIUS).whenCompleteAsync(
             (loaded, error) -> {
                 PENDING_ARRIVALS.remove(player.getUUID());
@@ -121,27 +100,24 @@ public final class DungeonPortals {
     }
 
     private static Vec3 arrivalSpot(ServerLevel dungeon, int requestedX, int requestedZ) {
-        BlockPos column = arrivalColumn(requestedX, requestedZ);
-        int x = column.getX();
-        int z = column.getZ();
         for (int ring = 0; ring <= ARRIVAL_SEARCH; ring += ARRIVAL_STEP) {
             for (int dx = -ring; dx <= ring; dx += ARRIVAL_STEP) {
                 for (int dz = -ring; dz <= ring; dz += ARRIVAL_STEP) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring || LabyrinthSites.isSanctuaryColumn(x + dx, z + dz)) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) {
                         continue;
                     }
-                    if (dungeon.getChunkSource().getChunkNow((x + dx) >> 4, (z + dz) >> 4) == null) {
+                    if (dungeon.getChunkSource().getChunkNow((requestedX + dx) >> 4, (requestedZ + dz) >> 4) == null) {
                         continue;
                     }
-                    int floor = highestOpenFloor(dungeon, x + dx, z + dz, SEARCH_BOTTOM);
-                    BlockPos feet = new BlockPos(x + dx, floor, z + dz);
+                    int floor = highestOpenFloor(dungeon, requestedX + dx, requestedZ + dz, SEARCH_BOTTOM);
+                    BlockPos feet = new BlockPos(requestedX + dx, floor, requestedZ + dz);
                     if (hasHeadroom(dungeon, feet) && dungeon.getBlockState(feet.below()).isFaceSturdy(dungeon, feet.below(), Direction.UP)) {
                         return Vec3.atBottomCenterOf(feet);
                     }
                 }
             }
         }
-        return Vec3.atBottomCenterOf(carveRoom(dungeon, new BlockPos(x, FALLBACK_Y, z)));
+        return Vec3.atBottomCenterOf(carveRoom(dungeon, new BlockPos(requestedX, FALLBACK_Y, requestedZ)));
     }
 
     private static BlockPos carveRoom(ServerLevel dungeon, BlockPos feet) {
@@ -247,6 +223,13 @@ public final class DungeonPortals {
             waitInPortal(player);
             return null;
         }
+        Guild owner = GuildPortals.ownerOf(surface);
+
+        ExpeditionProgress.get(level.getServer()).setCouncilVisitor(
+            player.getUUID(),
+            owner != null && owner.isPublic && Guilds.data().guildOf(player.getUUID()) == null
+        );
+
         Expeditions.clearCaverns(player);
         return transition(player, dungeon, Vec3.atBottomCenterOf(standingSpotNear(dungeon, exit)));
     }
@@ -257,7 +240,18 @@ public final class DungeonPortals {
     }
 
     private static TeleportTransition turnBack(ServerPlayer player, ServerLevel level, BlockPos anchor, Component message) {
-        player.sendSystemMessage(message, true);
+        boolean owing = GuildPortals.quotaBlocks(
+            player,
+            GlobalPos.of(
+                level.dimension(),
+                anchor
+            )
+        );
+
+        player.sendSystemMessage(
+            message,
+            !owing
+        );
         Expeditions.clearCaverns(player);
         Vec3 spot = Vec3.atBottomCenterOf(standingSpotNear(level, anchor));
         player.teleportTo(spot.x, spot.y, spot.z);
@@ -313,11 +307,7 @@ public final class DungeonPortals {
     }
 
     private static void openExit(ServerLevel dungeon, GlobalPos surface) {
-        LabyrinthExit.Plan plan = LabyrinthExit.plan(surface.pos().getX(), surface.pos().getZ());
-        if (plan != null) {
-            LabyrinthSites.reserve(plan.site());
-        }
-        ChunkPos chunk = plan == null ? exitChunk(dungeon.getRandom()) : plan.chunk();
+        ChunkPos chunk = exitChunk(dungeon.getRandom());
         dungeon.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, chunk, EXIT_LOAD_RADIUS).whenCompleteAsync(
             (loaded, error) -> {
                 OPENING_EXITS.remove(surface);
@@ -326,16 +316,9 @@ public final class DungeonPortals {
                     return;
                 }
                 try {
-                    PortalLinks links = PortalLinks.get(dungeon.getServer());
-                    BlockPos corridor = plan == null ? null : LabyrinthExit.find(dungeon, plan, links.exits());
-                    BlockPos exit;
-                    if (corridor != null) {
-                        exit = LabyrinthExit.build(dungeon, corridor);
-                    } else {
-                        BlockPos site = findExitSite(dungeon, chunk);
-                        exit = roomIsSafe(dungeon, site) ? buildExit(dungeon, site) : buildWalledExit(dungeon, site);
-                    }
-                    links.link(surface, exit);
+                    BlockPos site = findExitSite(dungeon, chunk);
+                    BlockPos exit = roomIsSafe(dungeon, site) ? buildExit(dungeon, site) : buildWalledExit(dungeon, site);
+                    PortalLinks.get(dungeon.getServer()).link(surface, exit);
                     LOG.info("Opened the dungeon exit at {} for the portal at {}", exit, surface);
                 } catch (RuntimeException exception) {
                     LOG.error("Could not build the dungeon exit in chunk {} for the portal at {}", chunk, surface, exception);
@@ -346,13 +329,8 @@ public final class DungeonPortals {
     }
 
     private static ChunkPos exitChunk(RandomSource random) {
-        int chunkX;
-        int chunkZ;
-        int tries = 0;
-        do {
-            chunkX = random.nextIntBetweenInclusive(-SITE_RADIUS, SITE_RADIUS) >> 4;
-            chunkZ = random.nextIntBetweenInclusive(-SITE_RADIUS, SITE_RADIUS) >> 4;
-        } while (LabyrinthSites.isSanctuaryColumn(chunkX << 4, chunkZ << 4) && ++tries < CHUNK_ATTEMPTS);
+        int chunkX = random.nextIntBetweenInclusive(-SITE_RADIUS, SITE_RADIUS) >> 4;
+        int chunkZ = random.nextIntBetweenInclusive(-SITE_RADIUS, SITE_RADIUS) >> 4;
         return new ChunkPos(chunkX, chunkZ);
     }
 
@@ -439,7 +417,7 @@ public final class DungeonPortals {
         return new BlockPos(x, floor, z);
     }
 
-    static void placePortal(ServerLevel dungeon, int x, int floor, int z) {
+    private static void placePortal(ServerLevel dungeon, int x, int floor, int z) {
         BlockState bedrock = Blocks.BEDROCK.defaultBlockState();
         for (int dx = -1; dx <= OPENING; dx++) {
             for (int dy = -1; dy <= OPENING; dy++) {

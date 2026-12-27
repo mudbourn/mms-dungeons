@@ -1,9 +1,11 @@
 package info.mudbourn.mmsdungeons.guild;
 
 import info.mudbourn.mmsdungeons.config.GuildsConfig;
+import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import info.mudbourn.mmsdungeons.net.BountyActionPayload;
 import info.mudbourn.mmsdungeons.net.BoardNoticePayload;
 import info.mudbourn.mmsdungeons.net.BountyListPayload;
+import info.mudbourn.mmsdungeons.net.MarketPayload;
 import info.mudbourn.mmsdungeons.net.OpenBoardPayload;
 import info.mudbourn.mmsdungeons.net.PostBountyPayload;
 import info.mudbourn.mmsdungeons.net.RequestBountiesPayload;
@@ -14,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import net.dungeonz.DungeonzMain;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -48,6 +49,11 @@ final class GuildNetworking {
             BoardNoticePayload.CODEC
         );
 
+        PayloadTypeRegistry.clientboundPlay().register(
+            MarketPayload.TYPE,
+            MarketPayload.CODEC
+        );
+
         PayloadTypeRegistry.serverboundPlay().register(
             RequestBountiesPayload.TYPE,
             RequestBountiesPayload.CODEC
@@ -65,6 +71,9 @@ final class GuildNetworking {
 
         ServerPlayNetworking.registerGlobalReceiver(RequestBountiesPayload.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();
+            if (Ghosts.isGhost(player)) {
+                return;
+            }
             if (payload.guildId().isPresent()) {
                 Guild guild = boardGuild(player);
                 if (guild == null || !guild.id.equals(payload.guildId().get())) {
@@ -75,12 +84,55 @@ final class GuildNetworking {
         });
         ServerPlayNetworking.registerGlobalReceiver(PostBountyPayload.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();
+
+            if (Ghosts.isGhost(player)) {
+                return;
+            }
+
             Guild guild = boardGuild(player);
-            String error = guild == null ? "Stand at a quest board." : BountyService.post(player, guild, payload);
-            finish(player, guild, error, "Posted.");
+
+            if (guild == null) {
+                post(
+                    player,
+                    payload
+                );
+            } else {
+                withDepot(
+                    player,
+                    guild,
+                    () -> post(
+                        player,
+                        payload
+                    )
+                );
+            }
         });
-        ServerPlayNetworking.registerGlobalReceiver(BountyActionPayload.TYPE, (payload, context) ->
-            act(context.player(), payload));
+        ServerPlayNetworking.registerGlobalReceiver(BountyActionPayload.TYPE, (payload, context) -> {
+            ServerPlayer player = context.player();
+
+            if (Ghosts.isGhost(player)) {
+                return;
+            }
+
+            Bounty target = Guilds.data().bounty(payload.bounty());
+            Guild guild = target == null ? null : Guilds.data().byId(target.guild);
+
+            if (guild != null && payload.action() == BountyActionPayload.Action.HAND_IN) {
+                withDepot(
+                    player,
+                    guild,
+                    () -> act(
+                        player,
+                        payload
+                    )
+                );
+            } else {
+                act(
+                    player,
+                    payload
+                );
+            }
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> OPEN.remove(handler.player.getUUID()));
     }
 
@@ -102,6 +154,11 @@ final class GuildNetworking {
             )
         );
 
+        Milestones.boardOpened(
+            player,
+            guild
+        );
+
         boolean manager = Guilds.allowed(
             player,
             guild,
@@ -113,13 +170,7 @@ final class GuildNetworking {
             new OpenBoardPayload(
                 guild.id,
                 guild.name,
-                manager,
-                DungeonzMain.DUNGEONS.stream()
-                    .map(dungeon -> new OpenBoardPayload.Choice(
-                        dungeon.getDungeonTypeId(),
-                        dungeon.getDifficultyList()
-                    ))
-                    .toList()
+                manager
             )
         );
 
@@ -129,7 +180,55 @@ final class GuildNetworking {
         );
     }
 
-    private static void act(ServerPlayer player, BountyActionPayload payload) {
+    private static void post(
+        ServerPlayer player,
+        PostBountyPayload payload
+    ) {
+        Guild guild = boardGuild(player);
+        String error = guild == null ? "Stand at a quest board." : BountyService.post(
+            player,
+            guild,
+            payload
+        );
+
+        finish(
+            player,
+            guild,
+            error,
+            "Posted."
+        );
+    }
+
+    private static void withDepot(
+        ServerPlayer player,
+        Guild guild,
+        Runnable body
+    ) {
+        GuildAccounts.withDepot(
+            player.level().getServer(),
+            guild,
+            () -> {
+                if (!player.hasDisconnected() && !player.isRemoved()) {
+                    body.run();
+                }
+            },
+            () -> {
+                if (!player.hasDisconnected() && !player.isRemoved()) {
+                    finish(
+                        player,
+                        guild,
+                        GuildAccounts.DEPOT_FAILED,
+                        ""
+                    );
+                }
+            }
+        );
+    }
+
+    private static void act(
+        ServerPlayer player,
+        BountyActionPayload payload
+    ) {
         boolean atBoard = payload.action() == BountyActionPayload.Action.TAKE
             || payload.action() == BountyActionPayload.Action.HAND_IN;
         Guild guild = boardGuild(player);
@@ -183,7 +282,7 @@ final class GuildNetworking {
         }
     }
 
-    private static Guild boardGuild(ServerPlayer player) {
+    static Guild boardGuild(ServerPlayer player) {
         Board board = OPEN.get(player.getUUID());
         if (board == null || !board.dimension().equals(player.level().dimension().identifier().toString())) {
             return null;

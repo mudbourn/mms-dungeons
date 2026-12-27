@@ -1,13 +1,18 @@
 package info.mudbourn.mmsdungeons;
 
 import info.mudbourn.mmsdungeons.aerialhell.AerialHellPortals;
+import info.mudbourn.mmsdungeons.aerialhell.AerialHellRegrowth;
 import info.mudbourn.mmsdungeons.aerialhell.AerialHellVoid;
+import info.mudbourn.mmsdungeons.aerialhell.ChainedGodCredit;
 import info.mudbourn.mmsdungeons.census.SeedCensus;
 import info.mudbourn.mmsdungeons.corpse.Corpses;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.dungeon.DungeonFishing;
 import info.mudbourn.mmsdungeons.expedition.Expeditions;
+import info.mudbourn.mmsdungeons.expedition.HealthCap;
+import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import info.mudbourn.mmsdungeons.guild.Guilds;
+import info.mudbourn.mmsdungeons.guild.Milestones;
 import info.mudbourn.mmsdungeons.locator.Locators;
 import info.mudbourn.mmsdungeons.mobs.factions.HumanFactions;
 import info.mudbourn.mmsdungeons.mobs.swing.ArmedSwings;
@@ -37,9 +42,14 @@ public final class MmsDungeons implements ModInitializer {
         Parties.register();
         Guilds.register();
         Expeditions.register();
+        HealthCap.register();
+        Milestones.register();
         Corpses.register();
+        Ghosts.register();
         AerialHellPortals.register();
         AerialHellVoid.register();
+        ChainedGodCredit.register();
+        AerialHellRegrowth.register();
         Kobolds.register();
         Orpiment.register();
         KnightQuest.register();

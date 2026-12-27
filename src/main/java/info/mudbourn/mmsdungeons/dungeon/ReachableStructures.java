@@ -7,12 +7,9 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
-// Drops dungeon structures sealed in rock, so nothing needs x-ray to find.
 public final class ReachableStructures {
 
-    // Alex's Caves builds its structures into its own biome terrain, which the base noise does not show.
     private static final String ALEXS_CAVES = "alexscaves";
-    // Columns sampled along each side of the structure's outline.
     private static final int STEP = 6;
     private static final int Y_STEP = 3;
     private static final int MAX_SAMPLES = 400;
@@ -21,10 +18,9 @@ public final class ReachableStructures {
     }
 
     public static boolean exempt(Identifier structure) {
-        return structure.getNamespace().equals(ALEXS_CAVES) || DddPlacement.isPlacedDdd(structure);
+        return structure.getNamespace().equals(ALEXS_CAVES);
     }
 
-    // Whether cave air two blocks tall touches the structure's outline anywhere along its height.
     public static boolean touchesCaveAir(BoundingBox box, ChunkGenerator generator, RandomState randomState, LevelHeightAccessor heights) {
         int minX = box.minX() - 1;
         int maxX = box.maxX() + 1;

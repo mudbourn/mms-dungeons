@@ -25,7 +25,6 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-// Lets the player tune the locator to any set of signals, sites and biomes, one dungeon region at a time.
 final class TuningScreen extends Screen {
 
     private static final int NAME_COLOR = 0xFFFFFFFF;
@@ -56,7 +55,7 @@ final class TuningScreen extends Screen {
 
     @Override
     protected void init() {
-        for (int i = 0; i < REGION_KEYS.length && data.dungeon(); i++) {
+        for (int i = 0; i < REGION_KEYS.length && data.tabbed(); i++) {
             int index = i;
             regionButtons[i] = Button.builder(Component.translatable(REGION_KEYS[i]), button -> showRegion(index))
                 .bounds(width / 2 - 125 + i * 85, 22, 80, 20)
@@ -134,21 +133,44 @@ final class TuningScreen extends Screen {
             clearEntries();
             shown.clear();
             String needle = text.toLowerCase(Locale.ROOT);
-            group("gui.mms_dungeons.tune_presets", LocatorTarget.Kind.PRESET, data.presets(), needle);
-            group("gui.mms_dungeons.tune_structures", LocatorTarget.Kind.STRUCTURE, data.structures(), needle);
-            group("gui.mms_dungeons.tune_biomes", LocatorTarget.Kind.BIOME, data.biomes(), needle);
+            group(
+                "gui.mms_dungeons.tune_presets",
+                data.presets(),
+                needle
+            );
+            group(
+                "gui.mms_dungeons.tune_structures",
+                data.structures(),
+                needle
+            );
+            group(
+                "gui.mms_dungeons.tune_biomes",
+                data.biomes(),
+                needle
+            );
             setScrollAmount(0.0);
         }
 
-        private void group(String headerKey, LocatorTarget.Kind kind, List<LocatorPoi> pois, String needle) {
+        private void group(
+            String headerKey,
+            List<LocatorPoi> pois,
+            String needle
+        ) {
             List<Entry> entries = new ArrayList<>();
             for (LocatorPoi poi : pois) {
                 if ((poi.regions() & (1 << region)) == 0) {
                     continue;
                 }
-                LocatorTarget target = LocatorTarget.single(kind, poi.id());
-                if (target.label().getString().toLowerCase(Locale.ROOT).contains(needle) || poi.id().toString().contains(needle)) {
-                    entries.add(new Entry(target.label(), new LocatorPick(kind, poi.id())));
+                Component label = label(poi);
+
+                if (label.getString().toLowerCase(Locale.ROOT).contains(needle) || poi.id().toString().contains(needle)) {
+                    entries.add(new Entry(
+                        label,
+                        new LocatorPick(
+                            poi.kind(),
+                            poi.id()
+                        )
+                    ));
                 }
             }
             if (entries.isEmpty()) {
@@ -161,7 +183,20 @@ final class TuningScreen extends Screen {
             }
         }
 
-        // One row: the name, and for a signal a button on the right that switches it on and off.
+        private Component label(LocatorPoi poi) {
+            LocatorTarget target = poi.kind() == LocatorTarget.Kind.BODY
+                ? LocatorTarget.body(
+                    poi.id(),
+                    poi.name()
+                )
+                : LocatorTarget.single(
+                    poi.kind(),
+                    poi.id()
+                );
+
+            return target.label();
+        }
+
         final class Entry extends ContainerObjectSelectionList.Entry<Entry> {
 
             private final Component name;
@@ -176,7 +211,6 @@ final class TuningScreen extends Screen {
                     : List.of(Button.builder(Component.empty(), button -> toggle(pick)).size(BUTTON_SIZE, BUTTON_SIZE).build());
             }
 
-            // A section header is only a label: the mouse never lands on it, so it can't be clicked, hovered or focused.
             @Override
             public boolean isMouseOver(double mouseX, double mouseY) {
                 return pick != null && super.isMouseOver(mouseX, mouseY);

@@ -16,7 +16,6 @@ public record PostBountyPayload(
     int count,
     long reward,
     BountyType tag,
-    String dungeon,
     String difficulty
 ) implements CustomPacketPayload {
 
@@ -42,8 +41,6 @@ public record PostBountyPayload(
             BountyType::ordinal
         ),
         PostBountyPayload::tag,
-        ByteBufCodecs.STRING_UTF8,
-        PostBountyPayload::dungeon,
         ByteBufCodecs.STRING_UTF8,
         PostBountyPayload::difficulty,
         PostBountyPayload::new

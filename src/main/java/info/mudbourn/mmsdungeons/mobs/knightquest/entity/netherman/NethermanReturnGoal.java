@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest.entity.netherman;
 
+import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import info.mudbourn.mmsdungeons.mobs.knightquest.entity.Netherman;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -61,7 +62,7 @@ public class NethermanReturnGoal extends Goal {
         }
         Player nearest = null;
         for (Player player : level.players()) {
-            if (!player.isCreative() && !player.isSpectator() && player.distanceToSqr(this.netherman) <= RANGE * RANGE && (nearest == null || player.distanceToSqr(this.netherman) < nearest.distanceToSqr(this.netherman))) {
+            if (!player.isCreative() && !player.isSpectator() && !Ghosts.isGhost(player) && player.distanceToSqr(this.netherman) <= RANGE * RANGE && (nearest == null || player.distanceToSqr(this.netherman) < nearest.distanceToSqr(this.netherman))) {
                 nearest = player;
             }
         }

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PEP",
+    "GDG",
+    "PPP"
+  ],
+  "key": {
+    "P": "minecraft:dark_oak_planks",
+    "G": "minecraft:gold_block",
+    "D": "minecraft:diamond",
+    "E": "minecraft:echo_shard"
+  },
+  "result": {
+    "id": "mms_dungeons:casket",
+    "count": 1
+  }
+}

@@ -1,11 +1,10 @@
 package info.mudbourn.mmsdungeons.client.guild;
 
+import info.mudbourn.mmsdungeons.expedition.Difficulties;
 import info.mudbourn.mmsdungeons.guild.BountyType;
 import info.mudbourn.mmsdungeons.guild.ExpeditionNames;
-import info.mudbourn.mmsdungeons.net.OpenBoardPayload;
 import info.mudbourn.mmsdungeons.net.PostBountyPayload;
 import info.mudbourn.mmseconomy.economy.Currency;
-import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -29,14 +28,12 @@ final class PostBountyScreen extends Screen {
 
     private final Screen parent;
     private final boolean quest;
-    private final List<OpenBoardPayload.Choice> dungeons;
     private EditBox titleBox;
     private EditBox descriptionBox;
     private EditBox countBox;
     private EditBox rewardBox;
     private ItemStack proof = ItemStack.EMPTY;
     private BountyType type = BountyType.SUBJUGATION;
-    private int dungeonIndex;
     private int difficultyIndex;
     private String titleText = "";
     private String descriptionText = "";
@@ -45,13 +42,11 @@ final class PostBountyScreen extends Screen {
 
     PostBountyScreen(
         Screen parent,
-        boolean quest,
-        List<OpenBoardPayload.Choice> dungeons
+        boolean quest
     ) {
         super(Component.translatable(quest ? "gui.mms_dungeons.post_quest" : "gui.mms_dungeons.post_contract"));
         this.parent = parent;
         this.quest = quest;
-        this.dungeons = dungeons;
     }
 
     @Override
@@ -153,22 +148,7 @@ final class PostBountyScreen extends Screen {
     }
 
     private void addGoalButtons(int left) {
-        Button dungeonButton = addRenderableWidget(Button.builder(
-                Component.translatable(
-                    "gui.mms_dungeons.dungeon",
-                    ExpeditionNames.dungeon(dungeon())
-                ),
-                button -> cycleDungeon()
-            )
-            .bounds(
-                left,
-                PROOF_Y,
-                HALF_WIDTH,
-                20
-            )
-            .build());
-
-        Button difficultyButton = addRenderableWidget(Button.builder(
+        addRenderableWidget(Button.builder(
                 Component.translatable(
                     "gui.mms_dungeons.difficulty",
                     ExpeditionNames.difficulty(difficulty())
@@ -176,15 +156,12 @@ final class PostBountyScreen extends Screen {
                 button -> cycleDifficulty()
             )
             .bounds(
-                left + 122,
+                left,
                 PROOF_Y,
-                HALF_WIDTH,
+                240,
                 20
             )
             .build());
-
-        dungeonButton.active = !dungeons.isEmpty();
-        difficultyButton.active = !difficulty().isEmpty();
     }
 
     private EditBox field(
@@ -213,16 +190,8 @@ final class PostBountyScreen extends Screen {
         return type == BountyType.EXPEDITION;
     }
 
-    private String dungeon() {
-        return dungeons.isEmpty() ? "" : dungeons.get(dungeonIndex).dungeon();
-    }
-
     private String difficulty() {
-        if (dungeons.isEmpty() || dungeons.get(dungeonIndex).difficulties().isEmpty()) {
-            return "";
-        }
-
-        return dungeons.get(dungeonIndex).difficulties().get(difficultyIndex);
+        return Difficulties.ORDER.get(difficultyIndex);
     }
 
     private void cycleType() {
@@ -233,15 +202,8 @@ final class PostBountyScreen extends Screen {
         refresh();
     }
 
-    private void cycleDungeon() {
-        dungeonIndex = (dungeonIndex + 1) % dungeons.size();
-        difficultyIndex = 0;
-
-        refresh();
-    }
-
     private void cycleDifficulty() {
-        difficultyIndex = (difficultyIndex + 1) % dungeons.get(dungeonIndex).difficulties().size();
+        difficultyIndex = (difficultyIndex + 1) % Difficulties.ORDER.size();
 
         refresh();
     }
@@ -279,9 +241,7 @@ final class PostBountyScreen extends Screen {
             amount = 0;
         }
 
-        boolean incomplete = expedition()
-            ? difficulty().isEmpty()
-            : proof.isEmpty() || amount < 1;
+        boolean incomplete = !expedition() && (proof.isEmpty() || amount < 1);
 
         if (incomplete || pice < 1) {
             minecraft.player.sendOverlayMessage(Component.translatable(expedition()
@@ -298,7 +258,6 @@ final class PostBountyScreen extends Screen {
             expedition() ? 0 : amount,
             pice,
             type,
-            expedition() ? dungeon() : "",
             expedition() ? difficulty() : ""
         ));
 

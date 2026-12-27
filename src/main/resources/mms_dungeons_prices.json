@@ -1,0 +1,277 @@
+{
+  "minecraft:coal": {
+    "worth": 10,
+    "limit": 256,
+    "category": "VALUABLE"
+  },
+  "minecraft:redstone": {
+    "worth": 10,
+    "limit": 256,
+    "category": "VALUABLE"
+  },
+  "minecraft:raw_copper": {
+    "worth": 10,
+    "limit": 256,
+    "category": "VALUABLE"
+  },
+  "minecraft:amethyst_shard": {
+    "worth": 10,
+    "limit": 256,
+    "category": "VALUABLE"
+  },
+  "minecraft:lapis_lazuli": {
+    "worth": 15,
+    "limit": 256,
+    "category": "VALUABLE"
+  },
+  "minecraft:quartz": {
+    "worth": 15,
+    "limit": 256,
+    "category": "VALUABLE"
+  },
+  "alexscaves:sulfur_dust": {
+    "worth": 20,
+    "limit": 128,
+    "category": "VALUABLE"
+  },
+  "minecraft:raw_iron": {
+    "worth": 40,
+    "limit": 256,
+    "category": "VALUABLE"
+  },
+  "aerialhell:fluorite": {
+    "worth": 40,
+    "limit": 128,
+    "category": "VALUABLE"
+  },
+  "orpiment:orpiment_amber_chunk": {
+    "worth": 50,
+    "limit": 128,
+    "category": "VALUABLE"
+  },
+  "alexscaves:uranium": {
+    "worth": 75,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "minecraft:raw_gold": {
+    "worth": 100,
+    "limit": 256,
+    "category": "VALUABLE"
+  },
+  "alexscaves:amber": {
+    "worth": 100,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "alexscaves:raw_azure_neodymium": {
+    "worth": 100,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "alexscaves:raw_scarlet_neodymium": {
+    "worth": 100,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "alexscaves:pearl": {
+    "worth": 150,
+    "limit": 32,
+    "category": "VALUABLE"
+  },
+  "aerialhell:raw_ruby": {
+    "worth": 300,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "minecraft:diamond": {
+    "worth": 1000,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "minecraft:echo_shard": {
+    "worth": 1000,
+    "limit": 16,
+    "category": "VALUABLE"
+  },
+  "minecraft:netherite_scrap": {
+    "worth": 1800,
+    "limit": 16,
+    "category": "VALUABLE"
+  },
+  "alexscaves:moth_dust": {
+    "worth": 25,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "fangs_n_claws:chitin": {
+    "worth": 50,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "fangs_n_claws:evil_eye": {
+    "worth": 50,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "orpiment:tar_clump": {
+    "worth": 50,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "alexscaves:bioluminesscence": {
+    "worth": 50,
+    "limit": 32,
+    "category": "VALUABLE"
+  },
+  "fangs_n_claws:fur": {
+    "worth": 75,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "alexscaves:ferrouslime_ball": {
+    "worth": 75,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "fangs_n_claws:spectral_essence": {
+    "worth": 75,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "fangs_n_claws:scorpion_sting": {
+    "worth": 100,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "alexscaves:dark_tatters": {
+    "worth": 100,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "alexscaves:corrodent_teeth": {
+    "worth": 150,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "orpiment:wraith_ectoplasm": {
+    "worth": 150,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "fangs_n_claws:long_fang": {
+    "worth": 200,
+    "limit": 32,
+    "category": "VALUABLE"
+  },
+  "undergroundworlds:spider_fang": {
+    "worth": 250,
+    "limit": 32,
+    "category": "VALUABLE"
+  },
+  "alexscaves:tough_hide": {
+    "worth": 300,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "alexscaves:telecore": {
+    "worth": 300,
+    "limit": 32,
+    "category": "VALUABLE"
+  },
+  "alexscaves:heavy_bone": {
+    "worth": 400,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "fangs_n_claws:heavy_claw": {
+    "worth": 400,
+    "limit": 32,
+    "category": "VALUABLE"
+  },
+  "fangs_n_claws:giant_feather": {
+    "worth": 500,
+    "limit": 32,
+    "category": "VALUABLE"
+  },
+  "fangs_n_claws:vile_fat": {
+    "worth": 600,
+    "limit": 64,
+    "category": "VALUABLE"
+  },
+  "fangs_n_claws:snow_duvet": {
+    "worth": 800,
+    "limit": 32,
+    "category": "VALUABLE"
+  },
+  "fangs_n_claws:black_horn": {
+    "worth": 800,
+    "limit": 32,
+    "category": "VALUABLE"
+  },
+  "uselessreptile:wyvern_skin": {
+    "worth": 1200,
+    "limit": 16,
+    "category": "VALUABLE"
+  },
+  "undergroundworlds:abyssal_prismarine_shard": {
+    "worth": 300,
+    "limit": 32,
+    "category": "TREASURE"
+  },
+  "undergroundworlds:abyssal_prismarine_crystals": {
+    "worth": 400,
+    "limit": 32,
+    "category": "TREASURE"
+  },
+  "mutantmonsters:mutant_skeleton_rib": {
+    "worth": 400,
+    "limit": 16,
+    "category": "TREASURE"
+  },
+  "alexscaves:occult_gem": {
+    "worth": 1000,
+    "limit": 8,
+    "category": "TREASURE"
+  },
+  "alexscaves:pure_darkness": {
+    "worth": 1000,
+    "limit": 16,
+    "category": "TREASURE"
+  },
+  "alexscaves:fissile_core": {
+    "worth": 1200,
+    "limit": 8,
+    "category": "TREASURE"
+  },
+  "alexscaves:radiant_essence": {
+    "worth": 1200,
+    "limit": 16,
+    "category": "TREASURE"
+  },
+  "alexscaves:tectonic_shard": {
+    "worth": 1500,
+    "limit": 16,
+    "category": "TREASURE"
+  },
+  "undergroundworlds:frozen_core": {
+    "worth": 2000,
+    "limit": 8,
+    "category": "TREASURE"
+  },
+  "alexscaves:sweet_tooth": {
+    "worth": 2000,
+    "limit": 4,
+    "category": "TREASURE"
+  },
+  "fangs_n_claws:totem_of_frost": {
+    "worth": 2500,
+    "limit": 8,
+    "category": "TREASURE"
+  },
+  "alexscaves:immortal_embryo": {
+    "worth": 10000,
+    "limit": 4,
+    "category": "TREASURE"
+  }
+}

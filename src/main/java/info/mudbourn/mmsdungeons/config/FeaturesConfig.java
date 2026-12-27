@@ -5,6 +5,8 @@ import com.google.gson.GsonBuilder;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,9 +33,32 @@ public final class FeaturesConfig {
     public double deepRebuildForceHours = 6.0;
     public int deepRebuildCountdownSeconds = 300;
     public int deepRebuildUnloadSeconds = 30;
-    public double labyrinthDeepShare = 0.4;
+    public double aerialRegrowDays = 7.0;
+    public double netherPatchShare = 0.67;
     public float mercenaryCoverChance = 0.3F;
     public boolean betterCombatMobSwings = true;
+    public int maxRuns = 8;
+    public double waitMinutes = 5.0;
+    public double newBossWeight = 3.0;
+    public double unfinishedHours = 24.0;
+    public double healthPerExtraPlayer = 0.35;
+    public double ghostRange = 24.0;
+    public int ghostRechargeSeconds = 30;
+    public double deathFoundShareEasy = 0.2;
+    public double deathFoundShareNormal = 0.5;
+    public double deathFoundShareHard = 0.8;
+    public double deathFoundShareExtreme = 1.0;
+    public int deathHardBroughtStacks = 2;
+    public double deathExtremeBroughtShare = 0.5;
+    public Map<String, String> deathDifficultyLevels = new LinkedHashMap<>();
+    public int driftMinDistance = 200;
+    public int driftMaxDistance = 500;
+    public int locatorChunks = 48;
+    public int locatorBiomeBlocks = 1024;
+    public int redstoneLocatorChunks = 128;
+    public int redstoneLocatorCharges = 1;
+    public int redstoneLocatorWeakChunks = 48;
+    public int redstoneLocatorWeakCharges = 2;
 
     public static FeaturesConfig get() {
         return INSTANCE;
@@ -74,8 +99,70 @@ public final class FeaturesConfig {
         deepRebuildForceHours = Math.max(0.0, deepRebuildForceHours);
         deepRebuildCountdownSeconds = Math.max(10, deepRebuildCountdownSeconds);
         deepRebuildUnloadSeconds = Math.max(1, deepRebuildUnloadSeconds);
-        labyrinthDeepShare = Math.clamp(labyrinthDeepShare, 0.0, 1.0);
+        aerialRegrowDays = Math.max(0.01, aerialRegrowDays);
+        netherPatchShare = Math.clamp(netherPatchShare, 0.0, 1.0);
         mercenaryCoverChance = Math.clamp(mercenaryCoverChance, 0.0F, 1.0F);
+        maxRuns = Math.max(1, maxRuns);
+        waitMinutes = Math.max(0.0, waitMinutes);
+        newBossWeight = Math.max(1.0, newBossWeight);
+        unfinishedHours = Math.max(0.0, unfinishedHours);
+        healthPerExtraPlayer = Math.max(0.0, healthPerExtraPlayer);
+        ghostRange = Math.max(
+            4.0,
+            ghostRange
+        );
+        ghostRechargeSeconds = Math.max(
+            1,
+            ghostRechargeSeconds
+        );
+        deathFoundShareEasy = Math.clamp(
+            deathFoundShareEasy,
+            0.0,
+            1.0
+        );
+        deathFoundShareNormal = Math.clamp(
+            deathFoundShareNormal,
+            0.0,
+            1.0
+        );
+        deathFoundShareHard = Math.clamp(
+            deathFoundShareHard,
+            0.0,
+            1.0
+        );
+        deathFoundShareExtreme = Math.clamp(
+            deathFoundShareExtreme,
+            0.0,
+            1.0
+        );
+        deathHardBroughtStacks = Math.max(
+            0,
+            deathHardBroughtStacks
+        );
+        deathExtremeBroughtShare = Math.clamp(
+            deathExtremeBroughtShare,
+            0.0,
+            1.0
+        );
+
+        if (deathDifficultyLevels == null) {
+            deathDifficultyLevels = new LinkedHashMap<>();
+        }
+
+        driftMinDistance = Math.max(
+            0,
+            driftMinDistance
+        );
+        driftMaxDistance = Math.max(
+            driftMinDistance,
+            driftMaxDistance
+        );
+        locatorChunks = Math.max(1, locatorChunks);
+        locatorBiomeBlocks = Math.max(32, locatorBiomeBlocks);
+        redstoneLocatorChunks = Math.max(1, redstoneLocatorChunks);
+        redstoneLocatorCharges = Math.clamp(redstoneLocatorCharges, 1, 16);
+        redstoneLocatorWeakChunks = Math.max(1, redstoneLocatorWeakChunks);
+        redstoneLocatorWeakCharges = Math.clamp(redstoneLocatorWeakCharges, 1, 16);
         if (hudHorizontal == null || !hudHorizontal.equals("right")) {
             hudHorizontal = "left";
         }

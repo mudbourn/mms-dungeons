@@ -14,7 +14,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-// Draws the teammate rows with health, hunger and armor bars, plus the attack alert and its pointer.
 public final class PartyHudRenderer implements HudElement {
 
     private static final int BAR_WIDTH = 22;
@@ -26,6 +25,7 @@ public final class PartyHudRenderer implements HudElement {
     private static final int FOOD_COLOR = 0xFFC8861C;
     private static final int ARMOR_COLOR = 0xFFB0B8C8;
     private static final int ALERT_COLOR = 0xFFFF5555;
+    private static final int GHOST_COLOR = 0xFFA8D8FF;
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor context, DeltaTracker tickCounter) {
@@ -62,8 +62,27 @@ public final class PartyHudRenderer implements HudElement {
             default -> (screenHeight - height) / 2 + config.hudOffsetY;
         };
         for (PartyMember member : teammates) {
-            context.text(font, member.name(), x, y, 0xFFFFFFFF, true);
+            context.text(
+                font,
+                member.name(),
+                x,
+                y,
+                member.ghost() ? GHOST_COLOR : 0xFFFFFFFF,
+                true
+            );
             int barX = x + nameWidth + 4;
+            if (member.ghost()) {
+                context.text(
+                    font,
+                    Math.round(member.charge() * 100.0F) + "%",
+                    barX,
+                    y,
+                    GHOST_COLOR,
+                    true
+                );
+                y += rowHeight;
+                continue;
+            }
             int barY = y + (font.lineHeight - BAR_HEIGHT) / 2;
             drawBar(context, barX, barY, member.health() / Math.max(1.0F, member.maxHealth()), HEALTH_COLOR);
             drawBar(context, barX + BAR_WIDTH + BAR_GAP, barY, member.food() / 20.0F, FOOD_COLOR);

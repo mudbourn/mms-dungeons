@@ -15,8 +15,11 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import xaero.pac.common.event.api.v2.OPACServerAddonRegister;
 
 public final class Guilds {
@@ -33,12 +36,15 @@ public final class Guilds {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             running = server;
             data = server.overworld().getDataStorage().computeIfAbsent(GuildData.TYPE);
+            CouncilStock.start();
         });
 
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             data = null;
             running = null;
             GuildNetworking.forgetAll();
+            Trade.forgetAll();
+            Shipping.forgetAll();
         });
 
         OPACServerAddonRegister.EVENT.register((server, permissions, parties, trackers) -> {
@@ -75,11 +81,19 @@ public final class Guilds {
         });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-            GuildCommands.register(dispatcher));
+        {
+            GuildCommands.register(dispatcher);
+            MarketCommands.register(dispatcher);
+        });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (data != null && server.getTickCount() % DAY_CHECK_TICKS == 0 && data.lastDay != Billing.today(server)) {
                 Paydays.dayChange(
+                    server,
+                    data
+                );
+
+                CouncilStock.dayChange(
                     server,
                     data
                 );
@@ -102,23 +116,48 @@ public final class Guilds {
             return;
         }
 
-        guild.recordClear(
-            dungeon,
-            difficulty
-        );
-        data.setDirty();
+        if (guild != null && !guild.isPublic && members.stream().anyMatch(guild::has)) {
+            int before = Grades.of(guild);
+
+            guild.recordClear(
+                dungeon,
+                difficulty
+            );
+            data.setDirty();
+
+            if (Grades.of(guild) > before) {
+                gradeReached(guild);
+            }
+        }
 
         BountyService.expeditionFinished(
             running,
             data,
-            dungeon,
             difficulty,
             members
         );
     }
 
+    private static void gradeReached(Guild guild) {
+        running.getPlayerList().broadcastSystemMessage(
+            Component.literal(guild.name + " reached grade " + Grades.of(guild) + "."),
+            false
+        );
+        GuildClaims.pushLimit(
+            running,
+            guild
+        );
+    }
+
     public static GuildData data() {
         return data;
+    }
+
+    public static void forgetPortals(ResourceKey<Level> dimension) {
+        data.guilds.stream()
+            .filter(guild -> guild.portal != null && guild.portal.dimension().equals(dimension))
+            .forEach(guild -> guild.portal = null);
+        data.setDirty();
     }
 
     public static List<UUID> partyMembers(UUID player) {

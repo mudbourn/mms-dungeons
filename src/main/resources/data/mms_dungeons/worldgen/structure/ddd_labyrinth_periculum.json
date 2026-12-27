@@ -1,7 +1,0 @@
-{
-  "type": "mms_dungeons:periculum_labyrinth",
-  "biomes": "#mms_dungeons:has_structure/ddd_labyrinth",
-  "step": "underground_structures",
-  "terrain_adaptation": "none",
-  "spawn_overrides": {}
-}

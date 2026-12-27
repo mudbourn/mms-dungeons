@@ -3,6 +3,7 @@ package info.mudbourn.mmsdungeons.dungeon;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import info.mudbourn.mmsdungeons.config.FeaturesConfig;
+import info.mudbourn.mmsdungeons.corpse.Drifting;
 import info.mudbourn.mmsdungeons.mixin.dungeon.ServerLevelStructureCheckAccessor;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.List;
@@ -193,7 +194,10 @@ public final class DeepRebuild {
             SanctuaryStash.purge();
             PortalLinks.get(server).clear();
         }
-        LabyrinthSites.reset();
+        Drifting.rebuilt(
+            server,
+            wipe
+        );
         CavernGrid.reset();
         if (dungeon != null) {
             ((ClearableStructureCheck) ((ServerLevelStructureCheckAccessor) dungeon).mmsDungeons$structureCheck()).mmsDungeons$clear();

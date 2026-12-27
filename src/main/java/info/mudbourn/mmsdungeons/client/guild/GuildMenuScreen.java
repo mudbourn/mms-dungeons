@@ -344,6 +344,15 @@ public final class GuildMenuScreen extends PanelScreen {
                 guild.members(),
                 guild.fee()
             );
+
+            if (!guild.isPublic()) {
+                detail = text(
+                    "summary.grade",
+                    guild.grade(),
+                    detail
+                );
+            }
+
             Component charter = guild.charter().isEmpty() ? null : Component.literal(guild.charter());
 
             rows.add(free
@@ -409,6 +418,8 @@ public final class GuildMenuScreen extends PanelScreen {
             null
         )));
 
+        rows.addAll(progress(guild));
+
         if (ranked(GuildRank.GUILDMASTER)) {
             rows.addAll(identity());
         }
@@ -467,6 +478,59 @@ public final class GuildMenuScreen extends PanelScreen {
                         text("leave.detail"),
                         "leave"
                     )
+                )
+            ));
+        }
+
+        return rows;
+    }
+
+    private List<RowList.Row> progress(GuildMenuPayload.Row guild) {
+        List<RowList.Row> rows = new ArrayList<>();
+        GuildMenuPayload.Progress progress = state.progress();
+
+        if (guild.isPublic()) {
+            return rows;
+        }
+
+        rows.add(new SettingRow(
+            text(
+                "grade",
+                guild.grade()
+            ),
+            progress.nextGrade().isEmpty() ? null : Component.literal(progress.nextGrade()),
+            null
+        ));
+
+        if (progress.quota() > 0L) {
+            rows.add(new SettingRow(
+                text(
+                    "quota",
+                    Currency.format(progress.handed()),
+                    Currency.format(progress.quota())
+                ),
+                text(
+                    "quota.detail",
+                    progress.daysLeft()
+                ),
+                null
+            ));
+        }
+
+        if (progress.shortfall() > 0L) {
+            rows.add(new SettingRow(
+                text(
+                    "quota.owed",
+                    Currency.format(progress.shortfall())
+                ),
+                text(
+                    "quota.owed.detail",
+                    Currency.format(progress.penalty())
+                ),
+                null,
+                button(
+                    "quota.pay",
+                    () -> send("quota pay " + Currency.format(progress.penalty()).substring(1))
                 )
             ));
         }
@@ -614,13 +678,34 @@ public final class GuildMenuScreen extends PanelScreen {
 
         return new SettingRow(
             Component.literal(name),
-            text(
-                member.online() ? "member.online" : "member.offline",
-                rankLabel(member.rank())
-            ),
+            memberDetail(member),
             null,
             controls.toArray(AbstractWidget[]::new)
         );
+    }
+
+    private Component memberDetail(GuildMenuPayload.Member member) {
+        MutableComponent detail = Component.empty().append(text(
+            member.online() ? "member.online" : "member.offline",
+            rankLabel(member.rank())
+        ));
+
+        if (member.quota() > 0L) {
+            detail.append(". ").append(text(
+                "quota",
+                Currency.format(member.handed()),
+                Currency.format(member.quota())
+            ));
+        }
+
+        if (member.shortfall() > 0L) {
+            detail.append(". ").append(text(
+                "member.owes",
+                Currency.format(member.shortfall())
+            ));
+        }
+
+        return detail;
     }
 
     private void assign(

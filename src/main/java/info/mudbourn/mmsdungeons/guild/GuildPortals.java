@@ -8,7 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-// Decides who may pass a guild's portal, and tells operators which guilds still need one.
 public final class GuildPortals {
 
     private GuildPortals() {
@@ -23,7 +22,6 @@ public final class GuildPortals {
         });
     }
 
-    // Tells every online operator that a guild needs a portal.
     static void announceNeeded(MinecraftServer server, Guild guild) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (Guilds.isAdmin(player)) {
@@ -50,8 +48,22 @@ public final class GuildPortals {
         return data.guilds.stream().filter(guild -> portal.equals(guild.portal)).findFirst().orElse(null);
     }
 
-    // Whether the player may pass the portal, or the reason they may not.
-    public static Component refusal(ServerPlayer player, GlobalPos portal) {
+    public static Component refusal(
+        ServerPlayer player,
+        GlobalPos portal
+    ) {
+        return refusal(
+            player,
+            portal,
+            player
+        );
+    }
+
+    public static Component refusal(
+        ServerPlayer player,
+        GlobalPos portal,
+        ServerPlayer viewer
+    ) {
         Guild owner = ownerOf(portal);
         if (owner == null && SkyIslands.isPortal(player.level().getServer(), portal)) {
             return null;
@@ -59,11 +71,33 @@ public final class GuildPortals {
         if (owner == null) {
             return Guilds.isAdmin(player) ? null : Component.literal("No guild owns this portal yet.");
         }
-        if (owner.has(player.getUUID()) || partyHasOnlineMember(player, owner)) {
+        boolean unguilded = owner.isPublic && Guilds.data().guildOf(player.getUUID()) == null;
+
+        if (owner.has(player.getUUID())) {
+            return Quota.refusal(
+                player,
+                owner,
+                viewer
+            );
+        }
+
+        if (unguilded || partyHasOnlineMember(player, owner)) {
             return null;
         }
         return Component.literal("This portal belongs to " + owner.name
             + ". Only its members, and parties with one of its members online, may pass.");
+    }
+
+    public static boolean quotaBlocks(
+        ServerPlayer player,
+        GlobalPos portal
+    ) {
+        Guild owner = ownerOf(portal);
+
+        return owner != null && owner.has(player.getUUID()) && Quota.shortfall(
+            owner,
+            player.getUUID()
+        ) > 0L;
     }
 
     private static boolean partyHasOnlineMember(ServerPlayer player, Guild guild) {

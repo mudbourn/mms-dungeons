@@ -1,6 +1,5 @@
 package info.mudbourn.mmsdungeons.locator;
 
-import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -23,15 +22,12 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-// Per-player runtime state of a switched-on locator: search, static and pings.
 final class LocatorSessions {
 
     private static final int SEARCH_SOUND_TICKS = 172;
     private static final int GIVE_UP_TICKS = 1200;
     private static final int PING_INTERVAL = 80;
-    // A signal at most one block above or below reads as level with the player.
     private static final int LEVEL_BAND = 2;
-    // Length of the static loop, 4.69 seconds.
     private static final int STATIC_TICKS = 94;
     private static final String[] CARDINALS = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
 
@@ -40,7 +36,6 @@ final class LocatorSessions {
     private enum Phase {
         SEARCHING,
         LOCKED,
-        // Switched on outside the dungeon: plays static and waits for the dungeon.
         STATIC
     }
 
@@ -68,13 +63,46 @@ final class LocatorSessions {
         return SESSIONS.containsKey(player.getUUID());
     }
 
-    static void startSearch(ServerPlayer player, ServerLevel level, List<LocatorTarget> targets) {
+    static void startSearch(
+        ServerPlayer player,
+        ServerLevel level,
+        ItemStack stack,
+        List<LocatorTarget> targets
+    ) {
+        boolean redstone = LocatorItem.isRedstone(stack);
+        int chunks = LocatorSignal.of(
+            level.dimension(),
+            redstone
+        ).chunks();
         Session session = new Session();
         session.phase = Phase.SEARCHING;
         session.targets = targets;
         session.dimension = level.dimension();
         BlockPos origin = player.blockPosition();
-        session.search = CompletableFuture.supplyAsync(() -> LocatorSearch.find(level, targets, origin), Util.backgroundExecutor());
+        LocatorSearch.Hit live = LocatorLive.nearest(
+            player,
+            targets,
+            origin
+        );
+
+        session.search = CompletableFuture.supplyAsync(
+            () -> {
+                LocatorSearch.Hit found = LocatorSearch.find(
+                    level,
+                    targets,
+                    origin,
+                    chunks,
+                    redstone
+                );
+
+                return live == null ? found : LocatorSearch.nearer(
+                    found,
+                    live,
+                    origin
+                );
+            },
+            Util.backgroundExecutor()
+        );
         SESSIONS.put(player.getUUID(), session);
         LocatorSounds.play(player, LocatorSounds.SEARCHING);
     }
@@ -120,11 +148,16 @@ final class LocatorSessions {
             if (hand != null && player.level() instanceof ServerLevel level) {
                 ItemStack held = player.getItemInHand(hand);
                 List<LocatorTarget> targets = LocatorItem.focusedHere(held, level);
-                if (!LocatorItem.hasCharge(held)) {
+                if (!LocatorItem.hasCharge(level, held)) {
                     LocatorItem.setOn(held, false);
                     player.sendSystemMessage(Component.translatable("locator.mms_dungeons.no_charge"), true);
                 } else if (!targets.isEmpty()) {
-                    startSearch(player, level, targets);
+                    startSearch(
+                        player,
+                        level,
+                        held,
+                        targets
+                    );
                 }
             }
         }
@@ -145,10 +178,10 @@ final class LocatorSessions {
                 continue;
             }
             InteractionHand hand = LocatorItem.activeHand(player);
-            boolean dungeon = level.dimension() == DungeonDimension.LEVEL;
-            boolean works = hand != null ? LocatorItem.works(level, player.getItemInHand(hand)) : dungeon || LocatorItem.anyRedstoneOn(player);
+            boolean works = hand != null
+                ? LocatorItem.works(level, player.getItemInHand(hand))
+                : LocatorItem.anyWorking(player, level);
             if (works && session.phase != Phase.STATIC && session.dimension != null && session.dimension != level.dimension()) {
-                // Changed dimension while on: the lock is lost and a fresh search starts.
                 silence(player, session);
                 LocatorItem.clearLocks(player);
                 iterator.remove();
@@ -160,9 +193,9 @@ final class LocatorSessions {
                 continue;
             }
             if (!works && session.phase != Phase.STATIC) {
-                // Left the dungeon while on: the lock is lost and the device falls to static.
                 silence(player, session);
                 LocatorItem.clearLocks(player);
+                player.sendSystemMessage(Component.translatable("locator.mms_dungeons.no_signal"), true);
                 session.phase = Phase.STATIC;
                 session.ticks = STATIC_TICKS;
                 session.search = null;
@@ -170,7 +203,6 @@ final class LocatorSessions {
             }
             if (session.phase == Phase.STATIC) {
                 if (works) {
-                    // Back in range: the static gives way to a fresh search.
                     LocatorSounds.stop(player, LocatorSounds.STATIC);
                     iterator.remove();
                     if (hand != null && !session.targets.isEmpty()) {
@@ -198,7 +230,6 @@ final class LocatorSessions {
 
     private static boolean tickSearching(ServerPlayer player, ServerLevel level, Session session, InteractionHand hand) {
         session.ticks++;
-        // The search never generates chunks: forcing them from the server thread stalls it for seconds per chunk.
         boolean ready = false;
         if (session.search != null && session.search.isDone()) {
             LocatorSearch.Hit hit = session.search.isCompletedExceptionally() ? null : session.search.getNow(null);
@@ -219,11 +250,19 @@ final class LocatorSessions {
             player.sendSystemMessage(Component.translatable("locator.mms_dungeons.out_of_range"), true);
             return true;
         }
+        if (!LocatorItem.hasCharge(level, stack)) {
+            LocatorItem.setOn(stack, false);
+            player.sendSystemMessage(Component.translatable("locator.mms_dungeons.no_charge"), true);
+            return true;
+        }
         LocatorItem.setFound(stack, level, session.target, session.found);
         LocatorSounds.play(player, LocatorSounds.CONNECT);
         player.sendSystemMessage(Component.translatable("locator.mms_dungeons.locked", session.target.label()), true);
         if (LocatorItem.isRedstone(stack)) {
-            LocatorItem.spendCharge(stack);
+            LocatorItem.spendCharge(
+                level,
+                stack
+            );
         } else {
             stack.hurtAndBreak(1, player, hand);
         }
@@ -233,7 +272,6 @@ final class LocatorSessions {
         return false;
     }
 
-    // Replays the static loop while the device is held, and lets it fall silent while it is put away.
     private static void tickStatic(ServerPlayer player, Session session, InteractionHand hand) {
         if (hand == null) {
             if (session.ticks < STATIC_TICKS) {
@@ -255,6 +293,11 @@ final class LocatorSessions {
             return;
         }
         session.sincePing = 0;
+        session.found = LocatorLive.follow(
+            player,
+            session.target,
+            session.found
+        );
         double dx = session.found.getX() + 0.5 - player.getX();
         double dz = session.found.getZ() + 0.5 - player.getZ();
         int distance = (int) Math.round(Math.sqrt(dx * dx + dz * dz));

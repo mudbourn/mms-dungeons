@@ -1,143 +1,30 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
-import com.mojang.serialization.Codec;
-import info.mudbourn.mmsdungeons.MmsDungeons;
-import java.util.List;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.StringRepresentable;
-import org.jspecify.annotations.Nullable;
+public final class DddRuin {
 
-// The kinds of single-layer labyrinth dungeon: a template theme for the Sanctuary layer of a site. The Deep and Periculum layers are the PericulumLabyrinth structure.
-public enum DddRuin {
-    LABYRINTH_SANCTUARY("ddd_labyrinth_sanctuary", Theme.PLAINS, Level.SANCTUARY),
-    LABYRINTH_DESERT_SANCTUARY("ddd_labyrinth_desert_sanctuary", Theme.DESERT, Level.SANCTUARY),
-    LABYRINTH_FROZEN_SANCTUARY("ddd_labyrinth_frozen_sanctuary", Theme.FROZEN, Level.SANCTUARY);
+    public enum Level {
+        SANCTUARY(true),
+        DEEP(false),
+        PERICULUM_UPPER(true),
+        PERICULUM_LOWER(true);
 
-    // The four layers stacked in a site, top to bottom, each with its build band, the solid rock it owns, tunnel count, loot and the heights its biomes are read at.
-    public enum Level implements StringRepresentable {
-        SANCTUARY("sanctuary", 85, 142, 85, 142, 4, true, 115, new int[] {95, 115, 135}),
-        DEEP("deep", 4, 77, 4, 77, 4, false, 40, new int[] {15, 40, 65}),
-        // The upper Periculum layer owns the 6 rows of divider rock under its band.
-        PERICULUM_UPPER("periculum_upper", -57, -4, -63, -4, 6, true, -35, new int[] {-50, -20}),
-        PERICULUM_LOWER("periculum_lower", -113, -64, -113, -58, 6, true, -90, new int[] {-100, -75});
-
-        public static final Codec<Level> CODEC = StringRepresentable.fromEnum(Level::values);
-
-        private static final Level[] ALL = values();
-
-        private final String name;
-        private final int minY;
-        private final int maxY;
-        private final int solidMinY;
-        private final int solidMaxY;
-        private final int maxTunnels;
         private final boolean richLoot;
-        private final int sampleY;
-        private final int[] checkHeights;
 
-        Level(String name, int minY, int maxY, int solidMinY, int solidMaxY, int maxTunnels, boolean richLoot, int sampleY, int[] checkHeights) {
-            this.name = name;
-            this.minY = minY;
-            this.maxY = maxY;
-            this.solidMinY = solidMinY;
-            this.solidMaxY = solidMaxY;
-            this.maxTunnels = maxTunnels;
+        Level(boolean richLoot) {
             this.richLoot = richLoot;
-            this.sampleY = sampleY;
-            this.checkHeights = checkHeights;
-        }
-
-        // Whether a height is in this layer's solid rock, which for the two Periculum layers both reach into the divider between them.
-        public boolean holds(int y) {
-            return y >= solidMinY && y <= solidMaxY;
-        }
-
-        public int minY() {
-            return minY;
-        }
-
-        public int maxY() {
-            return maxY;
-        }
-
-        // The lowest and highest rows of the layer's solid rock, its band plus any divider it owns.
-        public int solidMinY() {
-            return solidMinY;
-        }
-
-        public int solidMaxY() {
-            return solidMaxY;
-        }
-
-        public int maxTunnels() {
-            return maxTunnels;
         }
 
         public boolean richLoot() {
             return richLoot;
         }
-
-        // The height a layer's preferred palette biome is read at.
-        public int sampleY() {
-            return sampleY;
-        }
-
-        // The heights a layer is checked for Alex's Caves biomes at.
-        public int[] checkHeights() {
-            return checkHeights;
-        }
-
-        // The layer directly over this one, or null for the Sanctuary.
-        public @Nullable Level above() {
-            return ordinal() == 0 ? null : ALL[ordinal() - 1];
-        }
-
-        // The layers built together with this one in a single structure.
-        public List<Level> pairedBelow() {
-            return this == PERICULUM_UPPER ? List.of(DEEP, PERICULUM_LOWER) : List.of();
-        }
-
-        public boolean periculum() {
-            return this == PERICULUM_UPPER || this == PERICULUM_LOWER;
-        }
-
-        @Override
-        public String getSerializedName() {
-            return name;
-        }
     }
 
-    // Which family of Deadly Deadly Dungeon templates a labyrinth is built from.
     public enum Theme {
         PLAINS,
         DESERT,
         FROZEN
     }
 
-    private final Identifier structure;
-    private final Theme theme;
-    private final Level level;
-
-    DddRuin(String structure, Theme theme, Level level) {
-        this.structure = MmsDungeons.id(structure);
-        this.theme = theme;
-        this.level = level;
-    }
-
-    public Theme theme() {
-        return theme;
-    }
-
-    public Level level() {
-        return level;
-    }
-
-    public static @Nullable DddRuin of(Identifier structure) {
-        for (DddRuin ruin : values()) {
-            if (ruin.structure.equals(structure)) {
-                return ruin;
-            }
-        }
-        return null;
+    private DddRuin() {
     }
 }

@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.factions.entity;
 
+import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import java.util.EnumSet;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
@@ -157,6 +158,7 @@ final class FactionWary extends Goal {
     private boolean fears(Player player) {
         return player.isAlive()
             && !player.isSpectator()
+            && !Ghosts.isGhost(player)
             && !player.isCreative()
             && this.mob.cowedBy(player)
             && !this.mob.peace().friendlyTo(player, this.mob.level().getGameTime());

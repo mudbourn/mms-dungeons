@@ -82,9 +82,21 @@ final class Paydays {
                 payroll.next = today + payroll.days;
                 data.setDirty();
             } else if (payroll.next <= today) {
+                List<UUID> due = due(guild);
+
                 run(
                     server,
-                    guild
+                    guild,
+                    due
+                );
+                Milestones.payday(
+                    server,
+                    guild,
+                    due
+                );
+                Quota.payday(
+                    guild,
+                    due
                 );
                 payroll.restart(today);
                 payroll.newcomers.clear();
@@ -113,21 +125,26 @@ final class Paydays {
         }
     }
 
+    private static List<UUID> due(Guild guild) {
+        GuildPayroll payroll = guild.payroll;
+
+        return guild.members.stream()
+            .filter(member -> !member.equals(guild.master)
+                && payroll.seen.contains(member)
+                && !payroll.newcomers.contains(member))
+            .toList();
+    }
+
     private static void run(
         MinecraftServer server,
-        Guild guild
+        Guild guild,
+        List<UUID> due
     ) {
         GuildPayroll payroll = guild.payroll;
 
         if (!payroll.active()) {
             return;
         }
-
-        List<UUID> due = guild.members.stream()
-            .filter(member -> !member.equals(guild.master)
-                && payroll.seen.contains(member)
-                && !payroll.newcomers.contains(member))
-            .toList();
 
         if (payroll.dues > 0L) {
             for (UUID member : due) {

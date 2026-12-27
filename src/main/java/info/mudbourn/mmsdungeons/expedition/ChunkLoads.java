@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 
-final class ChunkLoads {
+public final class ChunkLoads {
 
     private static final int TICKET_REFRESH_TICKS = 100;
     private static final int TIMEOUT_TICKS = 1200;
@@ -31,7 +31,7 @@ final class ChunkLoads {
         );
     }
 
-    static void load(
+    public static void load(
         ServerLevel level,
         Collection<ChunkPos> chunks,
         Consumer<Boolean> done

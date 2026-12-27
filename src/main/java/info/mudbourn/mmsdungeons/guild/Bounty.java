@@ -30,15 +30,11 @@ public final class Bounty {
     }
 
     public record Goal(
-        String dungeon,
         String difficulty,
         boolean cleared
     ) {
 
         public static final Codec<Goal> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.STRING
-                .fieldOf("dungeon")
-                .forGetter(Goal::dungeon),
             Codec.STRING
                 .fieldOf("difficulty")
                 .forGetter(Goal::difficulty),
@@ -52,7 +48,6 @@ public final class Bounty {
 
         Goal withCleared(boolean value) {
             return new Goal(
-                dungeon,
                 difficulty,
                 value
             );

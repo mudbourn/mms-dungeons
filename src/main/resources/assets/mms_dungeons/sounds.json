@@ -74,5 +74,59 @@
         "stream": false
       }
     ]
+  },
+  "casket_seal": {
+    "subtitle": "subtitles.mms_dungeons.casket_seal",
+    "sounds": [
+      {
+        "name": "minecraft:block.barrel.close",
+        "type": "event"
+      }
+    ]
+  },
+  "casket_open": {
+    "subtitle": "subtitles.mms_dungeons.casket_open",
+    "sounds": [
+      {
+        "name": "minecraft:block.barrel.open",
+        "type": "event"
+      }
+    ]
+  },
+  "casket_lift": {
+    "subtitle": "subtitles.mms_dungeons.casket_lift",
+    "sounds": [
+      {
+        "name": "minecraft:block.chest.close",
+        "type": "event"
+      }
+    ]
+  },
+  "ghost.point": {
+    "subtitle": "subtitles.mms_dungeons.ghost.point",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ]
+  },
+  "ghost.chill": {
+    "subtitle": "subtitles.mms_dungeons.ghost.chill",
+    "sounds": [
+      {
+        "name": "minecraft:block.powder_snow.break",
+        "type": "event"
+      }
+    ]
+  },
+  "ghost.soul_light": {
+    "subtitle": "subtitles.mms_dungeons.ghost.soul_light",
+    "sounds": [
+      {
+        "name": "minecraft:particle.soul_escape",
+        "type": "event"
+      }
+    ]
   }
 }

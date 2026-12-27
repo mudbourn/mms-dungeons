@@ -1,19 +1,19 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
+import info.mudbourn.mmsdungeons.expedition.ExpeditionProgress;
+import info.mudbourn.mmsdungeons.guild.Guilds;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
-// The portal lets in iron-level players, but only those who meet the original bar may go below the Sanctuary Region.
-// Anyone else who drops into the Deep Region is put back on the Sanctuary floor above.
 public final class DeepGate {
 
     private static final int CHECK_INTERVAL = 10;
-    // Ticks after a player last passed in which they still count as passing.
     private static final int GRACE_TICKS = 600;
     private static final Map<UUID, Integer> PASSED_AT = new HashMap<>();
 
@@ -37,17 +37,25 @@ public final class DeepGate {
                 continue;
             }
             int now = server.getTickCount();
-            if (GateCheck.passesDeep(player)) {
+            boolean unguilded = ExpeditionProgress.get(server).councilVisitor(player.getUUID())
+                && Guilds.data().guildOf(player.getUUID()) == null;
+
+            if (!unguilded && GateCheck.passesDeep(player)) {
                 PASSED_AT.put(player.getUUID(), now);
                 continue;
             }
             Integer passedAt = PASSED_AT.get(player.getUUID());
-            if (passedAt != null && now - passedAt < GRACE_TICKS) {
+            if (!unguilded && passedAt != null && now - passedAt < GRACE_TICKS) {
                 continue;
             }
             DungeonPortals.sendToArrival(player, level, player.getBlockX(), player.getBlockZ(), () -> {
                 player.resetFallDistance();
-                player.sendSystemMessage(GateCheck.shortfall(true), true);
+                player.sendSystemMessage(
+                    unguilded
+                        ? Component.translatable("gui.mms_dungeons.private_guild_needed")
+                        : GateCheck.shortfall(true),
+                    true
+                );
             });
         }
     }

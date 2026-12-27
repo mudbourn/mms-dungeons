@@ -19,7 +19,6 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
-// Works out which of the dungeon's three regions each biome and structure occurs in, once per server.
 public final class LocatorRegions {
 
     public static final int SANCTUARY = 0;
@@ -75,7 +74,6 @@ public final class LocatorRegions {
             .orElse(0);
     }
 
-    // A biome the dungeon can hold but the sample grid never met is too rare to place, so it shows in every region.
     static int biome(ServerLevel dungeon, Holder<Biome> biome) {
         Integer sampled = biomes(dungeon).get(biome);
         if (sampled != null) {

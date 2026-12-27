@@ -23,6 +23,7 @@ public record GuildMenuPayload(
     List<Member> members,
     List<String> banished,
     Status status,
+    Progress progress,
     List<GuildClear> clears
 ) implements CustomPacketPayload {
 
@@ -44,7 +45,8 @@ public record GuildMenuPayload(
         int commission,
         String charter,
         long dues,
-        int paydayDays
+        int paydayDays,
+        int grade
     ) {
 
         static final StreamCodec<FriendlyByteBuf, Row> CODEC = StreamCodec.of(
@@ -67,6 +69,7 @@ public record GuildMenuPayload(
                 buf.writeUtf(row.charter);
                 buf.writeVarLong(row.dues);
                 buf.writeVarInt(row.paydayDays);
+                buf.writeVarInt(row.grade);
             },
             buf -> new Row(
                 buf.readUtf(),
@@ -85,6 +88,7 @@ public record GuildMenuPayload(
                 buf.readVarInt(),
                 buf.readUtf(),
                 buf.readVarLong(),
+                buf.readVarInt(),
                 buf.readVarInt()
             )
         );
@@ -93,7 +97,10 @@ public record GuildMenuPayload(
     public record Member(
         String name,
         GuildRank rank,
-        boolean online
+        boolean online,
+        long quota,
+        long handed,
+        long shortfall
     ) {
 
         static final StreamCodec<FriendlyByteBuf, Member> CODEC = StreamCodec.composite(
@@ -103,6 +110,12 @@ public record GuildMenuPayload(
             Member::rank,
             ByteBufCodecs.BOOL,
             Member::online,
+            ByteBufCodecs.VAR_LONG,
+            Member::quota,
+            ByteBufCodecs.VAR_LONG,
+            Member::handed,
+            ByteBufCodecs.VAR_LONG,
+            Member::shortfall,
             Member::new
         );
     }
@@ -181,6 +194,41 @@ public record GuildMenuPayload(
         );
     }
 
+    public record Progress(
+        String nextGrade,
+        long quota,
+        long handed,
+        long shortfall,
+        long penalty,
+        long daysLeft
+    ) {
+
+        public static final Progress EMPTY = new Progress(
+            "",
+            0L,
+            0L,
+            0L,
+            0L,
+            0L
+        );
+
+        static final StreamCodec<FriendlyByteBuf, Progress> CODEC = StreamCodec.composite(
+            ByteBufCodecs.STRING_UTF8,
+            Progress::nextGrade,
+            ByteBufCodecs.VAR_LONG,
+            Progress::quota,
+            ByteBufCodecs.VAR_LONG,
+            Progress::handed,
+            ByteBufCodecs.VAR_LONG,
+            Progress::shortfall,
+            ByteBufCodecs.VAR_LONG,
+            Progress::penalty,
+            ByteBufCodecs.VAR_LONG,
+            Progress::daysLeft,
+            Progress::new
+        );
+    }
+
     private static final StreamCodec<FriendlyByteBuf, GuildClear> CLEAR_CODEC = StreamCodec.composite(
         ByteBufCodecs.STRING_UTF8,
         GuildClear::dungeon,
@@ -208,6 +256,8 @@ public record GuildMenuPayload(
         GuildMenuPayload::banished,
         Status.CODEC,
         GuildMenuPayload::status,
+        Progress.CODEC,
+        GuildMenuPayload::progress,
         CLEAR_CODEC.apply(ByteBufCodecs.list()),
         GuildMenuPayload::clears,
         GuildMenuPayload::new

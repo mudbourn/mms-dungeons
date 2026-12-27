@@ -634,6 +634,11 @@ public final class GuildCommands {
 
         data.add(guild);
 
+        Milestones.joinedGuild(
+            player,
+            guild
+        );
+
         GuildAccounts.transfer(
             player,
             depot,
@@ -659,11 +664,11 @@ public final class GuildCommands {
         return ok(
             ctx,
             "You founded " + guild.name + ". An operator will assign its dungeon portal. "
-                + "Claim up to " + config.guildClaims + " chunks for it in Open Parties and Claims party claim mode."
+                + "Claim up to " + Grades.claims(guild) + " chunks for it in Open Parties and Claims party claim mode."
         );
     }
 
-    private static void pay(
+    static void pay(
         ServerPlayer player,
         Guild guild,
         long cost,
@@ -761,6 +766,11 @@ public final class GuildCommands {
         guild.members.add(player.getUUID());
         guild.payroll.newcomers.add(player.getUUID());
         data.setDirty();
+
+        Milestones.joinedGuild(
+            player,
+            guild
+        );
 
         GuildNames.refresh(
             ctx.getSource().getServer(),
@@ -2105,6 +2115,19 @@ public final class GuildCommands {
 
         boolean member = player != null && guild.has(player.getUUID());
         StringBuilder text = new StringBuilder(guild.name + (guild.isPublic ? " (public)" : " (private)"));
+
+        if (!guild.isPublic) {
+            text.append("\nGrade: ")
+                .append(Grades.of(guild))
+                .append(" (renown ")
+                .append(Grades.renown(guild))
+                .append(")");
+
+            if (!Grades.next(guild).isEmpty()) {
+                text.append("\n").append(Grades.next(guild));
+            }
+        }
+
         text.append("\nTag: ").append(guild.identity.tag());
         text.append("\nGuildmaster: ").append(guild.master == null ? "the admins" : Guilds.nameOf(guild.master));
         text.append("\nMembers: ").append(guild.members.size());
@@ -2149,7 +2172,7 @@ public final class GuildCommands {
         for (Guild guild : data.guilds) {
             text.append("\n")
                 .append(guild.name)
-                .append(guild.isPublic ? " (public)" : "")
+                .append(guild.isPublic ? " (public)" : ", grade " + Grades.of(guild))
                 .append(" - ")
                 .append(guild.members.size())
                 .append(" members, fee ")

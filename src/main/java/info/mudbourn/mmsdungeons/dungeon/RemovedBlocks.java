@@ -14,15 +14,11 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.jspecify.annotations.Nullable;
 
-// Settles the void air that earlier processors leave where they removed a block, such as a mob spawner.
-// Where something stood on the removed block, such as a chest or a pot, a solid block takes its place so it
-// does not float. Every other removed block becomes plain air.
 public final class RemovedBlocks implements StructureProcessor {
 
-    private final @Nullable DddMaterial material;
+    private final DddMaterial material;
 
-    // material turns the filler into the ruin's own family; null keeps DDD's own blocks.
-    public RemovedBlocks(@Nullable DddMaterial material) {
+    public RemovedBlocks(DddMaterial material) {
         this.material = material;
     }
 
@@ -66,14 +62,12 @@ public final class RemovedBlocks implements StructureProcessor {
         return out;
     }
 
-    // The block under the hole when it is a full block, so the floor stays one material, otherwise stone bricks.
     private BlockState filler(ServerLevelAccessor level, BlockPos pos, Long2ObjectOpenHashMap<BlockState> states) {
         BlockState below = states.get(pos.below().asLong());
         if (below != null && below.getFluidState().isEmpty() && below.isCollisionShapeFullBlock(level, pos.below())) {
             return below;
         }
-        BlockState bricks = Blocks.STONE_BRICKS.defaultBlockState();
-        return material == null ? bricks : material.apply(bricks);
+        return material.apply(Blocks.STONE_BRICKS.defaultBlockState());
     }
 
     @Override

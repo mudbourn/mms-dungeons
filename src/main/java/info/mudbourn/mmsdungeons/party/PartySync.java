@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.party;
 
 import info.mudbourn.mmsdungeons.config.FeaturesConfig;
+import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import info.mudbourn.mmsdungeons.net.PartyAlertPayload;
 import info.mudbourn.mmsdungeons.net.PartyMember;
 import info.mudbourn.mmsdungeons.net.PartySyncPayload;
@@ -18,8 +19,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.Vec3;
 
-// Pushes teammate stats to party members a few times a second and relays attack alerts.
 public final class PartySync {
 
     private static final Set<UUID> SYNCED = new HashSet<>();
@@ -50,7 +51,10 @@ public final class PartySync {
             for (UUID id : party.members) {
                 ServerPlayer member = server.getPlayerList().getPlayer(id);
                 if (member != null) {
-                    members.add(describe(member));
+                    members.add(describe(
+                        member,
+                        player
+                    ));
                 }
             }
             SYNCED.add(player.getUUID());
@@ -83,7 +87,13 @@ public final class PartySync {
         }
     }
 
-    private static PartyMember describe(ServerPlayer player) {
+    private static PartyMember describe(
+        ServerPlayer player,
+        ServerPlayer receiver
+    ) {
+        boolean ghost = Ghosts.isGhost(player);
+        Vec3 pos = ghost && !Ghosts.isGhost(receiver) ? Vec3.ZERO : player.position();
+
         return new PartyMember(
             player.getUUID(),
             player.getGameProfile().name(),
@@ -91,9 +101,12 @@ public final class PartySync {
             (float) player.getAttributeValue(Attributes.MAX_HEALTH),
             player.getFoodData().getFoodLevel(),
             player.getArmorValue(),
-            player.getX(),
-            player.getY(),
-            player.getZ(),
-            player.level().dimension().identifier());
+            pos.x(),
+            pos.y(),
+            pos.z(),
+            player.level().dimension().identifier(),
+            ghost,
+            Ghosts.chargeShare(player)
+        );
     }
 }

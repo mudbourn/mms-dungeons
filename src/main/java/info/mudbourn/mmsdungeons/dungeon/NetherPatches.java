@@ -1,28 +1,21 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
+import info.mudbourn.mmsdungeons.config.FeaturesConfig;
 import java.util.OptionalLong;
 import net.minecraft.util.Mth;
 
-// Splits the Deep and Periculum Regions into warped cells that each hold one pair of Nether Infection biomes, spaced apart by their leading biome.
 public final class NetherPatches {
 
-    // Cell side in quarts.
     public static final int CELL = 32;
-    // Quarts at each cell edge where no Nether Infection biome is kept.
     public static final int MARGIN = 4;
-    // Least distance between two patches led by the same biome, in quarts.
     public static final int SPACING = 128;
-    // One cell in this many keeps its patch; the rest stay in the surrounding biome.
-    private static final int KEEP_ONE_IN = 3;
-    // Lattice spacing of the edge warp, in quarts.
     private static final int WARP_GRID = 8;
-    // Largest edge warp, in quarts.
     private static final float WARP = 3.0f;
+    private static final int SHARE_STEPS = 1 << 20;
 
     private NetherPatches() {
     }
 
-    // Hash of the cell holding this quart, or empty inside a cell's edge gap or a cell that yields to a nearby one.
     public static OptionalLong cell(int quartX, int quartZ, int leaders) {
         float x = quartX + warp(quartX, quartZ, 0x5F3759DFL) * WARP;
         float z = quartZ + warp(quartX, quartZ, 0x1B873593L) * WARP;
@@ -37,7 +30,6 @@ public final class NetherPatches {
         return !kept(hash) || yields(cellX, cellZ, hash, leaders) ? OptionalLong.empty() : OptionalLong.of(hash);
     }
 
-    // Index of the biome that leads a cell.
     public static int leader(long hash, int leaders) {
         return (int) Math.floorMod(hash, (long) leaders);
     }
@@ -60,7 +52,7 @@ public final class NetherPatches {
     }
 
     private static boolean kept(long hash) {
-        return Math.floorMod(hash >>> 20, (long) KEEP_ONE_IN) == 0;
+        return Math.floorMod(hash >>> 20, (long) SHARE_STEPS) < FeaturesConfig.get().netherPatchShare * SHARE_STEPS;
     }
 
     private static long hash(int cellX, int cellZ) {

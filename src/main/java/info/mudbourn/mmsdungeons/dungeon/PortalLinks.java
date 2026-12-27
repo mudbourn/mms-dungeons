@@ -9,8 +9,10 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
@@ -68,7 +70,12 @@ public final class PortalLinks extends SavedData {
     public void clear() {
         bySurface.clear();
         byExit.clear();
-        LabyrinthSites.reserveAnchored();
+        setDirty();
+    }
+
+    public void forgetSurfaces(ResourceKey<Level> dimension) {
+        bySurface.values().removeIf(link -> link.surface().dimension().equals(dimension));
+        byExit.values().removeIf(link -> link.surface().dimension().equals(dimension));
         setDirty();
     }
 
@@ -79,7 +86,6 @@ public final class PortalLinks extends SavedData {
             byExit.remove(old.exit());
         }
         byExit.put(exit, link);
-        LabyrinthSites.anchor(exits());
         setDirty();
     }
 }

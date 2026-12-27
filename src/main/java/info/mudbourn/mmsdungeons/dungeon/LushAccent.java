@@ -16,16 +16,12 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.jspecify.annotations.Nullable;
 
-// Mixes moss into a plain stone brick labyrinth in clumps: mossy variants, moss blocks and moss carpets on floors.
 public final class LushAccent implements StructureProcessor {
 
     public static final LushAccent INSTANCE = new LushAccent();
 
-    // Size in blocks of one clump cell of the moss noise.
     private static final int CLUMP = 6;
-    // Noise above this is a mossy patch.
     private static final float PATCH = 0.62F;
-    // Noise above this is the heart of a patch, where moss blocks and carpets go.
     private static final float HEART = 0.78F;
     private static final float MOSSY_SHARE = 0.65F;
     private static final float MOSS_BLOCK_SHARE = 0.35F;
@@ -95,7 +91,6 @@ public final class LushAccent implements StructureProcessor {
         return out;
     }
 
-    // An air block over a full stone floor, with air above it too so doorway lintels stay clear, in the heart of a patch.
     private static boolean carpeted(StructureTemplate.StructureBlockInfo info, Long2ObjectOpenHashMap<BlockState> states) {
         if (!info.state().isAir()) {
             return false;
@@ -124,7 +119,6 @@ public final class LushAccent implements StructureProcessor {
         return MapCodec.unit(this);
     }
 
-    // Smooth value noise in 0 to 1 over a coarse lattice, so moss comes in clumps.
     static float clump(BlockPos pos) {
         int cx = Math.floorDiv(pos.getX(), CLUMP);
         int cy = Math.floorDiv(pos.getY(), CLUMP);
@@ -140,11 +134,11 @@ public final class LushAccent implements StructureProcessor {
     }
 
     private static float lattice(int x, int y, int z) {
-        return unit(LabyrinthSites.mix(x * 0x9E3779B97F4A7C15L ^ y * 0xC2B2AE3D27D4EB4FL ^ z * 0x165667B19E3779F9L));
+        return unit(SeedMix.mix(x * 0x9E3779B97F4A7C15L ^ y * 0xC2B2AE3D27D4EB4FL ^ z * 0x165667B19E3779F9L));
     }
 
     static float roll(BlockPos pos, long salt) {
-        return unit(LabyrinthSites.mix(pos.asLong() * 0x9E3779B97F4A7C15L + salt));
+        return unit(SeedMix.mix(pos.asLong() * 0x9E3779B97F4A7C15L + salt));
     }
 
     private static float unit(long hash) {

@@ -2,7 +2,6 @@ package info.mudbourn.mmsdungeons.mobs.fangsnclaws;
 
 import net.minecraft.resources.Identifier;
 
-// Registers the Fangs 'n Claws content.
 public final class FangsNClaws {
 
     public static final String NAMESPACE = "fangs_n_claws";
@@ -23,7 +22,6 @@ public final class FangsNClaws {
         FangsNClawsArmor.register();
         FangsNClawsSpawns.register();
         NightmareFear.register();
-        MimicChests.register();
         TotemOfFrost.register();
     }
 }

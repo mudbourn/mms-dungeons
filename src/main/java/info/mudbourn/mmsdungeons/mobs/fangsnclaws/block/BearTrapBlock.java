@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.mobs.fangsnclaws.block;
 
+import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClaws;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClawsEffects;
 import java.util.List;
@@ -78,7 +79,8 @@ public class BearTrapBlock extends Block {
         List<LivingEntity> victims = level.getEntitiesOfClass(
             LivingEntity.class,
             area,
-            entity -> !entity.isSpectator() && !(entity instanceof Player player && player.getAbilities().instabuild)
+            entity -> !entity.isSpectator()
+                && !(entity instanceof Player player && (player.getAbilities().instabuild || Ghosts.isGhost(player)))
         );
         if (victims.isEmpty()) {
             level.scheduleTick(pos, this, TICK_INTERVAL);
