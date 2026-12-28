@@ -11,7 +11,7 @@ import net.minecraft.world.level.ChunkPos;
 
 public final class ChunkLoads {
 
-    private static final int TICKET_REFRESH_TICKS = 100;
+    static final int TICKET_REFRESH_TICKS = 100;
     private static final int TIMEOUT_TICKS = 1200;
 
     private static final List<Pending> PENDING = new ArrayList<>();
@@ -41,7 +41,10 @@ public final class ChunkLoads {
             List.copyOf(chunks),
             done
         );
-        pending.ticket();
+        ticket(
+            level,
+            pending.chunks
+        );
         PENDING.add(pending);
     }
 
@@ -54,9 +57,35 @@ public final class ChunkLoads {
                 PENDING.remove(pending);
                 pending.done.accept(ready);
             } else if (pending.age % TICKET_REFRESH_TICKS == 0) {
-                pending.ticket();
+                ticket(
+                    pending.level,
+                    pending.chunks
+                );
             }
         }
+    }
+
+    static void ticket(
+        ServerLevel level,
+        Collection<ChunkPos> chunks
+    ) {
+        for (ChunkPos chunk : chunks) {
+            level.getChunkSource().addTicketWithRadius(
+                TicketType.PORTAL,
+                chunk,
+                0
+            );
+        }
+    }
+
+    static boolean loaded(
+        ServerLevel level,
+        ChunkPos chunk
+    ) {
+        return level.getChunkSource().getChunkNow(
+            chunk.x(),
+            chunk.z()
+        ) != null && level.areEntitiesLoaded(chunk.pack());
     }
 
     static void clear() {
@@ -80,21 +109,11 @@ public final class ChunkLoads {
             this.done = done;
         }
 
-        private void ticket() {
-            for (ChunkPos chunk : chunks) {
-                level.getChunkSource().addTicketWithRadius(
-                    TicketType.PORTAL,
-                    chunk,
-                    0
-                );
-            }
-        }
-
         private boolean ready() {
-            return chunks.stream().allMatch(chunk -> level.getChunkSource().getChunkNow(
-                chunk.x(),
-                chunk.z()
-            ) != null && level.areEntitiesLoaded(chunk.pack()));
+            return chunks.stream().allMatch(chunk -> loaded(
+                level,
+                chunk
+            ));
         }
     }
 }

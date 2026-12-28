@@ -147,14 +147,20 @@ public final class ExpeditionProgress extends SavedData {
         UUID player,
         String difficulty,
         String dungeon,
-        Identifier boss
+        Identifier boss,
+        String mobs
     ) {
         Unfinished known = unfinished(
             player,
             difficulty
         );
 
-        if (known != null && known.dungeon().equals(dungeon) && known.boss().equals(boss)) {
+        boolean same = known != null
+            && known.dungeon().equals(dungeon)
+            && known.boss().equals(boss)
+            && known.mobs().equals(mobs);
+
+        if (same) {
             return;
         }
 
@@ -166,6 +172,7 @@ public final class ExpeditionProgress extends SavedData {
             difficulty,
             dungeon,
             boss,
+            mobs,
             System.currentTimeMillis()
         ));
     }
@@ -196,6 +203,7 @@ public final class ExpeditionProgress extends SavedData {
         String difficulty,
         String dungeon,
         Identifier boss,
+        String mobs,
         long since
     ) {
 
@@ -203,6 +211,7 @@ public final class ExpeditionProgress extends SavedData {
             Codec.STRING.fieldOf("difficulty").forGetter(Unfinished::difficulty),
             Codec.STRING.fieldOf("dungeon").forGetter(Unfinished::dungeon),
             Identifier.CODEC.fieldOf("boss").forGetter(Unfinished::boss),
+            Codec.STRING.fieldOf("mobs").forGetter(Unfinished::mobs),
             Codec.LONG.fieldOf("since").forGetter(Unfinished::since)
         ).apply(
             instance,

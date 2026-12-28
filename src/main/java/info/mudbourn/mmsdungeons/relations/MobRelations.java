@@ -42,7 +42,7 @@ import org.slf4j.LoggerFactory;
 public final class MobRelations {
 
     // A creature a player summoned, such as a Phantom's phantoms: it starts no feuds of its own.
-    private static final String SUMMONED_TAG = "mms_origins.summoned";
+    public static final String SUMMONED_TAG = "mms_origins.summoned";
 
     public static final String PLAYER = "player";
     public static final TagKey<EntityType<?>> LIGHT_WARY = TagKey.create(Registries.ENTITY_TYPE, MmsDungeons.id("light_wary"));

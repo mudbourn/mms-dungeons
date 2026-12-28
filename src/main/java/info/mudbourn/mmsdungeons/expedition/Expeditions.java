@@ -56,7 +56,11 @@ public final class Expeditions {
             AerialHellEntry.clear();
             PlotDeletion.clear();
             ChunkLoads.clear();
+            RunBuild.clear();
+            RunLoading.clear();
         });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> RunBuild.finishOpened());
+        ServerTickEvents.START_SERVER_TICK.register(server -> RunBuild.tickStarted());
         ServerTickEvents.END_SERVER_TICK.register(Expeditions::tick);
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayer player) {
@@ -65,6 +69,7 @@ public final class Expeditions {
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> ExpeditionCommands.register(dispatcher));
         ExpeditionMenu.register();
+        RunLoading.register();
         ExtremeChest.register();
     }
 
@@ -697,6 +702,10 @@ public final class Expeditions {
 
     private static void tick(MinecraftServer server) {
         ChunkLoads.tick();
+
+        RunBuild.tick();
+
+        RunLoading.tick(server);
 
         CAVERN_BOUND.removeIf(id -> {
             ServerPlayer player = server.getPlayerList().getPlayer(id);

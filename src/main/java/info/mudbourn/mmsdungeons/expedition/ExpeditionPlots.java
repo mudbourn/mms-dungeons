@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import net.dungeonz.DungeonzMain;
 import net.dungeonz.block.entity.DungeonPortalEntity;
 import net.dungeonz.dungeon.Dungeon;
@@ -15,6 +16,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -23,7 +25,6 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.pools.alias.PoolAliasLookup;
@@ -38,7 +39,6 @@ final class ExpeditionPlots {
     private static final int CHUNK_MARGIN = 16;
     private static final int SLOT = SPACING * ORIGIN_SCALE;
     static final int SLOT_CHUNKS = SectionPos.blockToSectionCoord(SLOT);
-    private static final int EDGE_VALUES = 6;
     private static final int JIGSAW_DEPTH = 64;
     private static final int JIGSAW_REACH = 512;
 
@@ -131,13 +131,16 @@ final class ExpeditionPlots {
             true
         );
 
-        if (!level.getBlockState(anchor).is(BlockInit.DUNGEON_PORTAL)) {
-            level.setBlock(
-                anchor,
-                BlockInit.DUNGEON_PORTAL.defaultBlockState(),
-                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE
-            );
-        }
+        level.removeBlock(
+            anchor,
+            false
+        );
+
+        level.setBlock(
+            anchor,
+            BlockInit.DUNGEON_PORTAL.defaultBlockState(),
+            Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE
+        );
 
         if (!(level.getBlockEntity(anchor) instanceof DungeonPortalEntity entity)) {
             return null;
@@ -168,40 +171,18 @@ final class ExpeditionPlots {
     }
 
     static Set<ChunkPos> chunks(
-        ServerLevel level,
         int index,
-        DungeonPortalEntity entity
+        List<PoolElementStructurePiece> pieces
     ) {
         Set<ChunkPos> chunks = new HashSet<>();
 
         chunks.add(ChunkPos.containing(origin(index)));
 
-        if (entity.isDungeonStructureGenerated()) {
-            List<Integer> edges = entity.getDungeonEdgeList();
-
-            for (int start = 0; start + EDGE_VALUES <= edges.size(); start += EDGE_VALUES) {
-                cover(
-                    chunks,
-                    edges.get(start),
-                    edges.get(start + 2),
-                    edges.get(start + 3),
-                    edges.get(start + 5)
-                );
-            }
-        } else {
-            for (BoundingBox box : pieceBoxes(
-                level,
-                index,
-                entity.getDungeon()
-            )) {
-                cover(
-                    chunks,
-                    box.minX(),
-                    box.minZ(),
-                    box.maxX(),
-                    box.maxZ()
-                );
-            }
+        for (PoolElementStructurePiece piece : pieces) {
+            cover(
+                chunks,
+                piece.getBoundingBox()
+            );
         }
 
         return chunks;
@@ -209,13 +190,10 @@ final class ExpeditionPlots {
 
     private static void cover(
         Set<ChunkPos> chunks,
-        int minX,
-        int minZ,
-        int maxX,
-        int maxZ
+        BoundingBox box
     ) {
-        for (int x = SectionPos.blockToSectionCoord(minX - CHUNK_MARGIN); x <= SectionPos.blockToSectionCoord(maxX + CHUNK_MARGIN); x++) {
-            for (int z = SectionPos.blockToSectionCoord(minZ - CHUNK_MARGIN); z <= SectionPos.blockToSectionCoord(maxZ + CHUNK_MARGIN); z++) {
+        for (int x = SectionPos.blockToSectionCoord(box.minX() - CHUNK_MARGIN); x <= SectionPos.blockToSectionCoord(box.maxX() + CHUNK_MARGIN); x++) {
+            for (int z = SectionPos.blockToSectionCoord(box.minZ() - CHUNK_MARGIN); z <= SectionPos.blockToSectionCoord(box.maxZ() + CHUNK_MARGIN); z++) {
                 chunks.add(new ChunkPos(
                     x,
                     z
@@ -224,7 +202,22 @@ final class ExpeditionPlots {
         }
     }
 
-    private static List<BoundingBox> pieceBoxes(
+    static CompletableFuture<List<PoolElementStructurePiece>> assemble(
+        ServerLevel level,
+        int index,
+        Dungeon dungeon
+    ) {
+        return CompletableFuture.supplyAsync(
+            () -> pieces(
+                level,
+                index,
+                dungeon
+            ),
+            Util.backgroundExecutor()
+        );
+    }
+
+    private static List<PoolElementStructurePiece> pieces(
         ServerLevel level,
         int index,
         Dungeon dungeon
@@ -274,7 +267,7 @@ final class ExpeditionPlots {
                 .pieces()
                 .stream()
                 .filter(piece -> piece instanceof PoolElementStructurePiece)
-                .map(StructurePiece::getBoundingBox)
+                .map(PoolElementStructurePiece.class::cast)
                 .toList())
             .orElse(List.of());
     }

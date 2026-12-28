@@ -2,6 +2,7 @@ package info.mudbourn.mmsdungeons.client;
 
 import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.client.expedition.ExpeditionScreen;
+import info.mudbourn.mmsdungeons.client.expedition.RunLoadingView;
 import info.mudbourn.mmsdungeons.client.ghost.GhostClient;
 import info.mudbourn.mmsdungeons.client.guild.GuildsClient;
 import info.mudbourn.mmsdungeons.client.locator.LocatorClient;
@@ -62,6 +63,7 @@ public final class MmsDungeonsClient implements ClientModInitializer {
             client -> HealthCap.raise()
         );
         GhostClient.register();
+        RunLoadingView.register();
         GuildsClient.register();
         LocatorClient.register();
         CasketClient.register();

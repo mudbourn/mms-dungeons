@@ -324,6 +324,20 @@ final class ExpeditionData extends SavedData {
         }
     }
 
+    record Opponents(
+        Identifier boss,
+        String mobs
+    ) {
+
+        private static final Codec<Opponents> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Identifier.CODEC.fieldOf("boss").forGetter(Opponents::boss),
+            Codec.STRING.fieldOf("mobs").forGetter(Opponents::mobs)
+        ).apply(
+            instance,
+            Opponents::new
+        ));
+    }
+
     static final class Run {
 
         private static final Codec<Run> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -333,7 +347,10 @@ final class ExpeditionData extends SavedData {
             UUIDUtil.CODEC.fieldOf("guild").forGetter(run -> run.guild),
             Codec.STRING.fieldOf("dungeon").forGetter(run -> run.dungeon),
             Codec.STRING.fieldOf("difficulty").forGetter(run -> run.difficulty),
-            Identifier.CODEC.fieldOf("boss").forGetter(run -> run.boss),
+            Opponents.CODEC.fieldOf("opponents").forGetter(run -> new Opponents(
+                run.boss,
+                run.mobs
+            )),
             UUIDUtil.CODEC.fieldOf("starter").forGetter(run -> run.starter),
             UUIDUtil.CODEC.listOf().fieldOf("entered").forGetter(run -> List.copyOf(run.entered)),
             UUIDUtil.CODEC.listOf().fieldOf("inside").forGetter(run -> List.copyOf(run.inside)),
@@ -355,6 +372,7 @@ final class ExpeditionData extends SavedData {
         final String dungeon;
         final String difficulty;
         final Identifier boss;
+        final String mobs;
         final UUID starter;
         final Set<UUID> entered = new HashSet<>();
         final Set<UUID> inside = new HashSet<>();
@@ -372,7 +390,7 @@ final class ExpeditionData extends SavedData {
             UUID guild,
             String dungeon,
             String difficulty,
-            Identifier boss,
+            Opponents opponents,
             UUID starter
         ) {
             this.id = id;
@@ -381,7 +399,8 @@ final class ExpeditionData extends SavedData {
             this.guild = guild;
             this.dungeon = dungeon;
             this.difficulty = difficulty;
-            this.boss = boss;
+            this.boss = opponents.boss();
+            this.mobs = opponents.mobs();
             this.starter = starter;
         }
 
@@ -392,7 +411,7 @@ final class ExpeditionData extends SavedData {
             UUID guild,
             String dungeon,
             String difficulty,
-            Identifier boss,
+            Opponents opponents,
             UUID starter,
             List<UUID> entered,
             List<UUID> inside,
@@ -410,7 +429,7 @@ final class ExpeditionData extends SavedData {
                 guild,
                 dungeon,
                 difficulty,
-                boss,
+                opponents,
                 starter
             );
             this.entered.addAll(entered);

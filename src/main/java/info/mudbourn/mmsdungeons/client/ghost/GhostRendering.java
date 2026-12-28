@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.client.ghost;
 
+import com.mojang.datafixers.util.Pair;
 import info.mudbourn.mmsdungeons.ghost.GhostView;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
@@ -31,14 +32,14 @@ public final class GhostRendering {
     }
 
     public static boolean isGhost(Object state) {
-        return ((FabricRenderState) state).getData(ALPHA) != null;
+        return ghostAlpha(state) != null;
     }
 
     public static int fade(
         Object state,
         int color
     ) {
-        Float alpha = ((FabricRenderState) state).getData(ALPHA);
+        Float alpha = ghostAlpha(state);
 
         return alpha == null || color == 0
             ? color
@@ -46,6 +47,12 @@ public final class GhostRendering {
                 color,
                 alpha
             );
+    }
+
+    private static Float ghostAlpha(Object state) {
+        Object wearer = state instanceof Pair<?, ?> pair ? pair.getFirst() : state;
+
+        return wearer instanceof FabricRenderState rendered ? rendered.getData(ALPHA) : null;
     }
 
     private static float alpha(float age) {

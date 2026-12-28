@@ -18,7 +18,6 @@ import java.util.UUID;
 import net.dungeonz.access.ServerPlayerAccess;
 import net.dungeonz.block.entity.DungeonPortalEntity;
 import net.dungeonz.dungeon.Dungeon;
-import net.dungeonz.dungeon.DungeonPlacementHandler;
 import net.dungeonz.network.DungeonServerPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -350,7 +349,15 @@ final class ExpeditionEntry {
             guild.id,
             drawn.dungeon(),
             difficulty,
-            drawn.boss(),
+            new ExpeditionData.Opponents(
+                drawn.boss(),
+                ExpeditionDraw.mobs(
+                    drawn,
+                    starter.getUUID(),
+                    ExpeditionProgress.get(server),
+                    level.getRandom()
+                )
+            ),
             starter.getUUID()
         );
         run.inside.addAll(ids);
@@ -361,6 +368,11 @@ final class ExpeditionEntry {
             group,
             Expeditions.text("preparing")
         );
+
+        group.forEach(member -> RunLoading.begin(
+            member,
+            run
+        ));
 
         tellLeftOut(
             starter,
@@ -448,32 +460,15 @@ final class ExpeditionEntry {
             return;
         }
 
-        Set<ChunkPos> planned = ExpeditionPlots.chunks(
+        RunBuild.start(
             level,
-            run.plot,
-            entity
-        );
-
-        record(
-            level.getServer(),
             run,
-            planned
-        );
-
-        ChunkLoads.load(
-            level,
-            planned,
-            loaded -> build(
-                level,
-                run,
-                dungeon,
-                entity,
-                loaded
-            )
+            dungeon,
+            entity
         );
     }
 
-    private static void record(
+    static void record(
         MinecraftServer server,
         ExpeditionData.Run run,
         Set<ChunkPos> chunks
@@ -560,42 +555,13 @@ final class ExpeditionEntry {
         }
     }
 
-    private static void build(
+    static boolean open(
         ServerLevel level,
         ExpeditionData.Run run,
         Dungeon dungeon,
-        DungeonPortalEntity entity,
-        boolean loaded
+        DungeonPortalEntity entity
     ) {
-        if (!current(run)) {
-            return;
-        }
-
         MinecraftServer server = level.getServer();
-
-        if (!loaded || !generate(
-            level,
-            run.plot,
-            entity
-        )) {
-            fail(
-                server,
-                run,
-                Expeditions.text("problem.failed")
-            );
-
-            return;
-        }
-
-        record(
-            server,
-            run,
-            ExpeditionPlots.chunks(
-                level,
-                run.plot,
-                entity
-            )
-        );
 
         if (starterLeft(run)) {
             fail(
@@ -604,7 +570,7 @@ final class ExpeditionEntry {
                 Expeditions.text("problem.starter_left")
             );
 
-            return;
+            return false;
         }
 
         List<ServerPlayer> group = new ArrayList<>();
@@ -649,41 +615,24 @@ final class ExpeditionEntry {
                 )
             );
 
-            return;
+            return false;
         }
 
         run.entered.addAll(run.inside);
 
-        boolean bossAdded = RunSpawns.during(
+        if (!RunSpawns.spawnBoss(
+            level,
             run,
-            () -> {
-                DungeonPlacementHandler.refreshDungeon(
-                    server,
-                    level,
-                    entity,
-                    dungeon,
-                    run.difficulty
-                );
-
-                RunSpawns.placeMimics(
-                    level,
-                    entity.getChestPosList(),
-                    dungeon,
-                    run.difficulty
-                );
-            }
-        );
-
-        entity.setChanged();
-
-        if (!bossAdded) {
+            dungeon,
+            entity
+        )) {
             fail(
                 server,
                 run,
                 Expeditions.text("problem.failed")
             );
 
-            return;
+            return false;
         }
 
         run.ready = true;
@@ -701,7 +650,8 @@ final class ExpeditionEntry {
             run.starter,
             run.difficulty,
             run.dungeon,
-            run.boss
+            run.boss,
+            run.mobs
         );
 
         for (ServerPlayer member : group) {
@@ -712,28 +662,6 @@ final class ExpeditionEntry {
                 run
             );
         }
-    }
-
-    private static boolean generate(
-        ServerLevel level,
-        int plot,
-        DungeonPortalEntity entity
-    ) {
-        if (entity.isDungeonStructureGenerated()) {
-            return true;
-        }
-
-        if (!DungeonPlacementHandler.generateDungeonStructure(
-            level,
-            ExpeditionPlots.origin(plot),
-            entity
-        )) {
-            return false;
-        }
-
-        entity.setDungeonStructureGenerated();
-
-        entity.setChanged();
 
         return true;
     }
@@ -811,6 +739,11 @@ final class ExpeditionEntry {
 
         Milestones.expeditionEntered(player);
 
+        RunLoading.begin(
+            player,
+            run
+        );
+
         ServerPlayer moved = player.teleport(new TeleportTransition(
             level,
             Vec3.atLowerCornerOf(ExpeditionPlots.origin(run.plot)).add(
@@ -823,6 +756,8 @@ final class ExpeditionEntry {
             0,
             TeleportTransition.DO_NOTHING
         ));
+
+        RunLoading.entered(moved);
 
         DungeonServerPacket.writeS2CDungeonInfoPacket(
             moved,

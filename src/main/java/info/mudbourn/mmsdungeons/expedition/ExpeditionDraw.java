@@ -12,8 +12,8 @@ import net.minecraft.util.RandomSource;
 
 final class ExpeditionDraw {
 
-    private static final String DARK = "dark_dungeon";
-    private static final String TEMPLE = "temple_dungeon";
+    static final String DARK = "dark_dungeon";
+    static final String TEMPLE = "temple_dungeon";
     private static final String NORMAL = "normal";
 
     private static final Identifier WRAITH = Orpiment.id("wraith");
@@ -188,6 +188,32 @@ final class ExpeditionDraw {
         }
 
         return pool.getLast();
+    }
+
+    static String mobs(
+        Candidate drawn,
+        UUID leader,
+        ExpeditionProgress progress,
+        RandomSource random
+    ) {
+        ExpeditionProgress.Unfinished unfinished = progress.unfinished(
+            leader,
+            drawn.difficulty()
+        );
+        boolean kept = unfinished != null
+            && drawn.is(
+                unfinished.dungeon(),
+                unfinished.boss()
+            )
+            && MobSets.has(
+                drawn.dungeon(),
+                unfinished.mobs()
+            );
+
+        return kept ? unfinished.mobs() : MobSets.draw(
+            drawn.dungeon(),
+            random
+        );
     }
 
     private static double weight(
