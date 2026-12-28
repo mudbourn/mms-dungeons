@@ -3,8 +3,10 @@ package info.mudbourn.mmsdungeons.expedition;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClaws;
 import info.mudbourn.mmsdungeons.mobs.kobolds.Kobolds;
 import info.mudbourn.mmsdungeons.mobs.orpiment.Orpiment;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
@@ -27,6 +29,12 @@ final class MobSets {
     private static final Identifier TAR_CUBE = Orpiment.id("tar_cube");
     private static final Identifier WISP = Orpiment.id("wisp");
     private static final Identifier KOBOLD = Kobolds.id("kobold");
+
+    private static final List<Identifier> ROAMING = List.of(
+        EVIL_BAT,
+        FangsNClaws.id("mimic"),
+        Identifier.withDefaultNamespace("drowned")
+    );
 
     private static final List<MobSet> SETS = List.of(
         new MobSet(
@@ -216,6 +224,32 @@ final class MobSets {
         MobSet set = of(run);
 
         return set == null ? filed : type(set.spawner());
+    }
+
+    static Map<String, List<Identifier>> bySet() {
+        Map<String, List<Identifier>> mobs = new LinkedHashMap<>();
+
+        for (MobSet set : SETS) {
+            mobs.put(
+                set.name(),
+                Stream.of(
+                    set.common(),
+                    set.strong(),
+                    List.of(set.flying())
+                )
+                    .flatMap(List::stream)
+                    .filter(mob -> !ROAMING.contains(mob))
+                    .distinct()
+                    .toList()
+            );
+        }
+
+        mobs.put(
+            "roaming",
+            ROAMING
+        );
+
+        return mobs;
     }
 
     static Body body(EntityType<?> type) {

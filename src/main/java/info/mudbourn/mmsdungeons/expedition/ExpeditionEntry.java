@@ -637,6 +637,7 @@ final class ExpeditionEntry {
 
         run.ready = true;
         run.lastOnline = server.overworld().getGameTime();
+        run.tally.started = run.lastOnline;
         Expeditions.data().setDirty();
 
         ExpeditionProgress progress = ExpeditionProgress.get(server);
@@ -703,6 +704,11 @@ final class ExpeditionEntry {
         DungeonPortalEntity entity,
         ExpeditionData.Run run
     ) {
+        RunScoring.arrive(
+            run,
+            player
+        );
+
         Dungeon dungeon = entity.getDungeon();
         ServerLevel surface = player.level();
         BlockPos home = DungeonPortals.standingSpotNear(

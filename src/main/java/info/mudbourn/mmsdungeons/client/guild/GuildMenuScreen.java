@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.client.guild;
 
+import info.mudbourn.mmsdungeons.client.leaderboard.LeaderboardScreen;
 import info.mudbourn.mmsdungeons.guild.ExpeditionNames;
 import info.mudbourn.mmsdungeons.guild.GuildClear;
 import info.mudbourn.mmsdungeons.guild.GuildColor;
@@ -301,11 +302,14 @@ public final class GuildMenuScreen extends PanelScreen {
 
     @Override
     protected List<AbstractWidget> footer() {
-        return List.of(new LiveButton(
-            WIDE_BUTTON_WIDTH,
-            () -> CommonComponents.GUI_DONE,
-            this::onClose
-        ));
+        return List.of(
+            LeaderboardScreen.button(),
+            new LiveButton(
+                WIDE_BUTTON_WIDTH,
+                () -> CommonComponents.GUI_DONE,
+                this::onClose
+            )
+        );
     }
 
     private List<RowList.Row> allGuilds() {

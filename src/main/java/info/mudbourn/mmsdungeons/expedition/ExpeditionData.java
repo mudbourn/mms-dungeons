@@ -338,6 +338,22 @@ final class ExpeditionData extends SavedData {
         ));
     }
 
+    private record Status(
+        boolean ready,
+        boolean finished,
+        long lastOnline
+    ) {
+
+        private static final Codec<Status> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.BOOL.fieldOf("ready").forGetter(Status::ready),
+            Codec.BOOL.fieldOf("finished").forGetter(Status::finished),
+            Codec.LONG.fieldOf("last_online").forGetter(Status::lastOnline)
+        ).apply(
+            instance,
+            Status::new
+        ));
+    }
+
     static final class Run {
 
         private static final Codec<Run> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -355,11 +371,14 @@ final class ExpeditionData extends SavedData {
             UUIDUtil.CODEC.listOf().fieldOf("entered").forGetter(run -> List.copyOf(run.entered)),
             UUIDUtil.CODEC.listOf().fieldOf("inside").forGetter(run -> List.copyOf(run.inside)),
             UUIDUtil.CODEC.listOf().fieldOf("died").forGetter(run -> List.copyOf(run.died)),
-            Codec.BOOL.fieldOf("ready").forGetter(run -> run.ready),
-            Codec.BOOL.fieldOf("finished").forGetter(run -> run.finished),
+            Status.CODEC.fieldOf("status").forGetter(run -> new Status(
+                run.ready,
+                run.finished,
+                run.lastOnline
+            )),
             Codec.LONG.listOf().fieldOf("chunks").forGetter(run -> run.chunks),
-            Codec.LONG.fieldOf("last_online").forGetter(run -> run.lastOnline),
-            Haunting.CODEC.fieldOf("haunting").forGetter(run -> run.haunting)
+            Haunting.CODEC.fieldOf("haunting").forGetter(run -> run.haunting),
+            RunTally.CODEC.fieldOf("tally").forGetter(run -> run.tally)
         ).apply(
             instance,
             Run::new
@@ -382,6 +401,7 @@ final class ExpeditionData extends SavedData {
         boolean finished;
         long lastOnline;
         Haunting haunting = new Haunting();
+        RunTally tally = new RunTally();
 
         Run(
             UUID id,
@@ -416,11 +436,10 @@ final class ExpeditionData extends SavedData {
             List<UUID> entered,
             List<UUID> inside,
             List<UUID> died,
-            boolean ready,
-            boolean finished,
+            Status status,
             List<Long> chunks,
-            long lastOnline,
-            Haunting haunting
+            Haunting haunting,
+            RunTally tally
         ) {
             this(
                 id,
@@ -435,11 +454,12 @@ final class ExpeditionData extends SavedData {
             this.entered.addAll(entered);
             this.inside.addAll(inside);
             this.died.addAll(died);
-            this.ready = ready;
-            this.finished = finished;
+            this.ready = status.ready();
+            this.finished = status.finished();
             this.chunks.addAll(chunks);
-            this.lastOnline = lastOnline;
+            this.lastOnline = status.lastOnline();
             this.haunting = haunting;
+            this.tally = tally;
         }
     }
 }

@@ -15,6 +15,7 @@
     "CarryOnCorpseMixin",
     "ChatNameMixin",
     "CorrodedArmorWearMixin",
+    "DecoratedPotTakeMixin",
     "DeepBedMixin",
     "DownedPlayerOneShotMixin",
     "DungeonzCommandMixin",
@@ -87,6 +88,7 @@
     "PitchforkSpecialModelMixin",
     "PossessedInputMixin",
     "RunLoadingTrackerMixin",
+    "SilhouetteMixin",
     "SkullBlockRendererMixin"
   ],
   "injectors": {

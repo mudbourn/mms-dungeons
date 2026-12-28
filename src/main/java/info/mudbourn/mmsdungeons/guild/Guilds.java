@@ -167,6 +167,15 @@ public final class Guilds {
         return party == null ? List.of(player) : new ArrayList<>(party.members);
     }
 
+    public static boolean sameGuild(
+        UUID a,
+        UUID b
+    ) {
+        Guild guild = data == null ? null : data.guildOf(a);
+
+        return guild != null && !guild.isPublic && guild.has(b);
+    }
+
     public static String nameOf(UUID player) {
         PartyData parties = Parties.data();
 

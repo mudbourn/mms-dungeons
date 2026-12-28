@@ -71,6 +71,10 @@ public final class Expeditions {
         ExpeditionMenu.register();
         RunLoading.register();
         ExtremeChest.register();
+        RunScoring.register();
+
+        Bestiary.register();
+        Leaderboard.register();
     }
 
     private static void started(MinecraftServer server) {
@@ -354,6 +358,15 @@ public final class Expeditions {
         run.haunting.forget(player);
 
         if (run.inside.remove(player)) {
+            ServerPlayer leaving = server.getPlayerList().getPlayer(player);
+
+            if (leaving != null) {
+                RunScoring.carry(
+                    run,
+                    leaving
+                );
+            }
+
             if (!run.finished) {
                 ExpeditionProgress.get(server).startWait(player);
             }
@@ -473,6 +486,13 @@ public final class Expeditions {
             }
         }
 
+        if (run.ready && run.finished) {
+            RunScoring.settle(
+                server,
+                run
+            );
+        }
+
         data.remove(run);
         PORTAL_MISSING_SINCE.remove(run.id);
 
@@ -576,7 +596,9 @@ public final class Expeditions {
         for (UUID id : members) {
             progress.recordBoss(
                 id,
-                run.boss
+                run.boss,
+                run.difficulty,
+                (int) (run.lastOnline - run.tally.started)
             );
 
             if (Difficulties.atLeast(
@@ -602,6 +624,14 @@ public final class Expeditions {
         );
 
         Guild guild = Guilds.data().byId(run.guild);
+
+        RunScoring.bossDefeated(
+            run,
+            level,
+            entity,
+            guild,
+            members
+        );
 
         announce(
             server,
@@ -695,6 +725,7 @@ public final class Expeditions {
 
         if (run != null && listed(player)) {
             run.died.add(player.getUUID());
+            run.tally.died(player.getUUID());
 
             data.setDirty();
         }
@@ -715,7 +746,16 @@ public final class Expeditions {
 
         ServerLevel level = ExpeditionPlots.level(server);
 
-        if (data == null || level == null || server.getTickCount() % TICK_INTERVAL != 0) {
+        if (data == null || level == null) {
+            return;
+        }
+
+        RunScoring.tick(
+            server,
+            level
+        );
+
+        if (server.getTickCount() % TICK_INTERVAL != 0) {
             return;
         }
 

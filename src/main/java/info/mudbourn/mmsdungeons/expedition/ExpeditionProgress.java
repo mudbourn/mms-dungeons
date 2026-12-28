@@ -56,18 +56,106 @@ public final class ExpeditionProgress extends SavedData {
         UUID player,
         Identifier boss
     ) {
-        return read(player).beaten.getOrDefault(
+        return clears(
+            player,
+            boss
+        ).values()
+            .stream()
+            .mapToInt(Clears::count)
+            .sum();
+    }
+
+    Map<String, Clears> clears(
+        UUID player,
+        Identifier boss
+    ) {
+        return read(player).bosses.getOrDefault(
             boss,
-            0
+            Map.of()
         );
+    }
+
+    boolean metBoss(
+        UUID player,
+        Identifier boss
+    ) {
+        return read(player).bosses.containsKey(boss);
+    }
+
+    void meetBoss(
+        UUID player,
+        Identifier boss
+    ) {
+        if (!metBoss(
+            player,
+            boss
+        )) {
+            write(player).bosses.put(
+                boss,
+                new HashMap<>()
+            );
+        }
     }
 
     void recordBoss(
         UUID player,
-        Identifier boss
+        Identifier boss,
+        String difficulty,
+        int ticks
     ) {
-        write(player).beaten.merge(
-            boss,
+        meetBoss(
+            player,
+            boss
+        );
+
+        write(player).bosses.get(boss).merge(
+            difficulty,
+            new Clears(
+                1,
+                ticks
+            ),
+            Clears::add
+        );
+    }
+
+    boolean metMob(
+        UUID player,
+        Identifier mob
+    ) {
+        return read(player).mobs.containsKey(mob);
+    }
+
+    int mobKills(
+        UUID player,
+        Identifier mob
+    ) {
+        return read(player).mobs.getOrDefault(
+            mob,
+            0
+        );
+    }
+
+    void meetMob(
+        UUID player,
+        Identifier mob
+    ) {
+        if (!metMob(
+            player,
+            mob
+        )) {
+            write(player).mobs.put(
+                mob,
+                0
+            );
+        }
+    }
+
+    void killMob(
+        UUID player,
+        Identifier mob
+    ) {
+        write(player).mobs.merge(
+            mob,
             1,
             Integer::sum
         );
@@ -219,6 +307,30 @@ public final class ExpeditionProgress extends SavedData {
         ));
     }
 
+    record Clears(
+        int count,
+        int fastest
+    ) {
+
+        private static final Codec<Clears> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.INT.fieldOf("count").forGetter(Clears::count),
+            Codec.INT.fieldOf("fastest").forGetter(Clears::fastest)
+        ).apply(
+            instance,
+            Clears::new
+        ));
+
+        private Clears add(Clears other) {
+            return new Clears(
+                count + other.count,
+                Math.min(
+                    fastest,
+                    other.fastest
+                )
+            );
+        }
+    }
+
     private static final class Record {
 
         private static final Codec<Record> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -226,7 +338,20 @@ public final class ExpeditionProgress extends SavedData {
             Codec.unboundedMap(
                 Identifier.CODEC,
                 Codec.INT
-            ).fieldOf("beaten").forGetter(record -> record.beaten),
+            ).optionalFieldOf(
+                "mobs",
+                Map.of()
+            ).forGetter(record -> record.mobs),
+            Codec.unboundedMap(
+                Identifier.CODEC,
+                Codec.unboundedMap(
+                    Codec.STRING,
+                    Clears.CODEC
+                )
+            ).optionalFieldOf(
+                "bosses",
+                Map.of()
+            ).forGetter(record -> record.bosses),
             Codec.BOOL.fieldOf("aerial_earned").forGetter(record -> record.aerialEarned),
             Codec.BOOL.fieldOf("aerial_visited").forGetter(record -> record.aerialVisited),
             Codec.BOOL.fieldOf("chained_god").forGetter(record -> record.chainedGod),
@@ -240,7 +365,8 @@ public final class ExpeditionProgress extends SavedData {
         ));
 
         private final UUID player;
-        private final Map<Identifier, Integer> beaten = new HashMap<>();
+        private final Map<Identifier, Integer> mobs = new HashMap<>();
+        private final Map<Identifier, Map<String, Clears>> bosses = new HashMap<>();
         private final List<Unfinished> unfinished = new ArrayList<>();
         private boolean aerialEarned;
         private boolean aerialVisited;
@@ -255,7 +381,8 @@ public final class ExpeditionProgress extends SavedData {
 
         private Record(
             UUID player,
-            Map<Identifier, Integer> beaten,
+            Map<Identifier, Integer> mobs,
+            Map<Identifier, Map<String, Clears>> bosses,
             boolean aerialEarned,
             boolean aerialVisited,
             boolean chainedGod,
@@ -265,7 +392,11 @@ public final class ExpeditionProgress extends SavedData {
             List<Unfinished> unfinished
         ) {
             this.player = player;
-            this.beaten.putAll(beaten);
+            this.mobs.putAll(mobs);
+            bosses.forEach((boss, clears) -> this.bosses.put(
+                boss,
+                new HashMap<>(clears)
+            ));
             this.aerialEarned = aerialEarned;
             this.aerialVisited = aerialVisited;
             this.chainedGod = chainedGod;

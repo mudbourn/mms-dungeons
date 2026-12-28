@@ -110,6 +110,16 @@ final class ExpeditionDraw {
             .toList();
     }
 
+    static List<Kind> kinds() {
+        return CANDIDATES.stream()
+            .map(candidate -> new Kind(
+                candidate.dungeon(),
+                candidate.difficulty()
+            ))
+            .distinct()
+            .toList();
+    }
+
     static List<Identifier> bosses() {
         return CANDIDATES.stream()
             .map(Candidate::boss)
@@ -235,6 +245,12 @@ final class ExpeditionDraw {
         float damage,
         float protection,
         float speed
+    ) {
+    }
+
+    record Kind(
+        String dungeon,
+        String difficulty
     ) {
     }
 

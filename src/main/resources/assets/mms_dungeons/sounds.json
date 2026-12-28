@@ -128,5 +128,14 @@
         "type": "event"
       }
     ]
+  },
+  "pot_take": {
+    "subtitle": "subtitles.mms_dungeons.pot_take",
+    "sounds": [
+      {
+        "name": "minecraft:block.decorated_pot.insert",
+        "type": "event"
+      }
+    ]
   }
 }

@@ -267,6 +267,10 @@ public final class Guild {
         ));
     }
 
+    public GuildIdentity identity() {
+        return identity;
+    }
+
     public boolean has(UUID player) {
         return members.contains(player);
     }

@@ -18,7 +18,7 @@ public record ExpeditionMenuPayload(
     List<Difficulty> difficulties,
     List<Member> party,
     Aerial aerial,
-    List<Opponent> opponents
+    List<BestiaryGroup> bestiary
 ) implements CustomPacketPayload {
 
     public static final Type<ExpeditionMenuPayload> TYPE = new Type<>(MmsDungeons.id("expedition_menu"));
@@ -61,9 +61,9 @@ public record ExpeditionMenuPayload(
             aerial
         );
 
-        Opponent.CODEC.apply(ByteBufCodecs.list()).encode(
+        BestiaryGroup.CODEC.apply(ByteBufCodecs.list()).encode(
             buffer,
-            opponents
+            bestiary
         );
     }
 
@@ -75,7 +75,7 @@ public record ExpeditionMenuPayload(
             Difficulty.CODEC.apply(ByteBufCodecs.list()).decode(buffer),
             Member.CODEC.apply(ByteBufCodecs.list()).decode(buffer),
             Aerial.CODEC.decode(buffer),
-            Opponent.CODEC.apply(ByteBufCodecs.list()).decode(buffer)
+            BestiaryGroup.CODEC.apply(ByteBufCodecs.list()).decode(buffer)
         );
     }
 
@@ -139,20 +139,6 @@ public record ExpeditionMenuPayload(
             Member.CODEC.apply(ByteBufCodecs.list()),
             Aerial::party,
             Aerial::new
-        );
-    }
-
-    public record Opponent(
-        Optional<Component> name,
-        int count
-    ) {
-
-        private static final StreamCodec<RegistryFriendlyByteBuf, Opponent> CODEC = StreamCodec.composite(
-            REASON,
-            Opponent::name,
-            ByteBufCodecs.VAR_INT,
-            Opponent::count,
-            Opponent::new
         );
     }
 }

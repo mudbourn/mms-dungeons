@@ -82,8 +82,11 @@ public final class RunSpawns {
         if (settled(
             level,
             mob
-        )) {
-            level.addFreshEntity(mob);
+        ) && level.addFreshEntity(mob)) {
+            RunScoring.countMob(
+                run,
+                mob
+            );
         }
     }
 
@@ -116,6 +119,8 @@ public final class RunSpawns {
             run.difficulty,
             true
         );
+
+        boss.addTag(Bestiary.BOSS_TAG);
 
         return level.addFreshEntity(boss);
     }
@@ -158,9 +163,9 @@ public final class RunSpawns {
         ServerLevel level,
         BlockPos pos,
         Dungeon dungeon,
-        String difficulty
+        ExpeditionData.Run run
     ) {
-        if (!isChest(level.getBlockState(pos)) || level.getRandom().nextDouble() >= mimicShare(difficulty)) {
+        if (!isChest(level.getBlockState(pos)) || level.getRandom().nextDouble() >= mimicShare(run.difficulty)) {
             return;
         }
 
@@ -173,8 +178,13 @@ public final class RunSpawns {
             DungeonPlacementHandler.strengthenMob(
                 mimic,
                 dungeon,
-                difficulty,
+                run.difficulty,
                 false
+            );
+
+            RunScoring.countMob(
+                run,
+                mimic
             );
         }
     }

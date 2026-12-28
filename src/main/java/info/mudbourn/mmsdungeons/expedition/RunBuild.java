@@ -672,6 +672,14 @@ final class RunBuild {
             dungeon,
             entity
         )) {
+            RunScoring.countRooms(
+                run,
+                assembly.join()
+                    .stream()
+                    .map(PoolElementStructurePiece::getBoundingBox)
+                    .toList()
+            );
+
             queueMobs();
         }
     }
@@ -689,11 +697,23 @@ final class RunBuild {
                     );
                 }
 
+                RunScoring.countLoot(
+                    run,
+                    level,
+                    pos
+                );
+
                 RunSpawns.placeMimic(
                     level,
                     pos,
                     dungeon,
-                    run.difficulty
+                    run
+                );
+
+                RunScoring.countChest(
+                    run,
+                    level,
+                    pos
                 );
             });
         }

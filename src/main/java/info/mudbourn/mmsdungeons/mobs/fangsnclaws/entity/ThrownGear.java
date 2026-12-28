@@ -26,11 +26,16 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
-// A thrown weapon that hurts the first thing it hits, then flies back to its owner when it can.
 public abstract class ThrownGear extends AbstractArrow implements ItemSupplier {
 
-    private static final EntityDataAccessor<Byte> RETURN_PULL =
-        SynchedEntityData.defineId(ThrownGear.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> RETURN_PULL = SynchedEntityData.defineId(
+        ThrownGear.class,
+        EntityDataSerializers.BYTE
+    );
+    private static final EntityDataAccessor<ItemStack> SHOWN_STACK = SynchedEntityData.defineId(
+        ThrownGear.class,
+        EntityDataSerializers.ITEM_STACK
+    );
 
     private static final int GROUND_TICKS_BEFORE_SPENT = 4;
     private static final double RETURN_LIFT = 0.015;
@@ -73,17 +78,44 @@ public abstract class ThrownGear extends AbstractArrow implements ItemSupplier {
     protected void onDamaged(LivingEntity victim) {
     }
 
-    protected void refreshReturnPull() {
+    protected void syncStack() {
         if (this.level() instanceof ServerLevel level) {
-            int pull = this.returnPull(level, this.getPickupItemStackOrigin());
-            this.entityData.set(RETURN_PULL, (byte) Mth.clamp(pull, 0, 127));
+            ItemStack stack = this.getPickupItemStackOrigin();
+
+            int pull = Mth.clamp(
+                this.returnPull(
+                    level,
+                    stack
+                ),
+                0,
+                Byte.MAX_VALUE
+            );
+
+            this.entityData.set(
+                RETURN_PULL,
+                (byte) pull
+            );
+
+            this.entityData.set(
+                SHOWN_STACK,
+                stack.copy()
+            );
         }
     }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(RETURN_PULL, (byte) 0);
+
+        builder.define(
+            RETURN_PULL,
+            (byte) 0
+        );
+
+        builder.define(
+            SHOWN_STACK,
+            ItemStack.EMPTY
+        );
     }
 
     public boolean isStuck() {
@@ -92,7 +124,7 @@ public abstract class ThrownGear extends AbstractArrow implements ItemSupplier {
 
     @Override
     public ItemStack getItem() {
-        return this.getPickupItemStackOrigin();
+        return this.entityData.get(SHOWN_STACK);
     }
 
     @Override
@@ -205,7 +237,12 @@ public abstract class ThrownGear extends AbstractArrow implements ItemSupplier {
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
-        this.dealtDamage = input.getBooleanOr("DealtDamage", false);
-        this.refreshReturnPull();
+
+        this.dealtDamage = input.getBooleanOr(
+            "DealtDamage",
+            false
+        );
+
+        this.syncStack();
     }
 }

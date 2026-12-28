@@ -11,7 +11,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-// A thrown tomahawk that always flies back to its owner after a hit and wears down as it does.
 public class ThrownTomahawk extends ThrownGear {
 
     public static final float DAMAGE = 6.0f;
@@ -23,13 +22,27 @@ public class ThrownTomahawk extends ThrownGear {
     }
 
     public ThrownTomahawk(ServerLevel level, LivingEntity shooter, ItemStack stack) {
-        super(FangsNClawsMobs.THROWN_TOMAHAWK, shooter, level, stack);
-        this.refreshReturnPull();
+        super(
+            FangsNClawsMobs.THROWN_TOMAHAWK,
+            shooter,
+            level,
+            stack
+        );
+
+        this.syncStack();
     }
 
     public ThrownTomahawk(Level level, double x, double y, double z, ItemStack stack) {
-        super(FangsNClawsMobs.THROWN_TOMAHAWK, x, y, z, level, stack);
-        this.refreshReturnPull();
+        super(
+            FangsNClawsMobs.THROWN_TOMAHAWK,
+            x,
+            y,
+            z,
+            level,
+            stack
+        );
+
+        this.syncStack();
     }
 
     @Override

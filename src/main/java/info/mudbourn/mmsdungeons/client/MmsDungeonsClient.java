@@ -5,6 +5,7 @@ import info.mudbourn.mmsdungeons.client.expedition.ExpeditionScreen;
 import info.mudbourn.mmsdungeons.client.expedition.RunLoadingView;
 import info.mudbourn.mmsdungeons.client.ghost.GhostClient;
 import info.mudbourn.mmsdungeons.client.guild.GuildsClient;
+import info.mudbourn.mmsdungeons.client.leaderboard.LeaderboardScreen;
 import info.mudbourn.mmsdungeons.client.locator.LocatorClient;
 import info.mudbourn.mmsdungeons.client.mobs.factions.FactionsClient;
 import info.mudbourn.mmsdungeons.client.mobs.fangsnclaws.FangsNClawsClient;
@@ -65,6 +66,7 @@ public final class MmsDungeonsClient implements ClientModInitializer {
         GhostClient.register();
         RunLoadingView.register();
         GuildsClient.register();
+        LeaderboardScreen.register();
         LocatorClient.register();
         CasketClient.register();
         KoboldsClient.register();

@@ -25,7 +25,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -249,7 +248,7 @@ public final class ExpeditionMenu {
                     player,
                     portal
                 ),
-                opponents(player)
+                Bestiary.pages(player)
             )
         );
     }
@@ -393,27 +392,6 @@ public final class ExpeditionMenu {
         }
 
         return GateCheck.passesDeep(member) ? null : GateCheck.shortfall(true);
-    }
-
-    private static List<ExpeditionMenuPayload.Opponent> opponents(ServerPlayer player) {
-        ExpeditionProgress progress = ExpeditionProgress.get(player.level().getServer());
-
-        return ExpeditionDraw.bosses()
-            .stream()
-            .map(boss -> {
-                int count = progress.beaten(
-                    player.getUUID(),
-                    boss
-                );
-
-                return new ExpeditionMenuPayload.Opponent(
-                    count == 0
-                        ? Optional.empty()
-                        : Optional.of(BuiltInRegistries.ENTITY_TYPE.getValue(boss).getDescription()),
-                    count
-                );
-            })
-            .toList();
     }
 
     private static void addDistinct(

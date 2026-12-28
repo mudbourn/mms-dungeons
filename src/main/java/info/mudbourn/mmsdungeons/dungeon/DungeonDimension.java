@@ -42,8 +42,10 @@ public final class DungeonDimension {
         NetherInfectionCore.register();
         GatekeeperSpawner.register();
         HostOres.register();
+        RubyOmen.register();
         GlowVines.register();
         OreCensus.register();
+        PotTaking.register();
     }
 
     public static boolean isDungeon(Level level) {

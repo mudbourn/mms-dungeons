@@ -10,6 +10,7 @@ import info.mudbourn.mmsdungeons.config.GuildsConfig;
 import info.mudbourn.mmsdungeons.dungeon.DungeonBlocks;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.dungeon.DungeonPortals;
+import info.mudbourn.mmsdungeons.expedition.Leaderboard;
 import info.mudbourn.mmsdungeons.party.Parties;
 import info.mudbourn.mmsdungeons.party.PartyData;
 import info.mudbourn.mmseconomy.block.DepotBlockEntity;
@@ -90,6 +91,8 @@ public final class GuildCommands {
                         )))))
             .then(Commands.literal("leave")
                 .executes(GuildCommands::leave))
+            .then(Commands.literal("leaderboard")
+                .executes(GuildCommands::leaderboard))
             .then(Commands.literal("kick")
                 .then(memberArgument()
                     .executes(ctx -> kick(
@@ -781,6 +784,12 @@ public final class GuildCommands {
             ctx,
             "You joined " + guild.name + "."
         );
+    }
+
+    private static int leaderboard(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Leaderboard.show(ctx.getSource().getPlayerOrException());
+
+        return 1;
     }
 
     private static int leave(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

@@ -5,6 +5,7 @@ import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.expedition.ChunkLoads;
 import info.mudbourn.mmsdungeons.expedition.Expeditions;
+import info.mudbourn.mmsdungeons.guild.Guilds;
 import info.mudbourn.mmsdungeons.guild.Milestones;
 import info.mudbourn.mmsdungeons.party.Parties;
 import java.util.ArrayList;
@@ -219,8 +220,8 @@ public final class Caskets {
             return;
         }
 
-        if (!Parties.data().sameParty(
-            user.getUUID(),
+        if (!mayCarry(
+            user,
             corpse.owner
         )) {
             tell(
@@ -1224,10 +1225,15 @@ public final class Caskets {
         Player player,
         UUID owner
     ) {
-        return player.getUUID().equals(owner) || Parties.data().sameParty(
-            player.getUUID(),
-            owner
-        );
+        return player.getUUID().equals(owner)
+            || Parties.data().sameParty(
+                player.getUUID(),
+                owner
+            )
+            || Guilds.sameGuild(
+                player.getUUID(),
+                owner
+            );
     }
 
     private static void give(

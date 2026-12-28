@@ -1,5 +1,7 @@
 package info.mudbourn.mmsdungeons.client.expedition;
 
+import info.mudbourn.mmsdungeons.client.leaderboard.LeaderboardScreen;
+import info.mudbourn.mmsdungeons.net.BestiaryGroup;
 import info.mudbourn.mmsdungeons.net.ExpeditionActionPayload;
 import info.mudbourn.mmsdungeons.net.ExpeditionMenuPayload;
 import info.mudbourn.mmsrendercommon.client.panel.Dropdown;
@@ -37,7 +39,7 @@ public final class ExpeditionScreen extends PanelScreen {
         DUNGEON,
         CAVERNS,
         AERIAL,
-        OPPONENTS
+        BESTIARY
     }
 
     private ExpeditionMenuPayload state;
@@ -135,13 +137,16 @@ public final class ExpeditionScreen extends PanelScreen {
     protected List<RowList.Row> content() {
         List<RowList.Row> rows = new ArrayList<>();
         state.notice().ifPresent(notice -> rows.add(note(notice)));
-        rows.add(new HeaderRow(text("type." + page.name().toLowerCase(Locale.ROOT))));
+
+        if (page != Page.BESTIARY) {
+            rows.add(new HeaderRow(text("type." + page.name().toLowerCase(Locale.ROOT))));
+        }
 
         switch (page) {
             case DUNGEON -> dungeon(rows);
             case CAVERNS -> rows.add(note(text("caverns.description")));
             case AERIAL -> aerial(rows);
-            case OPPONENTS -> opponents(rows);
+            case BESTIARY -> bestiary(rows);
         }
 
         return rows;
@@ -228,16 +233,19 @@ public final class ExpeditionScreen extends PanelScreen {
         );
     }
 
-    private void opponents(List<RowList.Row> rows) {
-        for (ExpeditionMenuPayload.Opponent opponent : state.opponents()) {
-            rows.add(new SettingRow(
-                opponent.name().orElse(text("opponent.unknown")),
-                opponent.name().isPresent() ? text(
-                    "opponent.count",
-                    opponent.count()
-                ) : null,
-                null
-            ));
+    private void bestiary(List<RowList.Row> rows) {
+        for (BestiaryGroup group : state.bestiary()) {
+            rows.add(new HeaderRow(BestiaryRow.text(
+                "progress",
+                BestiaryRow.text("group." + group.name()),
+                group.met(),
+                group.entries().size()
+            )));
+
+            group.entries().forEach(entry -> rows.add(new BestiaryRow(
+                entry,
+                group.bosses()
+            )));
         }
     }
 
@@ -320,6 +328,8 @@ public final class ExpeditionScreen extends PanelScreen {
                 .enabledWhen(() -> chosen() != null && chosen().startProblem().isEmpty())
                 .hint(() -> chosen() == null ? null : chosen().startProblem().orElse(null)));
         }
+
+        buttons.add(LeaderboardScreen.button());
 
         buttons.add(new LiveButton(
             WIDE_BUTTON_WIDTH,

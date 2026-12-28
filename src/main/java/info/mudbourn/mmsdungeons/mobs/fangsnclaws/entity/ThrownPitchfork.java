@@ -14,7 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 
-// A thrown pitchfork that brands what it hits with flame and returns with Loyalty.
 public class ThrownPitchfork extends ThrownGear {
 
     private static final float FIRE_DAMAGE = 5.0f;
@@ -25,13 +24,27 @@ public class ThrownPitchfork extends ThrownGear {
     }
 
     public ThrownPitchfork(ServerLevel level, LivingEntity shooter, ItemStack stack) {
-        super(FangsNClawsMobs.THROWN_PITCHFORK, shooter, level, stack);
-        this.refreshReturnPull();
+        super(
+            FangsNClawsMobs.THROWN_PITCHFORK,
+            shooter,
+            level,
+            stack
+        );
+
+        this.syncStack();
     }
 
     public ThrownPitchfork(Level level, double x, double y, double z, ItemStack stack) {
-        super(FangsNClawsMobs.THROWN_PITCHFORK, x, y, z, level, stack);
-        this.refreshReturnPull();
+        super(
+            FangsNClawsMobs.THROWN_PITCHFORK,
+            x,
+            y,
+            z,
+            level,
+            stack
+        );
+
+        this.syncStack();
     }
 
     private boolean hellfire() {
