@@ -4,6 +4,7 @@
   "scale": 1.5,
   "shadow_radius": 0.4,
   "head_bone": "Head",
+  "head_keeps_animation": true,
   "animations": "fangs_n_claws:animations/ghost.animation.json",
   "idle": "idle",
   "walk": "walk",

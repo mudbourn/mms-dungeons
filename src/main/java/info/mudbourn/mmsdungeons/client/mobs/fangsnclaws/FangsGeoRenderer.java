@@ -74,6 +74,7 @@ public class FangsGeoRenderer<T extends LivingEntity> extends GeoEntityRenderer<
             base.scale(),
             base.shadowRadius(),
             base.headBone(),
+            base.headKeepsAnimation(),
             base.walk(),
             base.attack(),
             base.death(),

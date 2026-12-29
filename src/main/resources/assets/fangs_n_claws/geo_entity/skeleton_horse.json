@@ -2,7 +2,8 @@
   "geo": "fangs_n_claws:geo/horse_mob.json",
   "texture": "fangs_n_claws:textures/entity/skeleton_horse.png",
   "shadow_radius": 0.7,
-  "head_bone": "Head",
+  "head_bone": "Neck",
+  "head_keeps_animation": true,
   "animations": "fangs_n_claws:animations/horse_mob.animation.json",
   "idle": "idle",
   "states": [

@@ -35,6 +35,7 @@ public class VariantGeoRenderer<T extends LivingEntity> extends GeoEntityRendere
             definition.scale(),
             definition.shadowRadius(),
             definition.headBone(),
+            definition.headKeepsAnimation(),
             definition.walk(),
             definition.attack(),
             definition.death(),

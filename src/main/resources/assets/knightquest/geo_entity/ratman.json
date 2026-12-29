@@ -4,6 +4,7 @@
   "emissive_texture": "knightquest:textures/entity/ratman1_glowmask.png",
   "shadow_radius": 0.4,
   "head_bone": "head",
+  "head_keeps_animation": true,
   "animations": "knightquest:animations/ratman.animation.json",
   "idle": "idle",
   "walk": "walk",

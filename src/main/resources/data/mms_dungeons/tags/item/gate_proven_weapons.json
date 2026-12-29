@@ -194,14 +194,6 @@
       "required": false
     },
     {
-      "id": "mms_weapons:azurite_holy_staff",
-      "required": false
-    },
-    {
-      "id": "mms_weapons:azurite_holy_wand",
-      "required": false
-    },
-    {
       "id": "mms_weapons:azurite_katana",
       "required": false
     },
@@ -239,14 +231,6 @@
     },
     {
       "id": "mms_weapons:lunatic_hammer",
-      "required": false
-    },
-    {
-      "id": "mms_weapons:lunatic_holy_staff",
-      "required": false
-    },
-    {
-      "id": "mms_weapons:lunatic_holy_wand",
       "required": false
     },
     {
@@ -290,14 +274,6 @@
       "required": false
     },
     {
-      "id": "mms_weapons:magmatic_gel_holy_staff",
-      "required": false
-    },
-    {
-      "id": "mms_weapons:magmatic_gel_holy_wand",
-      "required": false
-    },
-    {
       "id": "mms_weapons:magmatic_gel_katana",
       "required": false
     },
@@ -335,14 +311,6 @@
     },
     {
       "id": "mms_weapons:obsidian_hammer",
-      "required": false
-    },
-    {
-      "id": "mms_weapons:obsidian_holy_staff",
-      "required": false
-    },
-    {
-      "id": "mms_weapons:obsidian_holy_wand",
       "required": false
     },
     {
@@ -438,14 +406,6 @@
       "required": false
     },
     {
-      "id": "mms_weapons:shadow_holy_staff",
-      "required": false
-    },
-    {
-      "id": "mms_weapons:shadow_holy_wand",
-      "required": false
-    },
-    {
       "id": "mms_weapons:shadow_katana",
       "required": false
     },
@@ -487,14 +447,6 @@
     },
     {
       "id": "mms_weapons:volucite_hammer",
-      "required": false
-    },
-    {
-      "id": "mms_weapons:volucite_holy_staff",
-      "required": false
-    },
-    {
-      "id": "mms_weapons:volucite_holy_wand",
       "required": false
     },
     {

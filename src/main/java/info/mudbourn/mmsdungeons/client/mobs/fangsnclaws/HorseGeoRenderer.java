@@ -1,8 +1,6 @@
 package info.mudbourn.mmsdungeons.client.mobs.fangsnclaws;
 
 import info.mudbourn.mmsrendercommon.client.entity.GeoEntityRenderState;
-import info.mudbourn.mmsrendercommon.client.geo.BonePose;
-import java.util.Map;
 import java.util.function.Function;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
@@ -24,8 +22,6 @@ public final class HorseGeoRenderer<T extends LivingEntity> extends FangsGeoRend
     private static final float NOD_SWING = 0.15f;
 
     private static final float MIN_NOD_SPEED = 0.2f;
-
-    private static final float MAX_NECK_YAW = 20.0f;
 
     public HorseGeoRenderer(EntityRendererProvider.Context context, Identifier definition, Function<T, Look> looks) {
         super(context, definition, looks);
@@ -50,31 +46,8 @@ public final class HorseGeoRenderer<T extends LivingEntity> extends FangsGeoRend
         turn(state.poses, "Leg3A", stride * FRONT_SWING, 0.0f);
         turn(state.poses, "Leg4A", -stride * FRONT_SWING, 0.0f);
         turn(state.poses, "TailA", speed * TAIL_LIFT * Mth.RAD_TO_DEG, 0.0f);
-        turn(
-            state.poses,
-            "Neck",
-            state.xRot + nod,
-            Mth.clamp(state.yRot, -MAX_NECK_YAW, MAX_NECK_YAW)
-        );
-    }
-
-    private static void turn(
-        Map<String, BonePose> poses,
-        String bone,
-        float pitch,
-        float yaw
-    ) {
-        BonePose pose = poses.getOrDefault(bone, BonePose.REST);
-        float[] rotation = pose.rotation();
-
-        poses.put(bone, new BonePose(
-            new float[] {
-                rotation[0] + pitch,
-                rotation[1] + yaw,
-                rotation[2]
-            },
-            pose.position(),
-            pose.scale()
-        ));
+        if (entity.deathTime == 0) {
+            turn(state.poses, "Neck", state.xRot + nod, state.yRot);
+        }
     }
 }

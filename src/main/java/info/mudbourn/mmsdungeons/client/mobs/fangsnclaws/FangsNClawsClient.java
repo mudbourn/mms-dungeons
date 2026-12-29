@@ -143,7 +143,10 @@ public final class FangsNClawsClient {
         geo(FangsNClawsMobs.GOBLIN, "goblin");
         geo(FangsNClawsMobs.DART_GOBLIN, "dart_goblin");
         geo(FangsNClawsMobs.IMP, "imp");
-        geo(FangsNClawsMobs.EVIL_BAT, "evil_bat");
+        EntityRendererRegistry.register(
+            FangsNClawsMobs.EVIL_BAT,
+            context -> new EvilBatRenderer(context, FangsNClaws.id("evil_bat"))
+        );
         geo(FangsNClawsMobs.SILVER_SKELETON, "silver_skeleton");
         EntityRendererRegistry.register(
             FangsNClawsMobs.GHOST,
@@ -191,8 +194,14 @@ public final class FangsNClawsClient {
             "nightmare_horse",
             horse -> Look.skin(NIGHTMARE_COATS[horse.getVariant()], null)
         );
-        skinned(FangsNClawsMobs.OWLBEAR, "owlbear", owlbear -> sleeper(owlbear, "owlbear"));
-        skinned(FangsNClawsMobs.SHRIKE, "shrike", shrike -> sleeper(shrike, "shrike"));
+        EntityRendererRegistry.register(
+            FangsNClawsMobs.OWLBEAR,
+            context -> new OwlbearRenderer(context, FangsNClaws.id("owlbear"), "owlbear")
+        );
+        EntityRendererRegistry.register(
+            FangsNClawsMobs.SHRIKE,
+            context -> new OwlbearRenderer(context, FangsNClaws.id("shrike"), "shrike")
+        );
         geo(FangsNClawsMobs.HYENA, "hyena");
         geo(FangsNClawsMobs.BABY_HYENA, "baby_hyena");
         geo(FangsNClawsMobs.BABY_OWLBEAR, "baby_owlbear");
@@ -230,11 +239,7 @@ public final class FangsNClawsClient {
     private static <T extends Ogre> void ogre(EntityType<T> type, String definition, String single, String siamese) {
         EntityRendererRegistry.register(
             type,
-            context -> new FangsGeoRenderer<T>(
-                context,
-                FangsNClaws.id(definition),
-                ogre -> ogre.isSiamese() ? eyed(siamese) : eyed(single)
-            )
+            context -> new OgreRenderer<T>(context, FangsNClaws.id(definition), single, siamese)
         );
     }
 
@@ -246,10 +251,6 @@ public final class FangsNClawsClient {
             return "fly_dive_attack_start";
         }
         return owlbear.isFlapping() ? "fly_flap" : "fly_hovering";
-    }
-
-    private static Look sleeper(Owlbear owlbear, String name) {
-        return owlbear.isSleeping() ? Look.skin(name + "_sleep", null) : Look.skin(name, name + "_eyes");
     }
 
     private static int coat(BabyMob baby, int coats) {
@@ -280,10 +281,6 @@ public final class FangsNClawsClient {
 
     private static Look ghostLook(Ghost ghost, String name) {
         return ghost.isAngry() ? Look.of(name, "angry_" + name, "angry_" + name + "_eyes") : Look.plain(name, name);
-    }
-
-    private static Look eyed(String name) {
-        return Look.of(name, name, name + "_eyes");
     }
 
     private static <T extends LivingEntity> void geo(EntityType<? extends T> type, String definition) {

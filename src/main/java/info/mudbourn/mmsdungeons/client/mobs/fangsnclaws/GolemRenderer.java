@@ -7,12 +7,9 @@ import info.mudbourn.mmsrendercommon.client.entity.GeoEntityRenderState;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 
-// Draws a Golem with its grass or snow laid over the stone, and its eyes lit only while it is awake.
 public class GolemRenderer extends FangsGeoRenderer<Golem> {
 
     public GolemRenderer(
@@ -27,7 +24,6 @@ public class GolemRenderer extends FangsGeoRenderer<Golem> {
         this.addLayer(new CoverLayer(this, cover));
     }
 
-    // Draws the cover texture over the stone texture.
     private static final class CoverLayer extends GeoEntityLayer {
 
         private final Identifier texture;
@@ -47,12 +43,7 @@ public class GolemRenderer extends FangsGeoRenderer<Golem> {
             int light,
             GeoEntityRenderState state
         ) {
-            int overlay = LivingEntityRenderer.getOverlayCoords(state, 0.0f);
-            collector.submitCustomGeometry(
-                poseStack,
-                RenderTypes.entityCutout(this.texture),
-                (pose, consumer) -> state.model.draw(pose, consumer, light, overlay, -1, state.poses)
-            );
+            submitBody(poseStack, collector, light, state, this.texture);
         }
     }
 }

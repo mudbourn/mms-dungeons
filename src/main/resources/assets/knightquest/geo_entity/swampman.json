@@ -4,7 +4,7 @@
   "emissive_texture": "knightquest:textures/entity/swampman_glowmask.png",
   "scale": 1.1,
   "shadow_radius": 0.5,
-  "head_bone": "Head",
+  "head_bone": "head",
   "animations": "knightquest:animations/swampman.animation.json",
   "idle": "idle",
   "walk": "walk",

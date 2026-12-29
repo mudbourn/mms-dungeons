@@ -8,12 +8,9 @@ import info.mudbourn.mmsrendercommon.client.entity.GeoEntityRenderState;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 
-// Draws the Mimic as a chest with its toothy skin laid over it, turned to face out of its chest.
 public class MimicRenderer extends FangsGeoRenderer<Mimic> {
 
     private static final Identifier SKIN =
@@ -30,7 +27,6 @@ public class MimicRenderer extends FangsGeoRenderer<Mimic> {
         poseStack.rotateDegrees(Axis.YP, 180.0f);
     }
 
-    // Draws the skin over the chest texture.
     private static final class SkinLayer extends GeoEntityLayer {
 
         private SkinLayer(RenderLayerParent<GeoEntityRenderState, EntityModel<GeoEntityRenderState>> parent) {
@@ -44,12 +40,7 @@ public class MimicRenderer extends FangsGeoRenderer<Mimic> {
             int light,
             GeoEntityRenderState state
         ) {
-            int overlay = LivingEntityRenderer.getOverlayCoords(state, 0.0f);
-            collector.submitCustomGeometry(
-                poseStack,
-                RenderTypes.entityCutout(SKIN),
-                (pose, consumer) -> state.model.draw(pose, consumer, light, overlay, -1, state.poses)
-            );
+            submitBody(poseStack, collector, light, state, SKIN);
         }
     }
 }

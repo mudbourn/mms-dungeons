@@ -69,6 +69,11 @@ public class PurpleWorm extends Monster {
         }
     }
 
+    private static final double LOOK_RANGE = 40.0;
+    private static final double LOOK_HEIGHT = 11.5;
+    private static final float LOOK_LIMIT = 75.0f;
+    private static final float LOOK_EASE = 0.35f;
+
     private static final EntityDataAccessor<Integer> HIDE_STATE =
         SynchedEntityData.defineId(PurpleWorm.class, EntityDataSerializers.INT);
 
@@ -150,6 +155,10 @@ public class PurpleWorm extends Monster {
     private int globalCooldown;
     private int hideTicks;
     private int awayTicks;
+    private float lookYaw;
+    private float lookYawO;
+    private float lookPitch;
+    private float lookPitchO;
 
     public PurpleWorm(EntityType<? extends PurpleWorm> type, Level level) {
         super(type, level);
@@ -214,6 +223,7 @@ public class PurpleWorm extends Monster {
         Vec3 motion = this.getDeltaMovement();
         this.setDeltaMovement(0.0, motion.y, 0.0);
         if (!(this.level() instanceof ServerLevel level)) {
+            this.tickLook();
             return;
         }
         this.syncParts(level);
@@ -231,6 +241,31 @@ public class PurpleWorm extends Monster {
             case REVEALED -> this.tickRevealed(level);
             case HIDING -> this.tickHiding();
         }
+    }
+
+    private void tickLook() {
+        this.lookYawO = this.lookYaw;
+        this.lookPitchO = this.lookPitch;
+        float yaw = 0.0f;
+        float pitch = 0.0f;
+        Player near = this.level().getNearestPlayer(this.getX(), this.getY(), this.getZ(), LOOK_RANGE, false);
+        if (near != null && near.isAlive()) {
+            double dx = near.getX() - this.getX();
+            double dz = near.getZ() - this.getZ();
+            double rise = near.getEyeY() - this.getY() - LOOK_HEIGHT;
+            yaw = Mth.wrapDegrees(this.yawTo(near.position()) - this.yBodyRot);
+            pitch = (float) -(Mth.atan2(rise, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG);
+        }
+        this.lookYaw += (Mth.clamp(yaw, -LOOK_LIMIT, LOOK_LIMIT) - this.lookYaw) * LOOK_EASE;
+        this.lookPitch += (Mth.clamp(pitch, -LOOK_LIMIT, LOOK_LIMIT) - this.lookPitch) * LOOK_EASE;
+    }
+
+    public float getLookYaw(float partialTick) {
+        return Mth.lerp(partialTick, this.lookYawO, this.lookYaw);
+    }
+
+    public float getLookPitch(float partialTick) {
+        return Mth.lerp(partialTick, this.lookPitchO, this.lookPitch);
     }
 
     private Player nearbyPlayer(ServerLevel level) {

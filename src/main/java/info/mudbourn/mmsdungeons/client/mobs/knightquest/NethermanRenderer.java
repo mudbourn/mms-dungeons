@@ -82,6 +82,7 @@ public class NethermanRenderer extends GeoEntityRenderer<Netherman> {
             base.scale(),
             base.shadowRadius(),
             base.headBone(),
+            base.headKeepsAnimation(),
             base.walk(),
             base.attack(),
             base.death(),

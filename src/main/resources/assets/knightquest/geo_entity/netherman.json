@@ -1,8 +1,8 @@
 {
   "geo": "knightquest:geo/netherman_fire.geo.json",
   "texture": "knightquest:textures/entity/netherman_fire.png",
-  "scale": 1.0,
-  "shadow_radius": 0.0,
+  "scale": 1.2,
+  "shadow_radius": 0.4,
   "head_bone": "head",
   "animations": "knightquest:animations/netherman_fire.animation.json",
   "idle": "idle",

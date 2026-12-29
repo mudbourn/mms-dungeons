@@ -3,6 +3,7 @@
   "texture": "fangs_n_claws:textures/entity/ice_golem.png",
   "shadow_radius": 1.6,
   "head_bone": "Head",
+  "head_keeps_animation": true,
   "animations": "fangs_n_claws:animations/ice_golem.animation.json",
   "idle": "idle",
   "walk": "walk",

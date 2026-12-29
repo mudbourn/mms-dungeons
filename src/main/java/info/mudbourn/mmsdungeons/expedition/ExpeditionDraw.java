@@ -39,7 +39,7 @@ final class ExpeditionDraw {
             WARDEN,
             new Stats(
                 2.0F,
-                1.0F,
+                0.5F,
                 2.0F,
                 1.15F
             )
@@ -50,7 +50,7 @@ final class ExpeditionDraw {
             WARDEN,
             new Stats(
                 4.0F,
-                1.25F,
+                0.8F,
                 4.0F,
                 1.3F
             )
@@ -72,7 +72,7 @@ final class ExpeditionDraw {
             RAVAGER,
             new Stats(
                 7.5F,
-                2.0F,
+                1.25F,
                 7.5F,
                 1.15F
             )
@@ -83,7 +83,7 @@ final class ExpeditionDraw {
             RAVAGER,
             new Stats(
                 10.0F,
-                3.0F,
+                2.0F,
                 10.0F,
                 1.3F
             )
@@ -94,7 +94,7 @@ final class ExpeditionDraw {
             RAVAGER,
             new Stats(
                 15.0F,
-                4.0F,
+                2.5F,
                 10.0F,
                 1.3F
             )

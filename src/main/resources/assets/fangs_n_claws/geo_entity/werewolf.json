@@ -4,6 +4,7 @@
   "emissive_texture": "fangs_n_claws:textures/entity/glowing_eyes/werewolf_eyes.png",
   "shadow_radius": 0.5,
   "head_bone": "Head",
+  "head_keeps_animation": true,
   "animations": "fangs_n_claws:animations/werewolf.animation.json",
   "idle": "idle",
   "walk": "walk",

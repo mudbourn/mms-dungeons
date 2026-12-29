@@ -67,9 +67,16 @@ final class MobSets {
             EVIL_BAT
         ),
         new MobSet(
-            "scorpions",
-            List.of(ExpeditionDraw.TEMPLE),
-            List.of(FangsNClaws.id("scorpion")),
+            "arachnids",
+            List.of(
+                ExpeditionDraw.DARK,
+                ExpeditionDraw.TEMPLE
+            ),
+            List.of(
+                Identifier.withDefaultNamespace("spider"),
+                Identifier.withDefaultNamespace("cave_spider"),
+                FangsNClaws.id("scorpion")
+            ),
             List.of(
                 FangsNClaws.id("desert_scorpion"),
                 FangsNClaws.id("frost_scorpion")

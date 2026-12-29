@@ -3,7 +3,7 @@
   "texture": "knightquest:textures/entity/netherman_clone.png",
   "translucent": true,
   "scale": 1.2,
-  "shadow_radius": 0.0,
+  "shadow_radius": 0.4,
   "head_bone": "head",
   "animations": "knightquest:animations/netherman_clone.animation.json",
   "idle": "idle",
