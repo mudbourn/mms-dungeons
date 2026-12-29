@@ -3,7 +3,6 @@ package info.mudbourn.mmsdungeons.expedition;
 import info.mudbourn.mmsdungeons.MmsDungeons;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -21,6 +20,7 @@ import net.dungeonz.dungeon.Dungeon;
 import net.dungeonz.init.BlockInit;
 import net.dungeonz.util.InventoryHelper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -47,6 +47,7 @@ final class RunBuild {
     private static final long LEAST_BUDGET = TimeUnit.MILLISECONDS.toNanos(5);
     private static final long MOST_BUDGET = TimeUnit.MILLISECONDS.toNanos(30);
     private static final int LOAD_TIMEOUT_TICKS = 1200;
+    private static final int LARGEST_POCKET = 24;
     private static final float LOADED = 0.25F;
     private static final float PLACED = 0.6F;
     private static final float OPENED = 0.7F;
@@ -65,7 +66,7 @@ final class RunBuild {
     private final CompletableFuture<List<PoolElementStructurePiece>> assembly;
 
     private final Deque<Runnable> steps = new ArrayDeque<>();
-    private final Map<Integer, List<BlockPos>> markers = new LinkedHashMap<>();
+    private final Map<BlockPos, Marker> markers = new LinkedHashMap<>();
     private final Map<BlockPos, Integer> spawners = new HashMap<>();
     private final List<BlockPos> chests = new ArrayList<>();
     private final List<BlockPos> exits = new ArrayList<>();
@@ -80,9 +81,9 @@ final class RunBuild {
     private float stageStart;
     private float stageEnd = LOADED;
 
-    private record Spawn(
-        BlockPos pos,
-        List<EntityType<?>> types
+    private record Marker(
+        int id,
+        BoundingBox room
     ) {
     }
 
@@ -427,10 +428,13 @@ final class RunBuild {
         int id = BuiltInRegistries.BLOCK.getId(state.getBlock());
 
         if (dungeon.containsBlockId(id)) {
-            markers.computeIfAbsent(
-                id,
-                key -> new ArrayList<>()
-            ).add(pos);
+            markers.put(
+                pos,
+                new Marker(
+                    id,
+                    room
+                )
+            );
         } else if (dungeon.getBossBlockId() == id) {
             entity.setBossBlockPos(pos);
         } else if (state.is(Blocks.CHEST) || state.is(Blocks.BARREL) || state.is(Blocks.TRAPPED_CHEST)) {
@@ -510,10 +514,10 @@ final class RunBuild {
 
         List<Runnable> changes = new ArrayList<>();
 
-        markers.forEach((id, places) -> places.forEach(pos -> changes.add(() -> replace(
+        markers.forEach((pos, marker) -> changes.add(() -> replace(
             pos,
-            id
-        ))));
+            marker.id()
+        )));
 
         changes.add(() -> replace(
             entity.getBossBlockPos(),
@@ -722,8 +726,7 @@ final class RunBuild {
             level,
             run,
             dungeon,
-            spawn.types().get(level.getRandom().nextInt(spawn.types().size())),
-            spawn.pos()
+            spawn
         )));
 
         queue(
@@ -732,37 +735,68 @@ final class RunBuild {
         );
     }
 
-    private List<Spawn> spawns() {
-        List<Spawn> spawns = new ArrayList<>();
+    private List<RunPacks.Spawn> spawns() {
+        List<RunPacks.Marker> places = new ArrayList<>();
 
-        markers.forEach((id, places) -> {
+        markers.forEach((pos, marker) -> {
             List<EntityType<?>> types = dungeon.getBlockIdEntityMap().getOrDefault(
-                id,
+                marker.id(),
                 List.of()
             );
-            Map<String, Float> chances = dungeon.getBlockIdEntitySpawnChanceMap().getOrDefault(
-                id,
-                new HashMap<>()
-            );
-            float chance = types.isEmpty() ? 0.0F : chances.getOrDefault(
-                run.difficulty,
-                0.0F
-            );
+            float chance = dungeon.getBlockIdEntitySpawnChanceMap()
+                .getOrDefault(
+                    marker.id(),
+                    new HashMap<>()
+                )
+                .getOrDefault(
+                    run.difficulty,
+                    0.0F
+                );
 
-            for (BlockPos pos : places) {
-                if (level.getRandom().nextFloat() < chance) {
-                    spawns.add(new Spawn(
-                        pos,
-                        types
-                    ));
-                }
+            if (!types.isEmpty() && chance > 0.0F && !sealed(pos)) {
+                places.add(new RunPacks.Marker(
+                    pos,
+                    marker.room(),
+                    types.get(level.getRandom().nextInt(types.size()))
+                ));
             }
         });
 
-        BlockPos origin = ExpeditionPlots.origin(run.plot);
+        return RunPacks.plan(
+            run,
+            places,
+            assembly.join().getFirst().getBoundingBox(),
+            entity.getBossBlockPos(),
+            level.getRandom()
+        );
+    }
 
-        spawns.sort(Comparator.comparingDouble(spawn -> spawn.pos().distSqr(origin)));
+    private boolean sealed(BlockPos marker) {
+        Set<BlockPos> pocket = new HashSet<>(Set.of(marker));
+        Deque<BlockPos> open = new ArrayDeque<>(pocket);
 
-        return spawns;
+        while (!open.isEmpty()) {
+            BlockPos pos = open.poll();
+
+            for (Direction side : Direction.values()) {
+                BlockPos next = pos.relative(side);
+
+                if (pocket.contains(next) || level.getBlockState(next).isCollisionShapeFullBlock(
+                    level,
+                    next
+                )) {
+                    continue;
+                }
+
+                if (pocket.size() == LARGEST_POCKET) {
+                    return false;
+                }
+
+                pocket.add(next);
+                open.add(next);
+            }
+        }
+
+        return true;
     }
 }

@@ -1,136 +1,66 @@
 package info.mudbourn.mmsdungeons.client;
 
 import info.mudbourn.mmsdungeons.MmsDungeons;
-import info.mudbourn.mmsrendercommon.client.pack.SourcePacks;
-import java.io.IOException;
-import java.io.Reader;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import net.fabricmc.fabric.api.client.model.loading.v1.PreparableModelLoadingPlugin;
+import java.util.Set;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.client.resources.model.cuboid.CuboidModel;
-import net.minecraft.client.resources.model.cuboid.CuboidModelElement;
-import net.minecraft.client.resources.model.cuboid.CuboidRotation;
-import net.minecraft.client.resources.model.cuboid.UnbakedCuboidGeometry;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.client.resources.model.sprite.TextureSlots;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.resources.ResourceManager;
-import org.joml.Vector3f;
-import org.joml.Vector3fc;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public final class CasketClient {
 
-    private static final Logger LOG = LoggerFactory.getLogger(MmsDungeons.MOD_ID);
-    private static final String SOURCE_NAMESPACE = "simplecoffins";
-    private static final float CENTERING = 3.0F;
-    private static final Map<String, String> MODELS = Map.of(
-        "block/casket_closed",
-        "models/block/coffin_closed.json",
-        "block/casket_open",
-        "models/block/coffin_open.json"
+    private static final String FURNISH = "furnish";
+    private static final Set<Identifier> MODELS = Set.of(
+        MmsDungeons.id("block/casket_closed"),
+        MmsDungeons.id("block/casket_open")
+    );
+    private static final Map<String, String> TEXTURES = Map.of(
+        "panel",
+        "block/dark_oak_cabinet_door",
+        "drawer",
+        "block/dark_oak_bedside_drawer_bottom",
+        "cloth",
+        "block/curtain/red_curtain_closed"
     );
 
     private CasketClient() {
     }
 
     public static void register() {
-        SourcePacks.accept(SOURCE_NAMESPACE);
-        PreparableModelLoadingPlugin.register(
-            (state, executor) -> CompletableFuture.supplyAsync(
-                () -> read(state.resourceManager()),
-                executor
-            ),
-            (coffins, context) -> context.modifyModelOnLoad().register((model, loading) -> {
-                CuboidModel coffin = coffins.get(loading.id());
-
-                return coffin != null && model instanceof CuboidModel fallback ? dress(
-                    fallback,
-                    coffin
-                ) : model;
-            })
-        );
-    }
-
-    private static Map<Identifier, CuboidModel> read(ResourceManager resources) {
-        Map<Identifier, CuboidModel> coffins = new HashMap<>();
-
-        for (Map.Entry<String, String> model : MODELS.entrySet()) {
-            Identifier source = Identifier.fromNamespaceAndPath(
-                SOURCE_NAMESPACE,
-                model.getValue()
-            );
-
-            try (Reader reader = resources.openAsReader(source)) {
-                coffins.put(
-                    MmsDungeons.id(model.getKey()),
-                    CuboidModel.fromStream(reader)
-                );
-            } catch (IOException | RuntimeException e) {
-                LOG.warn(
-                    "No casket model, {} cannot be read: {}",
-                    source,
-                    e.toString()
-                );
-            }
+        if (!FabricLoader.getInstance().isModLoaded(FURNISH)) {
+            return;
         }
 
-        return coffins;
+        ModelLoadingPlugin.register(context -> context.modifyModelOnLoad().register((model, loading) ->
+            MODELS.contains(loading.id()) && model instanceof CuboidModel casket ? dress(casket) : model
+        ));
     }
 
-    private static UnbakedModel dress(
-        CuboidModel fallback,
-        CuboidModel coffin
-    ) {
-        if (!(coffin.geometry() instanceof UnbakedCuboidGeometry geometry)) {
-            return fallback;
-        }
+    private static UnbakedModel dress(CuboidModel casket) {
+        Map<String, TextureSlots.SlotContents> slots = new HashMap<>(casket.textureSlots().values());
+        TextureSlots.Data.Builder furnish = new TextureSlots.Data.Builder();
+
+        TEXTURES.forEach((slot, texture) -> furnish.addTexture(
+            slot,
+            new Material(Identifier.fromNamespaceAndPath(
+                FURNISH,
+                texture
+            ))
+        ));
+        slots.putAll(furnish.build().values());
 
         return new CuboidModel(
-            new UnbakedCuboidGeometry(geometry.elements().stream().map(CasketClient::centre).toList()),
-            fallback.guiLight(),
-            false,
-            fallback.transforms(),
-            coffin.textureSlots(),
-            null
-        );
-    }
-
-    private static CuboidModelElement centre(CuboidModelElement element) {
-        CuboidRotation rotation = element.rotation();
-
-        return new CuboidModelElement(
-            shift(
-                element.from(),
-                CENTERING
-            ),
-            shift(
-                element.to(),
-                CENTERING
-            ),
-            element.faces(),
-            rotation == null ? null : new CuboidRotation(
-                shift(
-                    rotation.origin(),
-                    CENTERING / 16.0F
-                ),
-                rotation.value(),
-                rotation.rescale()
-            ),
-            element.shadeDirectionOverride(),
-            element.lightEmission()
-        );
-    }
-
-    private static Vector3fc shift(
-        Vector3fc point,
-        float along
-    ) {
-        return new Vector3f(point).add(
-            0.0F,
-            0.0F,
-            along
+            casket.geometry(),
+            casket.guiLight(),
+            casket.ambientOcclusion(),
+            casket.transforms(),
+            new TextureSlots.Data(slots),
+            casket.parent()
         );
     }
 }

@@ -19,16 +19,26 @@ public record GuildIdentity(
     GuildColor color,
     GuildEmblem emblem,
     Optional<GuildEmblem> symbol,
-    GuildColor symbolColor
+    GuildColor symbolColor,
+    int symbolX,
+    int symbolY
 ) {
 
     public static final int MIN_TAG_LENGTH = 2;
     public static final int MAX_TAG_LENGTH = 5;
+    public static final int MAX_SYMBOL_OFFSET = 3;
 
     private static final int DEFAULT_TAG_LENGTH = 4;
     private static final String NAMELESS_TAG = "GUILD";
+    private static final int EMBLEM_ADVANCE = 8;
+    private static final int SYMBOL_ADVANCE = 9;
+    private static final String STEP_FORWARD = "\u200b";
     private static final String STEP_BACK = "\u200c";
-    private static final FontDescription OVERLAP = new FontDescription.Resource(MmsDungeons.id("overlap"));
+
+    private static final Codec<Integer> SYMBOL_OFFSET = Codec.intRange(
+        -MAX_SYMBOL_OFFSET,
+        MAX_SYMBOL_OFFSET
+    );
 
     public static final Codec<GuildIdentity> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         Codec.STRING
@@ -45,7 +55,19 @@ public record GuildIdentity(
             .forGetter(GuildIdentity::symbol),
         GuildColor.CODEC
             .fieldOf("symbol_color")
-            .forGetter(GuildIdentity::symbolColor)
+            .forGetter(GuildIdentity::symbolColor),
+        SYMBOL_OFFSET
+            .optionalFieldOf(
+                "symbol_x",
+                0
+            )
+            .forGetter(GuildIdentity::symbolX),
+        SYMBOL_OFFSET
+            .optionalFieldOf(
+                "symbol_y",
+                0
+            )
+            .forGetter(GuildIdentity::symbolY)
     ).apply(
         instance,
         GuildIdentity::new
@@ -69,7 +91,9 @@ public record GuildIdentity(
             GuildColor.WHITE,
             GuildEmblem.SHIELD,
             Optional.empty(),
-            GuildColor.BLUE
+            GuildColor.BLUE,
+            0,
+            0
         );
     }
 
@@ -83,7 +107,9 @@ public record GuildIdentity(
             color,
             emblem,
             symbol,
-            symbolColor
+            symbolColor,
+            symbolX,
+            symbolY
         );
     }
 
@@ -93,7 +119,9 @@ public record GuildIdentity(
             next,
             emblem,
             symbol,
-            symbolColor
+            symbolColor,
+            symbolX,
+            symbolY
         );
     }
 
@@ -103,7 +131,9 @@ public record GuildIdentity(
             color,
             next,
             symbol,
-            symbolColor
+            symbolColor,
+            symbolX,
+            symbolY
         );
     }
 
@@ -113,7 +143,9 @@ public record GuildIdentity(
             color,
             emblem,
             next,
-            symbolColor
+            symbolColor,
+            symbolX,
+            symbolY
         );
     }
 
@@ -123,7 +155,24 @@ public record GuildIdentity(
             color,
             emblem,
             symbol,
-            next
+            next,
+            symbolX,
+            symbolY
+        );
+    }
+
+    GuildIdentity withSymbolAt(
+        int x,
+        int y
+    ) {
+        return new GuildIdentity(
+            tag,
+            color,
+            emblem,
+            symbol,
+            symbolColor,
+            x,
+            y
         );
     }
 
@@ -141,16 +190,35 @@ public record GuildIdentity(
         );
     }
 
+    public MutableComponent icon() {
+        MutableComponent icon = Component.empty()
+            .append(glyph(emblem.sprite()))
+            .withColor(color.rgb);
+
+        symbol.ifPresent(over -> icon.append(symbolLayer(over)));
+
+        return icon;
+    }
+
+    private Component symbolLayer(GuildEmblem over) {
+        FontDescription font = new FontDescription.Resource(MmsDungeons.id("symbol/" + symbolY));
+        String text = step(symbolX - EMBLEM_ADVANCE)
+            + over.symbolGlyph()
+            + step(EMBLEM_ADVANCE - SYMBOL_ADVANCE - symbolX);
+
+        return Component.literal(text)
+            .withStyle(style -> style.withFont(font))
+            .withColor(symbolColor.rgb)
+            .withoutShadow();
+    }
+
+    private static String step(int pixels) {
+        return (pixels < 0 ? STEP_BACK : STEP_FORWARD).repeat(Math.abs(pixels));
+    }
+
     public MutableComponent badge() {
-        MutableComponent badge = Component.literal("[").append(glyph(emblem.sprite()));
-
-        symbol.ifPresent(icon -> badge
-            .append(Component.literal(STEP_BACK).withStyle(style -> style.withFont(OVERLAP)))
-            .append(glyph(icon.smallSprite())
-                .withColor(symbolColor.rgb)
-                .withoutShadow()));
-
-        return badge
+        return Component.literal("[")
+            .append(icon())
             .append(" " + tag + "]")
             .withColor(color.rgb);
     }

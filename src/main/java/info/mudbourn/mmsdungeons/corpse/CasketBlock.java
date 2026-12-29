@@ -38,12 +38,21 @@ public final class CasketBlock extends HorizontalDirectionalBlock implements Ent
     static final EnumProperty<BedPart> PART = BlockStateProperties.BED_PART;
     static final BooleanProperty SEALED = BooleanProperty.create("sealed");
 
-    private static final VoxelShape SHAPE = Block.box(
+    private static final VoxelShape SEALED_SHAPE = Block.box(
         0,
         0,
         0,
         16,
-        12,
+        14,
+        16
+    );
+
+    private static final VoxelShape OPEN_SHAPE = Block.box(
+        0,
+        0,
+        0,
+        16,
+        10,
         16
     );
 
@@ -215,7 +224,7 @@ public final class CasketBlock extends HorizontalDirectionalBlock implements Ent
         BlockPos pos,
         CollisionContext context
     ) {
-        return SHAPE;
+        return state.getValue(SEALED) ? SEALED_SHAPE : OPEN_SHAPE;
     }
 
     @Override

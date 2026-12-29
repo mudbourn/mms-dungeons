@@ -19,20 +19,25 @@ public abstract class DungeonPlacementHandlerMixin {
         boolean boss,
         Operation<Void> original
     ) {
-        if (!boss) {
-            RunSpawns.fitBody(mob);
-        }
-
-        if (!boss || !RunSpawns.strengthenBoss(
+        Runnable multiply = () -> original.call(
             mob,
-            difficulty
-        )) {
-            original.call(
+            dungeon,
+            difficulty,
+            boss
+        );
+
+        if (!boss) {
+            RunSpawns.strengthen(
                 mob,
                 dungeon,
                 difficulty,
-                boss
+                multiply
             );
+        } else if (!RunSpawns.strengthenBoss(
+            mob,
+            difficulty
+        )) {
+            multiply.run();
         }
 
         RunSpawns.scaleForGroup(mob);

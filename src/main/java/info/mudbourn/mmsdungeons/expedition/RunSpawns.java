@@ -21,11 +21,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -41,7 +43,7 @@ public final class RunSpawns {
 
     private static final Logger LOG = LoggerFactory.getLogger(MmsDungeons.MOD_ID);
     private static final double HEALTH_TOLERANCE = 0.1;
-    private static final double NARROW = 0.95;
+    private static final double FULL_BUFF_HEALTH = 30.0;
     private static final int DEEPEST = 2;
     private static final List<Vec3> NUDGES = nudges();
 
@@ -52,41 +54,45 @@ public final class RunSpawns {
         ServerLevel level,
         ExpeditionData.Run run,
         Dungeon dungeon,
-        EntityType<?> filed,
-        BlockPos pos
+        RunPacks.Spawn spawn
     ) {
-        Mob mob = create(
-            level,
-            MobSets.pick(
-                run,
-                filed,
-                level.getRandom()
-            ),
-            null,
-            pos
-        );
-
-        if (mob == null) {
-            return;
-        }
-
-        DungeonPlacementHandler.strengthenMob(
-            mob,
-            dungeon,
-            run.difficulty,
-            false
-        );
-
-        mob.refreshDimensions();
-
-        if (settled(
-            level,
-            mob
-        ) && level.addFreshEntity(mob)) {
-            RunScoring.countMob(
-                run,
-                mob
+        for (EntityType<?> type : spawn.types()) {
+            Mob mob = create(
+                level,
+                type,
+                null,
+                spawn.pos()
             );
+
+            if (mob == null) {
+                continue;
+            }
+
+            mob.refreshDimensions();
+
+            if (!settled(
+                level,
+                mob,
+                spawn.spare()
+            )) {
+                continue;
+            }
+
+            DungeonPlacementHandler.strengthenMob(
+                mob,
+                dungeon,
+                run.difficulty,
+                false
+            );
+
+            if (level.addFreshEntity(mob)) {
+                RunScoring.countMob(
+                    run,
+                    mob
+                );
+            }
+
+            return;
         }
     }
 
@@ -153,6 +159,14 @@ public final class RunSpawns {
             EntitySpawnReason.STRUCTURE,
             null
         );
+
+        Entity mount = mob.getVehicle();
+
+        if (mount != null) {
+            mob.stopRiding();
+            mount.discard();
+            mob.snapTo(Vec3.atBottomCenterOf(pos));
+        }
 
         mob.setPersistenceRequired();
 
@@ -276,7 +290,8 @@ public final class RunSpawns {
 
     private static boolean settled(
         ServerLevel level,
-        Mob mob
+        Mob mob,
+        List<BlockPos> spare
     ) {
         if (fits(
             level,
@@ -285,22 +300,26 @@ public final class RunSpawns {
             return true;
         }
 
-        if (mob.getBbWidth() <= NARROW) {
-            return false;
+        Vec3 marker = mob.position();
+
+        spare.sort(Comparator.comparingDouble(pos -> pos.distToCenterSqr(marker)));
+
+        for (BlockPos pos : spare) {
+            mob.setPos(Vec3.atBottomCenterOf(pos));
+
+            if (fits(
+                level,
+                mob
+            )) {
+                spare.remove(pos);
+
+                return true;
+            }
         }
 
-        setBase(
-            mob,
-            Attributes.SCALE,
-            mob.getAttributeBaseValue(Attributes.SCALE) * NARROW / mob.getBbWidth()
-        );
+        mob.setPos(marker);
 
-        mob.refreshDimensions();
-
-        return fits(
-            level,
-            mob
-        );
+        return false;
     }
 
     private static boolean fits(
@@ -342,36 +361,102 @@ public final class RunSpawns {
         return List.copyOf(nudges);
     }
 
-    public static void fitBody(Mob mob) {
-        MobSets.Body body = runFor(mob) == null ? null : MobSets.body(mob.getType());
+    public static void strengthen(
+        Mob mob,
+        Dungeon dungeon,
+        String difficulty,
+        Runnable multiply
+    ) {
+        if (runFor(mob) == null) {
+            multiply.run();
 
-        if (body == null) {
             return;
         }
 
-        setBase(
+        double health = mob.getAttributeValue(Attributes.MAX_HEALTH);
+        double damage = own(
+            mob,
+            Attributes.ATTACK_DAMAGE
+        );
+        double armor = own(
+            mob,
+            Attributes.ARMOR
+        );
+        double share = Math.min(
+            1.0,
+            FULL_BUFF_HEALTH / health
+        );
+
+        multiply.run();
+
+        taper(
             mob,
             Attributes.MAX_HEALTH,
-            body.health()
+            health,
+            share
         );
 
-        setBase(
-            mob,
-            Attributes.ATTACK_DAMAGE,
-            body.damage()
-        );
-
-        setBase(
+        taper(
             mob,
             Attributes.ARMOR,
-            body.armor()
+            armor,
+            share
         );
 
-        setBase(
-            mob,
-            Attributes.SCALE,
-            body.scale()
+        if (damage > 0.0) {
+            taper(
+                mob,
+                Attributes.ATTACK_DAMAGE,
+                damage,
+                share
+            );
+        } else {
+            setBase(
+                mob,
+                Attributes.ATTACK_DAMAGE,
+                heldDamage(mob) * share * (dungeon.getDifficultyMobDamageModificatorMap().getOrDefault(
+                    difficulty,
+                    1.0F
+                ) - 1.0)
+            );
+        }
+
+        mob.setHealth(mob.getMaxHealth());
+    }
+
+    private static double own(
+        Mob mob,
+        Holder<Attribute> attribute
+    ) {
+        return mob.getAttribute(attribute) == null ? 0.0 : mob.getAttributeValue(attribute);
+    }
+
+    private static double heldDamage(Mob mob) {
+        double[] damage = {0.0};
+
+        mob.getMainHandItem().forEachModifier(
+            EquipmentSlot.MAINHAND,
+            (attribute, modifier) -> {
+                if (attribute.equals(Attributes.ATTACK_DAMAGE) && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) {
+                    damage[0] += modifier.amount();
+                }
+            }
         );
+
+        return damage[0];
+    }
+
+    private static void taper(
+        Mob mob,
+        Holder<Attribute> attribute,
+        double own,
+        double share
+    ) {
+        AttributeInstance instance = mob.getAttribute(attribute);
+
+        if (instance != null) {
+            instance.setBaseValue(own + (instance.getBaseValue() - own) * share);
+        }
     }
 
     private static void setBase(

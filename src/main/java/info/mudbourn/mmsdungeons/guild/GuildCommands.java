@@ -47,6 +47,7 @@ import net.minecraft.world.phys.HitResult;
 
 public final class GuildCommands {
 
+    private static final GuildColor[] TAG_COLORS = GuildColor.READABLE.toArray(GuildColor[]::new);
     private static final double LOOK_REACH = 6.0;
 
     private GuildCommands() {
@@ -184,11 +185,11 @@ public final class GuildCommands {
                         )
                     ))))
             .then(Commands.literal("color")
-                .then(choice(GuildColor.values())
+                .then(choice(TAG_COLORS)
                     .executes(ctx -> pick(
                         ctx,
                         "color",
-                        GuildColor.values(),
+                        TAG_COLORS,
                         GuildIdentity::withColor
                     ))))
             .then(Commands.literal("emblem")
@@ -222,6 +223,20 @@ public final class GuildCommands {
                         GuildColor.values(),
                         GuildIdentity::withSymbolColor
                     ))))
+            .then(Commands.literal("symbolposition")
+                .then(symbolOffset("x")
+                    .then(symbolOffset("y")
+                        .executes(ctx -> placeSymbol(
+                            ctx,
+                            IntegerArgumentType.getInteger(
+                                ctx,
+                                "x"
+                            ),
+                            IntegerArgumentType.getInteger(
+                                ctx,
+                                "y"
+                            )
+                        )))))
             .then(Commands.literal("fee")
                 .then(Commands.argument(
                         "amount",
@@ -1333,6 +1348,32 @@ public final class GuildCommands {
             identity -> change.apply(
                 identity,
                 choice.get()
+            )
+        );
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, Integer> symbolOffset(String axis) {
+        return Commands.argument(
+            axis,
+            IntegerArgumentType.integer(
+                -GuildIdentity.MAX_SYMBOL_OFFSET,
+                GuildIdentity.MAX_SYMBOL_OFFSET
+            )
+        );
+    }
+
+    private static int placeSymbol(
+        CommandContext<CommandSourceStack> ctx,
+        int x,
+        int y
+    ) throws CommandSyntaxException {
+        return restyle(
+            ctx,
+            "symbol position",
+            x + " " + y,
+            identity -> identity.withSymbolAt(
+                x,
+                y
             )
         );
     }

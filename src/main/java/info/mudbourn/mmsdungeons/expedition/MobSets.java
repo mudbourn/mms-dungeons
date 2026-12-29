@@ -2,6 +2,7 @@ package info.mudbourn.mmsdungeons.expedition;
 
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClaws;
 import info.mudbourn.mmsdungeons.mobs.kobolds.Kobolds;
+import info.mudbourn.mmsdungeons.mobs.luminous.Luminous;
 import info.mudbourn.mmsdungeons.mobs.orpiment.Orpiment;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,23 +13,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
 
 final class MobSets {
 
-    private static final Identifier SILVER_SKELETON = FangsNClaws.id("silver_skeleton");
     private static final Identifier EVIL_BAT = FangsNClaws.id("evil_bat");
     private static final Identifier IMP = FangsNClaws.id("imp");
     private static final Identifier GHOST = FangsNClaws.id("ghost");
     private static final Identifier FIRE_GHOST = FangsNClaws.id("fire_ghost");
-    private static final Identifier GOLEM = FangsNClaws.id("golem");
-    private static final Identifier ICE_GOLEM = FangsNClaws.id("ice_golem");
-    private static final Identifier OGRE = FangsNClaws.id("ogre");
-    private static final Identifier CAVE_OGRE = FangsNClaws.id("cave_ogre");
-    private static final Identifier GOBLIN = FangsNClaws.id("goblin");
-    private static final Identifier TAR_CUBE = Orpiment.id("tar_cube");
-    private static final Identifier WISP = Orpiment.id("wisp");
-    private static final Identifier KOBOLD = Kobolds.id("kobold");
 
     private static final List<Identifier> ROAMING = List.of(
         EVIL_BAT,
@@ -39,135 +30,88 @@ final class MobSets {
     private static final List<MobSet> SETS = List.of(
         new MobSet(
             "kobold_den",
-            ExpeditionDraw.DARK,
+            List.of(ExpeditionDraw.DARK),
             List.of(
-                KOBOLD,
-                Kobolds.id("kobold_zombie"),
-                Kobolds.id("kobold_skeleton")
+                Kobolds.id("kobold"),
+                Kobolds.id("kobold_zombie")
             ),
             List.of(
+                Kobolds.id("kobold_skeleton"),
                 Kobolds.id("kobold_warrior"),
                 Kobolds.id("kobold_engineer"),
-                Kobolds.id("kobold_pirate"),
+                Kobolds.id("kobold_pirate")
+            ),
+            List.of(
                 Kobolds.id("kobold_captain"),
                 Kobolds.id("witherbold")
             ),
-            EVIL_BAT,
-            KOBOLD
+            EVIL_BAT
         ),
         new MobSet(
             "goblin_camp",
-            ExpeditionDraw.DARK,
+            List.of(ExpeditionDraw.DARK),
+            List.of(FangsNClaws.id("goblin")),
+            List.of(FangsNClaws.id("dart_goblin")),
             List.of(
-                GOBLIN,
-                FangsNClaws.id("dart_goblin")
+                FangsNClaws.id("ogre"),
+                FangsNClaws.id("cave_ogre")
             ),
-            List.of(
-                OGRE,
-                CAVE_OGRE
-            ),
-            EVIL_BAT,
-            GOBLIN
+            EVIL_BAT
         ),
         new MobSet(
             "silver_skeletons",
-            ExpeditionDraw.DARK,
-            List.of(
-                Identifier.withDefaultNamespace("skeleton"),
-                SILVER_SKELETON
-            ),
-            List.of(
-                SILVER_SKELETON,
-                Identifier.withDefaultNamespace("wither_skeleton")
-            ),
-            EVIL_BAT,
-            SILVER_SKELETON
-        ),
-        new MobSet(
-            "orpiment",
-            ExpeditionDraw.DARK,
-            List.of(TAR_CUBE),
-            List.of(WISP),
-            WISP,
-            TAR_CUBE
+            List.of(ExpeditionDraw.DARK),
+            List.of(Identifier.withDefaultNamespace("skeleton")),
+            List.of(FangsNClaws.id("silver_skeleton")),
+            List.of(Identifier.withDefaultNamespace("wither_skeleton")),
+            EVIL_BAT
         ),
         new MobSet(
             "scorpions",
-            ExpeditionDraw.TEMPLE,
+            List.of(ExpeditionDraw.TEMPLE),
+            List.of(FangsNClaws.id("scorpion")),
             List.of(
-                FangsNClaws.id("scorpion"),
-                FangsNClaws.id("desert_scorpion")
+                FangsNClaws.id("desert_scorpion"),
+                FangsNClaws.id("frost_scorpion")
             ),
-            List.of(
-                FangsNClaws.id("frost_scorpion"),
-                FangsNClaws.id("nether_scorpion")
-            ),
-            EVIL_BAT,
-            FangsNClaws.id("scorpion")
+            List.of(FangsNClaws.id("nether_scorpion")),
+            EVIL_BAT
         ),
         new MobSet(
             "imps",
-            ExpeditionDraw.TEMPLE,
+            List.of(ExpeditionDraw.TEMPLE),
             List.of(IMP),
-            List.of(
-                IMP,
-                FangsNClaws.id("hell_ogre")
-            ),
-            IMP,
+            List.of(FIRE_GHOST),
+            List.of(FangsNClaws.id("hell_ogre")),
             IMP
         ),
         new MobSet(
             "golems",
-            ExpeditionDraw.TEMPLE,
-            List.of(GOLEM),
-            List.of(ICE_GOLEM),
-            EVIL_BAT,
-            GOLEM
+            List.of(ExpeditionDraw.TEMPLE),
+            List.of(Luminous.id("miner_zombie")),
+            List.of(Luminous.id("miner_skeleton")),
+            List.of(
+                FangsNClaws.id("golem"),
+                FangsNClaws.id("ice_golem")
+            ),
+            EVIL_BAT
         ),
         new MobSet(
-            "ghosts",
-            ExpeditionDraw.TEMPLE,
-            List.of(GHOST),
-            List.of(FIRE_GHOST),
-            GHOST,
+            "ghosts_and_tar",
+            List.of(
+                ExpeditionDraw.DARK,
+                ExpeditionDraw.TEMPLE
+            ),
+            List.of(
+                GHOST,
+                Orpiment.id("tar_cube")
+            ),
+            List.of(
+                FIRE_GHOST,
+                Orpiment.id("wisp")
+            ),
+            List.of(Luminous.id("revenant_skeleton")),
             GHOST
-        )
-    );
-
-    private static final Body OGRE_BODY = new Body(
-        30.0,
-        5.0,
-        2.0,
-        0.7
-    );
-
-    private static final Map<Identifier, Body> BODIES = Map.of(
-        OGRE,
-        OGRE_BODY,
-        CAVE_OGRE,
-        OGRE_BODY,
-        FangsNClaws.id("hell_ogre"),
-        OGRE_BODY,
-        GOLEM,
-        new Body(
-            30.0,
-            4.0,
-            4.0,
-            0.6
-        ),
-        ICE_GOLEM,
-        new Body(
-            40.0,
-            5.0,
-            4.0,
-            0.6
-        ),
-        IMP,
-        new Body(
-            12.0,
-            1.5,
-            0.0,
-            1.0
         )
     );
 
@@ -180,7 +124,7 @@ final class MobSets {
     ) {
         return Util.getRandom(
             SETS.stream()
-                .filter(set -> set.dungeon().equals(dungeon))
+                .filter(set -> set.dungeons().contains(dungeon))
                 .toList(),
             random
         ).name();
@@ -191,39 +135,58 @@ final class MobSets {
         String name
     ) {
         return SETS.stream()
-            .anyMatch(set -> set.dungeon().equals(dungeon) && set.name().equals(name));
+            .anyMatch(set -> set.dungeons().contains(dungeon) && set.name().equals(name));
     }
 
-    static EntityType<?> pick(
-        ExpeditionData.Run run,
-        EntityType<?> filed,
-        RandomSource random
-    ) {
+    static Roster roster(ExpeditionData.Run run) {
         MobSet set = of(run);
 
-        if (set == null || filed == EntityTypes.DROWNED) {
-            return filed;
+        if (set == null) {
+            return null;
         }
 
-        if (filed == EntityTypes.PHANTOM || filed == EntityTypes.VEX) {
-            return type(set.flying());
-        }
+        Band band = Band.of(run.difficulty);
+        RandomSource random = RandomSource.create(run.id.getMostSignificantBits());
 
-        boolean strong = random.nextDouble() < strongShare(run.difficulty);
+        return new Roster(
+            band,
+            Stream.of(
+                set.low(),
+                set.middle(),
+                set.high()
+            )
+                .map(tier -> kinds(
+                    tier,
+                    band.kinds(),
+                    random
+                ))
+                .toList(),
+            type(set.flying())
+        );
+    }
 
-        return type(Util.getRandom(
-            strong ? set.strong() : set.common(),
+    private static List<EntityType<?>> kinds(
+        List<Identifier> tier,
+        int most,
+        RandomSource random
+    ) {
+        return Util.toShuffledList(
+            tier.stream(),
             random
-        ));
+        )
+            .stream()
+            .limit(most)
+            .<EntityType<?>>map(MobSets::type)
+            .toList();
     }
 
     static EntityType<?> spawner(
         ExpeditionData.Run run,
         EntityType<?> filed
     ) {
-        MobSet set = of(run);
+        Roster roster = roster(run);
 
-        return set == null ? filed : type(set.spawner());
+        return roster == null ? filed : roster.tiers().getFirst().getFirst();
     }
 
     static Map<String, List<Identifier>> bySet() {
@@ -233,8 +196,9 @@ final class MobSets {
             mobs.put(
                 set.name(),
                 Stream.of(
-                    set.common(),
-                    set.strong(),
+                    set.low(),
+                    set.middle(),
+                    set.high(),
                     List.of(set.flying())
                 )
                     .flatMap(List::stream)
@@ -252,10 +216,6 @@ final class MobSets {
         return mobs;
     }
 
-    static Body body(EntityType<?> type) {
-        return BODIES.get(BuiltInRegistries.ENTITY_TYPE.getKey(type));
-    }
-
     private static MobSet of(ExpeditionData.Run run) {
         return SETS.stream()
             .filter(set -> set.name().equals(run.mobs))
@@ -267,30 +227,88 @@ final class MobSets {
         return BuiltInRegistries.ENTITY_TYPE.getValue(id);
     }
 
-    private static double strongShare(String difficulty) {
-        return switch (difficulty) {
-            case Difficulties.EASY -> 0.1;
-            case Difficulties.HARD -> 0.5;
-            case Difficulties.EXTREME -> 0.75;
-            default -> 0.25;
-        };
+    record Roster(
+        Band band,
+        List<List<EntityType<?>>> tiers,
+        EntityType<?> flying
+    ) {
+
+        int tier(
+            boolean better,
+            RandomSource random
+        ) {
+            int tier = band.roll(random);
+
+            if (better) {
+                tier = Math.max(
+                    tier,
+                    band.roll(random)
+                );
+            }
+
+            return tier;
+        }
+
+        EntityType<?> pick(
+            int tier,
+            RandomSource random
+        ) {
+            return Util.getRandom(
+                tiers.get(tier),
+                random
+            );
+        }
     }
 
-    record Body(
-        double health,
-        double damage,
-        double armor,
-        double scale
+    private record Band(
+        double low,
+        double middle,
+        int kinds
     ) {
+
+        private static Band of(String difficulty) {
+            return switch (difficulty) {
+                case Difficulties.EASY -> new Band(
+                    0.9,
+                    0.1,
+                    1
+                );
+                case Difficulties.HARD -> new Band(
+                    0.3,
+                    0.45,
+                    3
+                );
+                case Difficulties.EXTREME -> new Band(
+                    0.1,
+                    0.45,
+                    4
+                );
+                default -> new Band(
+                    0.6,
+                    0.35,
+                    2
+                );
+            };
+        }
+
+        private int roll(RandomSource random) {
+            double roll = random.nextDouble();
+
+            if (roll < low) {
+                return 0;
+            }
+
+            return roll < low + middle ? 1 : 2;
+        }
     }
 
     private record MobSet(
         String name,
-        String dungeon,
-        List<Identifier> common,
-        List<Identifier> strong,
-        Identifier flying,
-        Identifier spawner
+        List<String> dungeons,
+        List<Identifier> low,
+        List<Identifier> middle,
+        List<Identifier> high,
+        Identifier flying
     ) {
     }
 }

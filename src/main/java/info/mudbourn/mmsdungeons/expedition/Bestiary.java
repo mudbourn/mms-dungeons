@@ -175,7 +175,6 @@ final class Bestiary {
                     id
                 ),
                 beaten,
-                null,
                 beaten > 0,
                 Difficulties.ORDER.stream()
                     .filter(clears::containsKey)
@@ -206,7 +205,6 @@ final class Bestiary {
                     id
                 ),
                 kills,
-                MobSets.body(type(id)),
                 kills >= BestiaryGroup.KILLS_FOR_DROPS,
                 List.of()
             );
@@ -217,7 +215,6 @@ final class Bestiary {
             Identifier id,
             boolean met,
             int kills,
-            MobSets.Body body,
             boolean dropsKnown,
             List<BestiaryGroup.Clear> clears
         ) {
@@ -225,14 +222,8 @@ final class Bestiary {
                 id,
                 met,
                 kills,
-                kills == 0 ? 0 : health(
-                    id,
-                    body
-                ),
-                kills == 0 ? 0 : armor(
-                    id,
-                    body
-                ),
+                kills == 0 ? 0 : health(id),
+                kills == 0 ? 0 : armor(id),
                 dropsKnown ? Optional.of(drops(
                     player.level().getServer(),
                     id
@@ -241,22 +232,16 @@ final class Bestiary {
             );
         }
 
-        private static int health(
-            Identifier id,
-            MobSets.Body body
-        ) {
+        private static int health(Identifier id) {
             if (id.equals(TAR_CUBE)) {
                 return LARGEST_TAR_CUBE_HEALTH;
             }
 
-            return (int) Math.round(body != null ? body.health() : attributes(id).getBaseValue(Attributes.MAX_HEALTH));
+            return (int) Math.round(attributes(id).getBaseValue(Attributes.MAX_HEALTH));
         }
 
-        private static int armor(
-            Identifier id,
-            MobSets.Body body
-        ) {
-            return (int) Math.round(body != null ? body.armor() : attributes(id).getBaseValue(Attributes.ARMOR));
+        private static int armor(Identifier id) {
+            return (int) Math.round(attributes(id).getBaseValue(Attributes.ARMOR));
         }
 
         @SuppressWarnings("unchecked")

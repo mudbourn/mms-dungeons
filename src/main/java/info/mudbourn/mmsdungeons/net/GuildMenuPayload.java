@@ -61,6 +61,8 @@ public record GuildMenuPayload(
                     FriendlyByteBuf::writeEnum
                 );
                 buf.writeEnum(row.identity.symbolColor());
+                buf.writeByte(row.identity.symbolX());
+                buf.writeByte(row.identity.symbolY());
                 buf.writeBoolean(row.isPublic);
                 buf.writeUtf(row.master);
                 buf.writeVarInt(row.members);
@@ -79,7 +81,9 @@ public record GuildMenuPayload(
                     buf.readEnum(GuildColor.class),
                     buf.readEnum(GuildEmblem.class),
                     buf.readOptional(symbol -> symbol.readEnum(GuildEmblem.class)),
-                    buf.readEnum(GuildColor.class)
+                    buf.readEnum(GuildColor.class),
+                    buf.readByte(),
+                    buf.readByte()
                 ),
                 buf.readBoolean(),
                 buf.readUtf(),

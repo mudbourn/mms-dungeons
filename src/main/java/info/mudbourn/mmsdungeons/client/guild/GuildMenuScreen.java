@@ -45,6 +45,7 @@ public final class GuildMenuScreen extends PanelScreen {
     private static final int TAB_WIDTH = 76;
     private static final int SEARCH_WIDTH = 120;
     private static final int BUTTON_WIDTH = 54;
+    private static final int MOVE_BUTTON_WIDTH = 20;
     private static final int WIDE_BUTTON_WIDTH = 100;
     private static final int RANK_WIDTH = 84;
     private static final int DROPDOWN_WIDTH = 130;
@@ -570,11 +571,12 @@ public final class GuildMenuScreen extends PanelScreen {
             ),
             choiceRow(
                 "color",
-                List.of(GuildColor.values()),
+                GuildColor.READABLE,
                 identity.color(),
                 GuildMenuScreen::colorLabel
             ),
             symbolRow(identity),
+            positionRow(identity),
             choiceRow(
                 "symbolcolor",
                 List.of(GuildColor.values()),
@@ -603,6 +605,75 @@ public final class GuildMenuScreen extends PanelScreen {
                 option -> send("symbol " + option.map(GuildEmblem::getSerializedName).orElse("none"))
             )
         );
+    }
+
+    private static RowList.Row positionRow(GuildIdentity identity) {
+        return new SettingRow(
+            text("symbolposition"),
+            text("symbolposition.detail"),
+            null,
+            moveButton(
+                identity,
+                "\u2190",
+                -1,
+                0
+            ),
+            moveButton(
+                identity,
+                "\u2191",
+                0,
+                1
+            ),
+            moveButton(
+                identity,
+                "\u2193",
+                0,
+                -1
+            ),
+            moveButton(
+                identity,
+                "\u2192",
+                1,
+                0
+            ),
+            button(
+                "symbolposition.center",
+                () -> placeSymbol(
+                    0,
+                    0
+                )
+            ).enabledWhen(() -> identity.symbol().isPresent() && (identity.symbolX() != 0 || identity.symbolY() != 0))
+        );
+    }
+
+    private static LiveButton moveButton(
+        GuildIdentity identity,
+        String arrow,
+        int right,
+        int up
+    ) {
+        int x = identity.symbolX() + right;
+        int y = identity.symbolY() + up;
+
+        return new LiveButton(
+            MOVE_BUTTON_WIDTH,
+            () -> Component.literal(arrow),
+            () -> placeSymbol(
+                x,
+                y
+            )
+        ).enabledWhen(() -> identity.symbol().isPresent()
+            && Math.max(
+                Math.abs(x),
+                Math.abs(y)
+            ) <= GuildIdentity.MAX_SYMBOL_OFFSET);
+    }
+
+    private static void placeSymbol(
+        int x,
+        int y
+    ) {
+        send("symbolposition " + x + " " + y);
     }
 
     private <T extends StringRepresentable> RowList.Row choiceRow(

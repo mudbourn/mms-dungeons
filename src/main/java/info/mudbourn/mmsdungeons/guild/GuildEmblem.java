@@ -43,9 +43,37 @@ public enum GuildEmblem implements StringRepresentable {
     KEY,
     ANCHOR,
     CHALICE,
-    COIN;
+    COIN,
+    HEXAGON,
+    TRIANGLE,
+    ARROW,
+    SPEAR,
+    TRIDENT,
+    HELM,
+    BOOK,
+    POTION,
+    LANTERN,
+    BELL,
+    HOURGLASS,
+    BONE,
+    FISH,
+    CAT,
+    SPIDER,
+    BAT,
+    MUSHROOM,
+    WHEAT,
+    CLOVER,
+    GEM,
+    DIE,
+    NOTE,
+    FEATHER,
+    GHOST,
+    BOMB,
+    SHIP;
 
     public static final EnumCodec<GuildEmblem> CODEC = StringRepresentable.fromEnum(GuildEmblem::values);
+
+    private static final int FIRST_SYMBOL = 0xE000;
 
     @Override
     public String getSerializedName() {
@@ -56,7 +84,7 @@ public enum GuildEmblem implements StringRepresentable {
         return MmsDungeons.id("guild/emblem/" + getSerializedName());
     }
 
-    public Identifier smallSprite() {
-        return MmsDungeons.id("guild/emblem/small/" + getSerializedName());
+    String symbolGlyph() {
+        return Character.toString(FIRST_SYMBOL + ordinal());
     }
 }
