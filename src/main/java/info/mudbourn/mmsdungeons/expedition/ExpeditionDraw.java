@@ -2,6 +2,7 @@ package info.mudbourn.mmsdungeons.expedition;
 
 import info.mudbourn.mmsdungeons.config.FeaturesConfig;
 import info.mudbourn.mmsdungeons.mobs.fangsnclaws.FangsNClaws;
+import info.mudbourn.mmsdungeons.mobs.knightquest.KnightQuest;
 import info.mudbourn.mmsdungeons.mobs.orpiment.Orpiment;
 import java.util.Collection;
 import java.util.List;
@@ -14,8 +15,12 @@ final class ExpeditionDraw {
 
     static final String DARK = "dark_dungeon";
     static final String TEMPLE = "temple_dungeon";
-    private static final String NORMAL = "normal";
 
+    static final Identifier MUTANT_ENDERMAN = Identifier.fromNamespaceAndPath(
+        "mutantmonsters",
+        "mutant_enderman"
+    );
+    static final Identifier NETHERMAN = KnightQuest.id("netherman");
     private static final Identifier WRAITH = Orpiment.id("wraith");
     private static final Identifier GOLEM = FangsNClaws.id("golem");
     private static final Identifier WARDEN = Identifier.withDefaultNamespace("warden");
@@ -35,18 +40,29 @@ final class ExpeditionDraw {
         ),
         new Candidate(
             DARK,
-            NORMAL,
+            Difficulties.NORMAL,
             WARDEN,
             new Stats(
-                2.0F,
+                1.6F,
                 0.5F,
-                2.0F,
-                1.15F
+                1.6F,
+                1.1F
             )
         ),
         new Candidate(
             DARK,
             Difficulties.HARD,
+            WARDEN,
+            new Stats(
+                3.0F,
+                0.65F,
+                3.0F,
+                1.2F
+            )
+        ),
+        new Candidate(
+            DARK,
+            Difficulties.EXTREME,
             WARDEN,
             new Stats(
                 4.0F,
@@ -68,18 +84,29 @@ final class ExpeditionDraw {
         ),
         new Candidate(
             TEMPLE,
-            NORMAL,
+            Difficulties.NORMAL,
             RAVAGER,
             new Stats(
-                7.5F,
-                1.25F,
-                7.5F,
-                1.15F
+                5.5F,
+                1.0F,
+                5.5F,
+                1.1F
             )
         ),
         new Candidate(
             TEMPLE,
             Difficulties.HARD,
+            RAVAGER,
+            new Stats(
+                8.5F,
+                1.6F,
+                8.5F,
+                1.2F
+            )
+        ),
+        new Candidate(
+            TEMPLE,
+            Difficulties.EXTREME,
             RAVAGER,
             new Stats(
                 10.0F,
@@ -90,13 +117,167 @@ final class ExpeditionDraw {
         ),
         new Candidate(
             TEMPLE,
-            Difficulties.EXTREME,
+            Difficulties.INSANE,
             RAVAGER,
             new Stats(
                 15.0F,
                 2.5F,
                 10.0F,
                 1.3F
+            )
+        ),
+        new Candidate(
+            DARK,
+            Difficulties.EASY,
+            MUTANT_ENDERMAN,
+            new Stats(
+                1.0F,
+                1.0F,
+                1.0F,
+                1.0F
+            )
+        ),
+        new Candidate(
+            DARK,
+            Difficulties.NORMAL,
+            MUTANT_ENDERMAN,
+            new Stats(
+                3.0F,
+                1.6F,
+                1.0F,
+                1.05F
+            )
+        ),
+        new Candidate(
+            DARK,
+            Difficulties.HARD,
+            MUTANT_ENDERMAN,
+            new Stats(
+                5.0F,
+                2.4F,
+                1.0F,
+                1.05F
+            )
+        ),
+        new Candidate(
+            DARK,
+            Difficulties.EXTREME,
+            MUTANT_ENDERMAN,
+            new Stats(
+                6.0F,
+                3.0F,
+                1.0F,
+                1.1F
+            )
+        ),
+        new Candidate(
+            TEMPLE,
+            Difficulties.EASY,
+            MUTANT_ENDERMAN,
+            new Stats(
+                1.0F,
+                1.0F,
+                1.0F,
+                1.0F
+            )
+        ),
+        new Candidate(
+            TEMPLE,
+            Difficulties.NORMAL,
+            MUTANT_ENDERMAN,
+            new Stats(
+                3.0F,
+                1.6F,
+                1.0F,
+                1.05F
+            )
+        ),
+        new Candidate(
+            TEMPLE,
+            Difficulties.HARD,
+            MUTANT_ENDERMAN,
+            new Stats(
+                5.0F,
+                2.4F,
+                1.0F,
+                1.05F
+            )
+        ),
+        new Candidate(
+            TEMPLE,
+            Difficulties.EXTREME,
+            MUTANT_ENDERMAN,
+            new Stats(
+                6.0F,
+                3.0F,
+                1.0F,
+                1.1F
+            )
+        ),
+        new Candidate(
+            TEMPLE,
+            Difficulties.INSANE,
+            MUTANT_ENDERMAN,
+            new Stats(
+                8.0F,
+                4.0F,
+                1.0F,
+                1.15F
+            )
+        ),
+        new Candidate(
+            TEMPLE,
+            Difficulties.EASY,
+            NETHERMAN,
+            new Stats(
+                1.0F,
+                0.6F,
+                1.0F,
+                1.0F
+            )
+        ),
+        new Candidate(
+            TEMPLE,
+            Difficulties.NORMAL,
+            NETHERMAN,
+            new Stats(
+                1.5F,
+                0.9F,
+                1.0F,
+                1.0F
+            )
+        ),
+        new Candidate(
+            TEMPLE,
+            Difficulties.HARD,
+            NETHERMAN,
+            new Stats(
+                2.1F,
+                1.2F,
+                1.0F,
+                1.0F
+            )
+        ),
+        new Candidate(
+            TEMPLE,
+            Difficulties.EXTREME,
+            NETHERMAN,
+            new Stats(
+                2.5F,
+                1.4F,
+                1.0F,
+                1.0F
+            )
+        ),
+        new Candidate(
+            TEMPLE,
+            Difficulties.INSANE,
+            NETHERMAN,
+            new Stats(
+                3.5F,
+                1.9F,
+                1.0F,
+                1.0F
             )
         )
     );
@@ -179,6 +360,7 @@ final class ExpeditionDraw {
         double total = pool.stream()
             .mapToDouble(candidate -> weight(
                 candidate,
+                pool,
                 group,
                 progress
             ))
@@ -188,6 +370,7 @@ final class ExpeditionDraw {
         for (Candidate candidate : pool) {
             roll -= weight(
                 candidate,
+                pool,
                 group,
                 progress
             );
@@ -217,17 +400,20 @@ final class ExpeditionDraw {
             )
             && MobSets.has(
                 drawn.dungeon(),
+                drawn.boss(),
                 unfinished.mobs()
             );
 
         return kept ? unfinished.mobs() : MobSets.draw(
             drawn.dungeon(),
+            drawn.boss(),
             random
         );
     }
 
     private static double weight(
         Candidate candidate,
+        List<Candidate> pool,
         Collection<UUID> group,
         ExpeditionProgress progress
     ) {
@@ -237,7 +423,11 @@ final class ExpeditionDraw {
                 candidate.boss()
             ) > 0);
 
-        return beaten ? 1.0 : FeaturesConfig.get().newBossWeight;
+        long places = pool.stream()
+            .filter(other -> other.boss().equals(candidate.boss()))
+            .count();
+
+        return (beaten ? 1.0 : FeaturesConfig.get().newBossWeight) / places;
     }
 
     record Stats(

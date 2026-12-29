@@ -92,9 +92,9 @@
         "right": {
           "type": "minecraft:gradient",
           "axis": "y",
-          "from_coordinate": 151,
+          "from_coordinate": 147,
           "from_value": -1.0,
-          "to_coordinate": 156,
+          "to_coordinate": 152,
           "to_value": 5.0
         }
       },
@@ -111,9 +111,9 @@
     "left": {
       "type": "minecraft:gradient",
       "axis": "y",
-      "from_coordinate": -127,
-      "from_value": 3.0,
-      "to_coordinate": -119,
+      "from_coordinate": -249,
+      "from_value": 4.0,
+      "to_coordinate": -239,
       "to_value": -1.0
     },
     "right": {

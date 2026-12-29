@@ -21,7 +21,6 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
-// Doubles health, raises damage and adds a second loot roll to the hostile Mutant Monsters mobs that first load in the dungeon.
 public final class MutantBuffs {
 
     private static final String NAMESPACE = "mutantmonsters";
@@ -39,7 +38,7 @@ public final class MutantBuffs {
         ServerLivingEntityEvents.AFTER_DEATH.register(MutantBuffs::onDeath);
     }
 
-    private static boolean isMutant(Entity entity) {
+    static boolean isMutant(Entity entity) {
         Identifier key = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
         return key.getNamespace().equals(NAMESPACE) && MUTANTS.contains(key.getPath());
     }

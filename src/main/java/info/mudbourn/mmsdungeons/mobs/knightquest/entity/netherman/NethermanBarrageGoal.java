@@ -12,7 +12,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
-// Ten quick teleports around the target, each leaving lava underfoot or a projectile charge overhead.
 public class NethermanBarrageGoal extends Goal {
 
     public enum Kind {
@@ -88,7 +87,7 @@ public class NethermanBarrageGoal extends Goal {
             double angle = random.nextDouble() * 2.0 * Math.PI;
             double range = MIN_RANGE + random.nextDouble() * (MAX_RANGE - MIN_RANGE);
             Vec3 spot = NethermanSpots.standingSpot(
-                level,
+                this.netherman,
                 this.netherman,
                 target.getX() + Math.cos(angle) * range,
                 target.getY() + 2.0,

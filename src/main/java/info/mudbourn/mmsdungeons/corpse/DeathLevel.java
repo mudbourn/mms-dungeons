@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import fr.factionbedrock.aerialhell.Registry.Worldgen.AerialHellDimensions;
 import info.mudbourn.mmsdungeons.config.FeaturesConfig;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
+import info.mudbourn.mmsdungeons.expedition.Difficulties;
 import info.mudbourn.mmsdungeons.expedition.Expeditions;
 import java.util.Locale;
 import net.dungeonz.init.DimensionInit;
@@ -19,27 +20,27 @@ public enum DeathLevel implements StringRepresentable {
     SAFE(
         "sanctuary",
         DungeonDimension.SANCTUARY_BOTTOM,
-        150
+        DungeonDimension.TOP
     ),
     EASY(
         "deep",
-        0,
+        DungeonDimension.PERICULUM_TOP + 1,
         DungeonDimension.SANCTUARY_BOTTOM - 1
     ),
     NORMAL(
         "upper",
-        -42,
-        -1
+        DungeonDimension.MIDDLE_TOP + 1,
+        DungeonDimension.PERICULUM_TOP
     ),
     HARD(
         "middle",
-        -85,
-        -43
+        DungeonDimension.LOWEST_TOP + 1,
+        DungeonDimension.MIDDLE_TOP
     ),
     EXTREME(
         "lowest",
-        -128,
-        -86
+        DungeonDimension.BOTTOM,
+        DungeonDimension.LOWEST_TOP
     );
 
     static final Codec<DeathLevel> CODEC = StringRepresentable.fromEnum(DeathLevel::values);
@@ -93,10 +94,16 @@ public enum DeathLevel implements StringRepresentable {
     }
 
     private static DeathLevel ofDifficulty(String difficulty) {
-        String name = FeaturesConfig.get().deathDifficultyLevels.getOrDefault(
-            difficulty,
-            difficulty
-        );
+        String name = FeaturesConfig.get().deathDifficultyLevels.get(difficulty);
+
+        if (name == null) {
+            return switch (difficulty) {
+                case Difficulties.EASY -> EASY;
+                case Difficulties.EXTREME -> HARD;
+                case Difficulties.INSANE -> EXTREME;
+                default -> NORMAL;
+            };
+        }
 
         for (DeathLevel level : values()) {
             if (level.getSerializedName().equalsIgnoreCase(name)) {

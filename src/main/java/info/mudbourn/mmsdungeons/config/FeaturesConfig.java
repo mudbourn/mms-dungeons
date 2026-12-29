@@ -42,10 +42,23 @@ public final class FeaturesConfig {
     public double newBossWeight = 3.0;
     public double unfinishedHours = 24.0;
     public double healthPerExtraPlayer = 0.35;
-    public double mimicShareEasy = 1.0 / 12.0;
-    public double mimicShareNormal = 1.0 / 8.0;
-    public double mimicShareHard = 1.0 / 6.0;
-    public double mimicShareExtreme = 1.0 / 4.0;
+    public double soloHealthShare = 0.5;
+    public double soloArmorShare = 0.3;
+    public double soloDamageShare = 0.3;
+    public double damageSharePerExtraPlayer = 0.175;
+    public double mimicShareD = 1.0 / 12.0;
+    public double mimicShareC = 1.0 / 9.0;
+    public double mimicShareB = 1.0 / 7.0;
+    public double mimicShareA = 1.0 / 6.0;
+    public double mimicShareS = 1.0 / 4.0;
+    public int rankMarks = 4;
+    public double raisedBookChanceB = 0.15;
+    public double raisedBookChanceA = 0.35;
+    public double raisedBookChanceS = 0.7;
+    public double raisedBookTopShareB = 0.1;
+    public double raisedBookTopShareA = 0.25;
+    public double raisedBookTopShareS = 0.5;
+    public double raisedBookEssentialShare = 0.5;
     public double ghostRange = 24.0;
     public int ghostRechargeSeconds = 30;
     public double deathFoundShareEasy = 0.2;
@@ -111,23 +124,95 @@ public final class FeaturesConfig {
         newBossWeight = Math.max(1.0, newBossWeight);
         unfinishedHours = Math.max(0.0, unfinishedHours);
         healthPerExtraPlayer = Math.max(0.0, healthPerExtraPlayer);
-        mimicShareEasy = Math.clamp(
-            mimicShareEasy,
+        soloHealthShare = Math.clamp(
+            soloHealthShare,
             0.0,
             1.0
         );
-        mimicShareNormal = Math.clamp(
-            mimicShareNormal,
+        soloArmorShare = Math.clamp(
+            soloArmorShare,
             0.0,
             1.0
         );
-        mimicShareHard = Math.clamp(
-            mimicShareHard,
+        soloDamageShare = Math.clamp(
+            soloDamageShare,
             0.0,
             1.0
         );
-        mimicShareExtreme = Math.clamp(
-            mimicShareExtreme,
+        damageSharePerExtraPlayer = Math.max(0.0, damageSharePerExtraPlayer);
+        mimicShareD = Math.clamp(
+            mimicShareD,
+            0.0,
+            1.0
+        );
+
+        mimicShareC = Math.clamp(
+            mimicShareC,
+            0.0,
+            1.0
+        );
+
+        mimicShareB = Math.clamp(
+            mimicShareB,
+            0.0,
+            1.0
+        );
+
+        mimicShareA = Math.clamp(
+            mimicShareA,
+            0.0,
+            1.0
+        );
+
+        mimicShareS = Math.clamp(
+            mimicShareS,
+            0.0,
+            1.0
+        );
+
+        rankMarks = Math.max(
+            1,
+            rankMarks
+        );
+
+        raisedBookChanceB = Math.clamp(
+            raisedBookChanceB,
+            0.0,
+            1.0
+        );
+
+        raisedBookChanceA = Math.clamp(
+            raisedBookChanceA,
+            0.0,
+            1.0
+        );
+
+        raisedBookChanceS = Math.clamp(
+            raisedBookChanceS,
+            0.0,
+            1.0
+        );
+
+        raisedBookTopShareB = Math.clamp(
+            raisedBookTopShareB,
+            0.0,
+            1.0
+        );
+
+        raisedBookTopShareA = Math.clamp(
+            raisedBookTopShareA,
+            0.0,
+            1.0
+        );
+
+        raisedBookTopShareS = Math.clamp(
+            raisedBookTopShareS,
+            0.0,
+            1.0
+        );
+
+        raisedBookEssentialShare = Math.clamp(
+            raisedBookEssentialShare,
             0.0,
             1.0
         );

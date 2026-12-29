@@ -14,14 +14,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
-// Makes wild Useless Reptile dragons stronger the deeper in the dungeon they first load.
 public final class DragonDepth {
 
     private static final String NAMESPACE = "uselessreptile";
     private static final String SCALED_TAG = "mms_dungeons.dragon_scaled";
     private static final double DEEP_BONUS = 0.2;
     private static final double PERICULUM_BONUS = 0.4;
-    // Share of the bonus applied to armour.
     private static final double ARMOR_SHARE = 0.25;
     private static final Identifier ID = MmsDungeons.id("dragon_depth");
 
@@ -32,9 +30,16 @@ public final class DragonDepth {
         ServerEntityEvents.ENTITY_LOAD.register(DragonDepth::onLoad);
     }
 
-    private static void onLoad(Entity entity, ServerLevel level) {
+    static boolean isDragon(Entity entity) {
+        return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals(NAMESPACE);
+    }
+
+    private static void onLoad(
+        Entity entity,
+        ServerLevel level
+    ) {
         if (!(entity instanceof Mob mob)
-            || !BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals(NAMESPACE)
+            || !isDragon(entity)
             || !DungeonDimension.isDungeon(level)
             || entity instanceof OwnableEntity owned && owned.getOwnerReference() != null
             || !entity.addTag(SCALED_TAG)) {
@@ -45,9 +50,24 @@ public final class DragonDepth {
         if (bonus == 0.0) {
             return;
         }
-        scale(mob, Attributes.MAX_HEALTH, bonus);
-        scale(mob, Attributes.ATTACK_DAMAGE, bonus);
-        scale(mob, Attributes.ARMOR, bonus * ARMOR_SHARE);
+        scale(
+            mob,
+            Attributes.MAX_HEALTH,
+            Math.max(
+                bonus,
+                DepthBuffs.health(y)
+            )
+        );
+        scale(
+            mob,
+            Attributes.ATTACK_DAMAGE,
+            bonus
+        );
+        scale(
+            mob,
+            Attributes.ARMOR,
+            bonus * ARMOR_SHARE
+        );
         mob.setHealth(mob.getMaxHealth());
     }
 

@@ -12,6 +12,7 @@ import info.mudbourn.mmsdungeons.mobs.factions.FactionCover;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionFear;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionGear;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionOrigin;
+import info.mudbourn.mmsdungeons.mobs.factions.FactionRestrictions;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionSpawns;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionWarbands;
 import info.mudbourn.mmsdungeons.mobs.factions.FactionSupplies;
@@ -1466,7 +1467,7 @@ public class FactionMember extends Monster implements RangedAttackMob, FeudAware
             this.softLanding = true;
         }
         this.powers.setShellPotions(input.getIntOr("ShellPotions", 0));
-        this.sidearm = input.read("Sidearm", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        this.sidearm = input.read("Sidearm", ItemStack.OPTIONAL_CODEC).filter(FactionRestrictions::allowed).orElse(ItemStack.EMPTY);
         this.stowedMelee = input.read("StowedMelee", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         input.read("StowedForTool", ItemStack.OPTIONAL_CODEC).ifPresent(stowed -> {
             this.stowedForTool = stowed;

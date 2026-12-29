@@ -154,29 +154,25 @@ final class ExpeditionEntry {
     }
 
     static Component lockedReason(
+        ServerPlayer player,
         Guild guild,
         String difficulty
     ) {
-        if (Difficulties.unlocked(
-            guild,
-            difficulty
-        )) {
-            return null;
-        }
-
         if (guild.isPublic) {
-            return Expeditions.text("locked.public");
+            return difficulty.equals(Difficulties.EASY) ? null : Expeditions.text("locked.public");
         }
 
-        String needed = Difficulties.ORDER.get(Math.max(
-            0,
-            Difficulties.ORDER.indexOf(difficulty) - 1
-        ));
+        RunResult.Tier needed = GuildsmanRanks.needed(difficulty);
 
-        return Expeditions.text(
-            "locked.clear",
-            Expeditions.difficultyName(needed)
-        );
+        return GuildsmanRanks.reached(
+            player,
+            needed
+        )
+            ? null
+            : Expeditions.text(
+                "locked.rank",
+                needed.label()
+            );
     }
 
     static Component startProblem(
@@ -217,6 +213,7 @@ final class ExpeditionEntry {
         }
 
         Component locked = lockedReason(
+            starter,
             guild,
             difficulty
         );
@@ -238,7 +235,18 @@ final class ExpeditionEntry {
         List<ServerPlayer> group,
         String difficulty
     ) {
-        if (difficulty.equals(Difficulties.EXTREME)) {
+        for (ServerPlayer member : group) {
+            Component rank = GuildsmanRanks.problem(
+                member,
+                difficulty
+            );
+
+            if (rank != null) {
+                return rank;
+            }
+        }
+
+        if (difficulty.equals(Difficulties.INSANE)) {
             for (ServerPlayer member : group) {
                 if (!ExpeditionProgress.get(member.level().getServer()).beatenChainedGod(member.getUUID())) {
                     return Expeditions.text(
@@ -519,7 +527,16 @@ final class ExpeditionEntry {
             return waiting;
         }
 
-        if (run.difficulty.equals(Difficulties.EXTREME)
+        Component rank = GuildsmanRanks.problem(
+            member,
+            run.difficulty
+        );
+
+        if (rank != null) {
+            return rank;
+        }
+
+        if (run.difficulty.equals(Difficulties.INSANE)
             && !ExpeditionProgress.get(member.level().getServer()).beatenChainedGod(member.getUUID())) {
             return Expeditions.text(
                 "problem.chained_god",
@@ -825,7 +842,16 @@ final class ExpeditionEntry {
             );
         }
 
-        if (run.difficulty.equals(Difficulties.EXTREME)
+        Component rank = GuildsmanRanks.problem(
+            player,
+            run.difficulty
+        );
+
+        if (rank != null) {
+            return rank;
+        }
+
+        if (run.difficulty.equals(Difficulties.INSANE)
             && !ExpeditionProgress.get(player.level().getServer()).beatenChainedGod(player.getUUID())) {
             return Expeditions.text(
                 "problem.chained_god",

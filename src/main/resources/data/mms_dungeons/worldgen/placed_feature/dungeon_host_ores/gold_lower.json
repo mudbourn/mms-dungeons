@@ -5,7 +5,7 @@
       "type": "minecraft:count",
       "count": {
         "type": "minecraft:uniform",
-        "max_inclusive": 2,
+        "max_inclusive": 4,
         "min_inclusive": 0
       }
     },
@@ -17,10 +17,10 @@
       "height": {
         "type": "minecraft:trapezoid",
         "max_inclusive": {
-          "absolute": -64
+          "absolute": -128
         },
         "min_inclusive": {
-          "absolute": -128
+          "absolute": -248
         }
       }
     },

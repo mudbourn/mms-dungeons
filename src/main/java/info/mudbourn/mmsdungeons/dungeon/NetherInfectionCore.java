@@ -81,7 +81,7 @@ public final class NetherInfectionCore implements Feature {
     private static final int CORE_HEADROOM = 4;
     private static final int CORE_EDGE_MARGIN = 4;
     private static final int COLUMN_ATTEMPTS = 8;
-    private static final int BEDROCK_CLEARANCE = 8;
+    private static final int BEDROCK_CLEARANCE = 16;
 
     public static void register() {
         Registry.register(BuiltInRegistries.FEATURE_TYPE, MmsDungeons.id("nether_infection_core"), CODEC);

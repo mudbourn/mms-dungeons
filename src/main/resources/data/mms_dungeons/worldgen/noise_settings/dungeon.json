@@ -5,8 +5,8 @@
   "legacy_random_source": false,
   "material_rule": "mms_dungeons:dungeon",
   "noise": {
-    "min_y": -128,
-    "height": 288
+    "min_y": -256,
+    "height": 416
   },
   "noise_router": {
     "chunk_surface_level": 0.0,
@@ -16,9 +16,9 @@
       "left": {
         "type": "minecraft:gradient",
         "axis": "y",
-        "from_coordinate": 157,
+        "from_coordinate": 151,
         "from_value": 0.1,
-        "to_coordinate": -128,
+        "to_coordinate": -134,
         "to_value": 1.35
       },
       "right": {
@@ -44,7 +44,7 @@
     "temperature": "mms_dungeons:periculum_temperature",
     "vegetation": "mms_dungeons:periculum_vegetation"
   },
-  "sea_level": -128,
+  "sea_level": -256,
   "spawn_target": [],
   "aquifers": {
     "barrier": {
@@ -73,9 +73,9 @@
                 "left": {
                   "type": "minecraft:gradient",
                   "axis": "y",
-                  "from_coordinate": 157,
+                  "from_coordinate": 151,
                   "from_value": 0.1,
-                  "to_coordinate": -128,
+                  "to_coordinate": -134,
                   "to_value": 1.35
                 },
                 "right": {

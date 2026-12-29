@@ -101,6 +101,7 @@ public record GuildMenuPayload(
     public record Member(
         String name,
         GuildRank rank,
+        int tier,
         boolean online,
         long quota,
         long handed,
@@ -112,6 +113,8 @@ public record GuildMenuPayload(
             Member::name,
             RANK_CODEC,
             Member::rank,
+            ByteBufCodecs.VAR_INT,
+            Member::tier,
             ByteBufCodecs.BOOL,
             Member::online,
             ByteBufCodecs.VAR_LONG,

@@ -1,0 +1,116 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:knockback",
+    "minecraft:punch",
+    "minecraft:sweeping_edge",
+    "minecraft:fire_aspect",
+    "minecraft:thorns",
+    "minecraft:wind_burst",
+    "minecraft:lunge",
+    "minecraft:depth_strider",
+    "minecraft:soul_speed",
+    "minecraft:swift_sneak",
+    "minecraft:looting",
+    "minecraft:fortune",
+    "minecraft:unbreaking",
+    "minecraft:respiration",
+    "minecraft:loyalty",
+    "minecraft:riptide",
+    "minecraft:lure",
+    "minecraft:luck_of_the_sea",
+    "minecraft:frost_walker",
+    {
+      "id": "minecraft:soul_fire_aspect",
+      "required": false
+    },
+    {
+      "id": "weaponsexpanded:cleaving",
+      "required": false
+    },
+    {
+      "id": "weaponsexpanded:frostbite",
+      "required": false
+    },
+    {
+      "id": "weaponsexpanded:withering",
+      "required": false
+    },
+    {
+      "id": "weaponsexpanded:polluting",
+      "required": false
+    },
+    {
+      "id": "weaponsexpanded:capacity",
+      "required": false
+    },
+    {
+      "id": "nekomasfixed:leeching",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:backstabbing",
+      "required": false
+    },
+    {
+      "id": "fangs_n_claws:critical_backstab",
+      "required": false
+    },
+    {
+      "id": "fangs_n_claws:quick_killer",
+      "required": false
+    },
+    {
+      "id": "combat_roll:multi_roll",
+      "required": false
+    },
+    {
+      "id": "kobolds:prospector",
+      "required": false
+    },
+    {
+      "id": "frostiful:enervation",
+      "required": false
+    },
+    {
+      "id": "frostiful:ice_breaker",
+      "required": false
+    },
+    {
+      "id": "frostiful:ice_speed",
+      "required": false
+    },
+    {
+      "id": "nova_structures:gravity",
+      "required": false
+    },
+    {
+      "id": "nova_structures:spiteful",
+      "required": false
+    },
+    {
+      "id": "nova_structures:traveler",
+      "required": false
+    },
+    {
+      "id": "nova_structures:swift_soar",
+      "required": false
+    },
+    {
+      "id": "mob-ai-tweaks:blasting_impression",
+      "required": false
+    },
+    {
+      "id": "mob-ai-tweaks:whispering_edge",
+      "required": false
+    },
+    {
+      "id": "enderscape:resonance",
+      "required": false
+    },
+    {
+      "id": "enderscape:stun_burst",
+      "required": false
+    }
+  ]
+}

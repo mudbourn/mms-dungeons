@@ -304,6 +304,7 @@ final class RunScoring {
             );
 
             run.tally.ranked = guild != null && !guild.isPublic && members.stream().anyMatch(guild::has);
+            run.tally.credit(members);
         }
 
         static void settle(
@@ -328,6 +329,12 @@ final class RunScoring {
             );
 
             report(
+                server,
+                run,
+                result
+            );
+
+            GuildsmanRanks.award(
                 server,
                 run,
                 result

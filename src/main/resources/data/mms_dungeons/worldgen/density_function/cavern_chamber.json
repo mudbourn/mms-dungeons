@@ -1,7 +1,7 @@
 {
   "type": "mms_dungeons:cavern_disc",
   "radius": 44.0,
-  "bottom": -117,
-  "top": -85,
+  "bottom": -239,
+  "top": -207,
   "rounding": 16.0
 }

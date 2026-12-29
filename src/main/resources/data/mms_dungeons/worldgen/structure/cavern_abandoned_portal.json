@@ -7,10 +7,10 @@
   "start_height": {
     "type": "minecraft:uniform",
     "min_inclusive": {
-      "absolute": -111
+      "absolute": -233
     },
     "max_inclusive": {
-      "absolute": -110
+      "absolute": -232
     }
   },
   "start_pool": "mms_dungeons:cavern_portal",

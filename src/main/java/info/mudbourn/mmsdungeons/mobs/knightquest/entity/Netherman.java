@@ -45,7 +45,6 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-// The Netherman: a boss that changes form at two-thirds and one-third health, casting a new set of attacks in each.
 public class Netherman extends Monster {
 
     public static final int SWITCH_2_TICKS = 130;
@@ -139,7 +138,6 @@ public class Netherman extends Monster {
         return this.entityData.get(SWITCH_3);
     }
 
-    // Whether the given phase is current and its form switch has finished.
     public boolean isFormReady(int phase) {
         return switch (phase) {
             case 1 -> this.getPhase() == 1;
@@ -148,7 +146,6 @@ public class Netherman extends Monster {
         };
     }
 
-    // Whether any phase is current and not mid-switch.
     public boolean isSettled() {
         return this.isFormReady(1) || this.isFormReady(2) || this.isFormReady(3);
     }
@@ -157,7 +154,6 @@ public class Netherman extends Monster {
         return this.searching;
     }
 
-    // Holds the boss in place for a cast, with the animation of the given action.
     public void beginAction(int action) {
         this.rooted = true;
         this.actionTicks = 0;
@@ -165,14 +161,19 @@ public class Netherman extends Monster {
     }
 
     public void teleportNear(LivingEntity target, double minRange, double maxRange) {
-        Vec3 spot = NethermanSpots.ringSpot(this.level(), this, target, minRange, maxRange);
+        Vec3 spot = NethermanSpots.ringSpot(
+            this,
+            this,
+            target,
+            minRange,
+            maxRange
+        );
         if (spot != null) {
             NethermanSpots.teleport(this, spot);
             this.getNavigation().stop();
         }
     }
 
-    // Turns a plain solid block to lava for a few seconds, then back.
     public void placeTempLava(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (state.hasBlockEntity() || state.isAir() || !state.isSolid() || state.getDestroySpeed(level, pos) < 0.0f) {
@@ -322,7 +323,7 @@ public class Netherman extends Monster {
 
     private void teleportAway(ServerLevel level) {
         Vec3 spot = NethermanSpots.standingSpot(
-            level,
+            this,
             this,
             this.getX() + (this.random.nextDouble() - 0.5) * 2.0 * HIT_TELEPORT_RANGE,
             this.getY() + this.random.nextInt(16),

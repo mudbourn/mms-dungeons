@@ -18,6 +18,7 @@ public final class Grades {
                 case 1 -> 2;
                 case 2 -> 4;
                 case 3 -> 8;
+                case 4 -> 16;
                 default -> 0;
             };
 
@@ -72,7 +73,7 @@ public final class Grades {
             guild,
             next.clear
         )) {
-            text += " and a clear of " + next.clear + " or harder";
+            text += " and a clear of " + Difficulties.tier(next.clear).name() + " tier or higher";
         }
 
         return text + ".";

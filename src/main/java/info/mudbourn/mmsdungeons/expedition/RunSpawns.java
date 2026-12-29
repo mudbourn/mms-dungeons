@@ -18,6 +18,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -30,11 +31,13 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -259,10 +262,11 @@ public final class RunSpawns {
         FeaturesConfig config = FeaturesConfig.get();
 
         return switch (difficulty) {
-            case Difficulties.EASY -> config.mimicShareEasy;
-            case Difficulties.HARD -> config.mimicShareHard;
-            case Difficulties.EXTREME -> config.mimicShareExtreme;
-            default -> config.mimicShareNormal;
+            case Difficulties.NORMAL -> config.mimicShareC;
+            case Difficulties.HARD -> config.mimicShareB;
+            case Difficulties.EXTREME -> config.mimicShareA;
+            case Difficulties.INSANE -> config.mimicShareS;
+            default -> config.mimicShareD;
         };
     }
 
@@ -284,8 +288,8 @@ public final class RunSpawns {
             && !(entity instanceof OwnableEntity pet && pet.getOwnerReference() != null);
     }
 
-    public static boolean inDungeon(Mob mob) {
-        return mob.level() instanceof ServerLevel level && ExpeditionPlots.level(level.getServer()) == level;
+    public static boolean inDungeon(Entity entity) {
+        return entity.level() instanceof ServerLevel level && ExpeditionPlots.level(level.getServer()) == level;
     }
 
     private static boolean settled(
@@ -367,7 +371,9 @@ public final class RunSpawns {
         String difficulty,
         Runnable multiply
     ) {
-        if (runFor(mob) == null) {
+        ExpeditionData.Run run = runFor(mob);
+
+        if (run == null) {
             multiply.run();
 
             return;
@@ -386,6 +392,7 @@ public final class RunSpawns {
             1.0,
             FULL_BUFF_HEALTH / health
         );
+        double damageShare = share * groupDamageShare(run);
 
         multiply.run();
 
@@ -393,14 +400,20 @@ public final class RunSpawns {
             mob,
             Attributes.MAX_HEALTH,
             health,
-            share
+            share * smallGroupShare(
+                run,
+                FeaturesConfig.get().soloHealthShare
+            )
         );
 
         taper(
             mob,
             Attributes.ARMOR,
             armor,
-            share
+            MobSets.keepsArmor(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType())) ? 0.0 : share * smallGroupShare(
+                run,
+                FeaturesConfig.get().soloArmorShare
+            )
         );
 
         if (damage > 0.0) {
@@ -408,13 +421,13 @@ public final class RunSpawns {
                 mob,
                 Attributes.ATTACK_DAMAGE,
                 damage,
-                share
+                damageShare
             );
         } else {
             setBase(
                 mob,
                 Attributes.ATTACK_DAMAGE,
-                heldDamage(mob) * share * (dungeon.getDifficultyMobDamageModificatorMap().getOrDefault(
+                heldDamage(mob) * damageShare * (dungeon.getDifficultyMobDamageModificatorMap().getOrDefault(
                     difficulty,
                     1.0F
                 ) - 1.0)
@@ -495,7 +508,7 @@ public final class RunSpawns {
         scale(
             mob,
             Attributes.ATTACK_DAMAGE,
-            stats.damage()
+            stats.damage() > 1.0 ? 1.0 + (stats.damage() - 1.0) * groupDamageShare(run) : stats.damage()
         );
 
         scale(
@@ -515,6 +528,25 @@ public final class RunSpawns {
         return true;
     }
 
+    private static double smallGroupShare(
+        ExpeditionData.Run run,
+        double solo
+    ) {
+        return Math.min(
+            1.0,
+            solo + (1.0 - solo) / 2.0 * Math.max(0, run.entered.size() - 1)
+        );
+    }
+
+    private static double groupDamageShare(ExpeditionData.Run run) {
+        FeaturesConfig config = FeaturesConfig.get();
+
+        return Math.min(
+            1.0,
+            config.soloDamageShare + config.damageSharePerExtraPlayer * Math.max(0, run.entered.size() - 1)
+        );
+    }
+
     public static void scaleForGroup(Mob mob) {
         ExpeditionData.Run run = runFor(mob);
 
@@ -531,8 +563,79 @@ public final class RunSpawns {
         mob.setHealth(mob.getMaxHealth());
     }
 
-    private static ExpeditionData.Run runFor(Mob mob) {
-        return Expeditions.data() != null && inDungeon(mob) ? Expeditions.data().runAt(ExpeditionPlots.indexCovering(mob.blockPosition())) : null;
+    public static boolean mayTeleport(
+        Mob mob,
+        BlockPos asked
+    ) {
+        if (!(mob.level() instanceof ServerLevel level)) {
+            return true;
+        }
+
+        ExpeditionData.Run run = runFor(mob);
+
+        if (run == null) {
+            return true;
+        }
+
+        BlockPos.MutableBlockPos landing = asked.mutable();
+
+        while (landing.getY() > level.getMinY() && !level.getBlockState(landing.below()).is(BlockTags.BLOCKS_MOTION)) {
+            landing.move(Direction.DOWN);
+        }
+
+        return sameRoom(
+            run,
+            mob.blockPosition(),
+            landing
+        ) && (roofed(
+            level,
+            landing
+        ) || !roofed(
+            level,
+            mob.blockPosition()
+        ));
+    }
+
+    public static boolean mayAttach(
+        Mob mob,
+        BlockPos pos
+    ) {
+        ExpeditionData.Run run = mob.level() instanceof ServerLevel ? runFor(mob) : null;
+
+        return run == null || sameRoom(
+            run,
+            mob.blockPosition(),
+            pos
+        ) && (roofed(
+            mob.level(),
+            pos
+        ) || !roofed(
+            mob.level(),
+            mob.blockPosition()
+        ));
+    }
+
+    private static boolean sameRoom(
+        ExpeditionData.Run run,
+        BlockPos from,
+        BlockPos to
+    ) {
+        return run.rooms.stream().anyMatch(room -> room.isInside(from) && room.isInside(to));
+    }
+
+    private static boolean roofed(
+        Level level,
+        BlockPos pos
+    ) {
+        return pos.getY() < level.getHeight(
+            Heightmap.Types.MOTION_BLOCKING,
+            pos.getX(),
+            pos.getZ()
+        );
+    }
+
+    static ExpeditionData.Run runFor(Entity entity) {
+        return Expeditions.data() != null && inDungeon(entity) ? Expeditions.data().runAt(ExpeditionPlots.indexCovering(entity.blockPosition())) : null;
     }
 
     private static void scale(

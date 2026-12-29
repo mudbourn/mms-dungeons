@@ -26,12 +26,20 @@ public final class LocatorRegions {
     public static final int PERICULUM = 2;
     public static final int ALL = 7;
 
-    private static final int[] BAND_MIN = {81, 0, -128};
-    private static final int[] BAND_MAX = {156, 80, -1};
+    private static final int[] BAND_MIN = {
+        DungeonDimension.SANCTUARY_BOTTOM,
+        DungeonDimension.PERICULUM_TOP + 1,
+        DungeonDimension.BOTTOM
+    };
+    private static final int[] BAND_MAX = {
+        DungeonDimension.TOP,
+        DungeonDimension.SANCTUARY_BOTTOM - 1,
+        DungeonDimension.PERICULUM_TOP
+    };
     private static final int[][] SAMPLE_Y = {
-        {90, 120, 150},
-        {10, 30, 50, 70},
-        {-10, -40, -70, -100, -120}
+        {80, 110, 140},
+        {0, 20, 40, 60},
+        {-20, -50, -80, -110, -140, -170, -200, -230}
     };
     private static final int GRID_RADIUS = 2048;
     private static final int GRID_STEP = 128;

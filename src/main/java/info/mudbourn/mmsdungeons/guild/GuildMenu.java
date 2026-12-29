@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.guild;
 
 import info.mudbourn.mmsdungeons.config.GuildsConfig;
+import info.mudbourn.mmsdungeons.expedition.GuildsmanRanks;
 import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import info.mudbourn.mmsdungeons.net.BoardNoticePayload;
 import info.mudbourn.mmsdungeons.net.GuildMenuActionPayload;
@@ -148,6 +149,10 @@ final class GuildMenu {
             own.members.forEach(member -> members.add(new GuildMenuPayload.Member(
                 Guilds.nameOf(member),
                 own.rank(member),
+                GuildsmanRanks.of(
+                    server,
+                    member
+                ).rank(),
                 server.getPlayerList().getPlayer(member) != null,
                 quota(
                     own,

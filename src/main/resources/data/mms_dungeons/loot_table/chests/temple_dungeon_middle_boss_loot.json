@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "dungeonz:chests/temple_dungeon_normal_boss_loot",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "dungeonz:chests/temple_dungeon_hard_boss_loot",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

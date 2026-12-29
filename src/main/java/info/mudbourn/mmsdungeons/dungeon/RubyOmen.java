@@ -42,8 +42,8 @@ public final class RubyOmen implements Feature {
     );
     private static final double INNER_RADIUS = 48.0;
     private static final double OUTER_RADIUS = 176.0;
-    private static final int MIN_Y = -122;
-    private static final int MAX_Y = -70;
+    private static final int MIN_Y = -244;
+    private static final int MAX_Y = -192;
     private static final int ATTEMPTS = 96;
     private static final int MAX_SEAMS = 3;
     private static final int SEAM_REACH = 2;

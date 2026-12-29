@@ -25,7 +25,9 @@ public final class RegionNotices {
     private enum Region {
         SANCTUARY("The Sanctuary Region", 0x5FD35F, "sanctuary_enter"),
         DEEP("The Deep Region", 0xF2D43A, "deep_enter"),
-        PERICULUM("The Periculum Region", 0xF0892A, "periculum_enter");
+        PERICULUM("The Periculum Region", 0xF0892A, "periculum_enter"),
+        ZERSETZUNG("The Zersetzung Region", 0xE0622A, "zersetzung_enter"),
+        IFRIT("The Ifrit Region", 0xC0302A, "ifrit_enter");
 
         final String title;
         final int color;
@@ -60,7 +62,13 @@ public final class RegionNotices {
     public static void register() {
         PayloadTypeRegistry.clientboundPlay().register(RegionNoticePayload.TYPE, RegionNoticePayload.CODEC);
         for (Region region : Region.values()) {
-            Registry.register(BuiltInRegistries.SOUND_EVENT, region.sound.location(), region.sound);
+            if (!BuiltInRegistries.SOUND_EVENT.containsKey(region.sound.location())) {
+                Registry.register(
+                    BuiltInRegistries.SOUND_EVENT,
+                    region.sound.location(),
+                    region.sound
+                );
+            }
         }
         ServerTickEvents.END_SERVER_TICK.register(RegionNotices::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.player.getUUID()));
@@ -131,18 +139,15 @@ public final class RegionNotices {
         if (!DungeonDimension.isDungeon(player.level())) {
             return null;
         }
-        int y = player.blockPosition().getY();
-        if (y >= DungeonDimension.SANCTUARY_BOTTOM) {
-            return Region.SANCTUARY;
-        }
-        return y <= DungeonDimension.PERICULUM_TOP ? Region.PERICULUM : Region.DEEP;
+
+        return Region.values()[DungeonDimension.region(player.getBlockY())];
     }
 
     private static void announce(ServerPlayer player, Region region) {
         ServerPlayNetworking.send(player, new RegionNoticePayload(region.title, region.color));
         PlayerSounds.play(
             player,
-            BuiltInRegistries.SOUND_EVENT.wrapAsHolder(region.sound),
+            BuiltInRegistries.SOUND_EVENT.wrapAsHolder(BuiltInRegistries.SOUND_EVENT.getValue(region.sound.location())),
             SoundSource.MASTER,
             1.0F,
             1.0F

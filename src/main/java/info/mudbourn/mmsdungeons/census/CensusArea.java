@@ -42,8 +42,18 @@ public record CensusArea(
             ),
             new Band(
                 "Periculum",
-                level.getMinY(),
+                DungeonDimension.MIDDLE_TOP + 1,
                 DungeonDimension.PERICULUM_TOP
+            ),
+            new Band(
+                "Zersetzung",
+                DungeonDimension.LOWEST_TOP + 1,
+                DungeonDimension.MIDDLE_TOP
+            ),
+            new Band(
+                "Ifrit",
+                level.getMinY(),
+                DungeonDimension.LOWEST_TOP
             )
         );
     }

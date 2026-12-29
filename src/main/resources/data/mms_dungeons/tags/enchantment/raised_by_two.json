@@ -1,0 +1,123 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:sharpness",
+    "minecraft:smite",
+    "minecraft:bane_of_arthropods",
+    "minecraft:impaling",
+    "minecraft:density",
+    "minecraft:breach",
+    "minecraft:power",
+    "minecraft:piercing",
+    "minecraft:protection",
+    "minecraft:fire_protection",
+    "minecraft:blast_protection",
+    "minecraft:projectile_protection",
+    "minecraft:feather_falling",
+    "minecraft:efficiency",
+    {
+      "id": "basicweapons:might",
+      "required": false
+    },
+    {
+      "id": "spell_power:magic_protection",
+      "required": false
+    },
+    {
+      "id": "weaponsexpanded:ends_bane",
+      "required": false
+    },
+    {
+      "id": "weaponsexpanded:nethers_scourge",
+      "required": false
+    },
+    {
+      "id": "nova_structures:aerials_bane",
+      "required": false
+    },
+    {
+      "id": "nova_structures:illagers_bane",
+      "required": false
+    },
+    {
+      "id": "nova_structures:power",
+      "required": false
+    },
+    {
+      "id": "nova_structures:piercing",
+      "required": false
+    },
+    {
+      "id": "nova_structures:outreach",
+      "required": false
+    },
+    {
+      "id": "spell_power:spell_power",
+      "required": false
+    },
+    {
+      "id": "spell_power:sunfire",
+      "required": false
+    },
+    {
+      "id": "spell_power:soulfrost",
+      "required": false
+    },
+    {
+      "id": "spell_power:energize",
+      "required": false
+    },
+    {
+      "id": "spell_power:critical_chance",
+      "required": false
+    },
+    {
+      "id": "spell_power:critical_damage",
+      "required": false
+    },
+    {
+      "id": "spell_power:haste",
+      "required": false
+    },
+    {
+      "id": "critical_strike:chance",
+      "required": false
+    },
+    {
+      "id": "critical_strike:damage",
+      "required": false
+    },
+    {
+      "id": "combat_roll:acrobat",
+      "required": false
+    },
+    {
+      "id": "combat_roll:longfooted",
+      "required": false
+    },
+    {
+      "id": "mob-ai-tweaks:vorpal_weapon",
+      "required": false
+    },
+    {
+      "id": "mob-ai-tweaks:perfect_parry",
+      "required": false
+    },
+    {
+      "id": "mob-ai-tweaks:after_burner",
+      "required": false
+    },
+    {
+      "id": "fangs_n_claws:scratch",
+      "required": false
+    },
+    {
+      "id": "mms_dungeons:blazing",
+      "required": false
+    },
+    {
+      "id": "origins:water_protection",
+      "required": false
+    }
+  ]
+}

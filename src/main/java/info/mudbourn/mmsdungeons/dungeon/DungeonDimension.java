@@ -15,8 +15,12 @@ public final class DungeonDimension {
         Registries.BIOME,
         MmsDungeons.id("dungeon_caves")
     );
-    public static final int SANCTUARY_BOTTOM = 81;
-    public static final int PERICULUM_TOP = -1;
+    public static final int TOP = 151;
+    public static final int SANCTUARY_BOTTOM = 72;
+    public static final int PERICULUM_TOP = -9;
+    public static final int MIDDLE_TOP = -89;
+    public static final int LOWEST_TOP = -169;
+    public static final int BOTTOM = -248;
 
     private DungeonDimension() {
     }
@@ -26,6 +30,7 @@ public final class DungeonDimension {
         PericulumRules.register();
         RegionNotices.register();
         DepthGear.register();
+        DepthBuffs.register();
         DragonDepth.register();
         MutantBuffs.register();
         DungeonBosses.register();
@@ -57,6 +62,42 @@ public final class DungeonDimension {
             .stream()
             .anyMatch(biome -> biome.is(CAVES));
     }
+
+    // Regions, counted from 0 for the Sanctuary down to 4 for the Ifrit Region //
+
+        public static int region(int y) {
+            if (y >= SANCTUARY_BOTTOM) {
+                return 0;
+            }
+
+            if (y > PERICULUM_TOP) {
+                return 1;
+            }
+
+            if (y > MIDDLE_TOP) {
+                return 2;
+            }
+
+            return y > LOWEST_TOP ? 3 : 4;
+        }
+
+        static int regionTop(int region) {
+            return switch (region) {
+                case 0 -> TOP;
+                case 1 -> SANCTUARY_BOTTOM - 1;
+                case 2 -> PERICULUM_TOP;
+                case 3 -> MIDDLE_TOP;
+                default -> LOWEST_TOP;
+            };
+        }
+
+        static int regionBottom(int region) {
+            return region >= 4
+                ? BOTTOM
+                : regionTop(region + 1) + 1;
+        }
+
+    // END //
 
     public static boolean isPericulum(Level level, BlockPos pos) {
         return isDungeon(level) && pos.getY() <= PERICULUM_TOP;

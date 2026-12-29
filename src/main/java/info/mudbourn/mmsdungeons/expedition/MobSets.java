@@ -16,10 +16,23 @@ import net.minecraft.world.entity.EntityType;
 
 final class MobSets {
 
+    private static final Identifier RUBBLEMITE = Identifier.fromNamespaceAndPath(
+        "enderscape",
+        "rubblemite"
+    );
+
+    static final Identifier MAGMA_CUBE = Identifier.withDefaultNamespace("magma_cube");
+
     private static final Identifier EVIL_BAT = FangsNClaws.id("evil_bat");
     private static final Identifier IMP = FangsNClaws.id("imp");
     private static final Identifier GHOST = FangsNClaws.id("ghost");
     private static final Identifier FIRE_GHOST = FangsNClaws.id("fire_ghost");
+    private static final Map<Identifier, String> BOSS_SETS = Map.of(
+        ExpeditionDraw.MUTANT_ENDERMAN,
+        "ender_invasion",
+        ExpeditionDraw.NETHERMAN,
+        "imps"
+    );
 
     private static final List<Identifier> ROAMING = List.of(
         EVIL_BAT,
@@ -87,8 +100,14 @@ final class MobSets {
         new MobSet(
             "imps",
             List.of(ExpeditionDraw.TEMPLE),
-            List.of(IMP),
-            List.of(FIRE_GHOST),
+            List.of(
+                IMP,
+                MAGMA_CUBE
+            ),
+            List.of(
+                FIRE_GHOST,
+                Identifier.withDefaultNamespace("blaze")
+            ),
             List.of(FangsNClaws.id("hell_ogre")),
             IMP
         ),
@@ -119,6 +138,20 @@ final class MobSets {
             ),
             List.of(Luminous.id("revenant_skeleton")),
             GHOST
+        ),
+        new MobSet(
+            "ender_invasion",
+            List.of(
+                ExpeditionDraw.DARK,
+                ExpeditionDraw.TEMPLE
+            ),
+            List.of(
+                Identifier.withDefaultNamespace("endermite"),
+                RUBBLEMITE
+            ),
+            List.of(Identifier.withDefaultNamespace("shulker")),
+            List.of(Identifier.withDefaultNamespace("enderman")),
+            EVIL_BAT
         )
     );
 
@@ -127,11 +160,14 @@ final class MobSets {
 
     static String draw(
         String dungeon,
+        Identifier boss,
         RandomSource random
     ) {
-        return Util.getRandom(
+        String own = BOSS_SETS.get(boss);
+
+        return own != null ? own : Util.getRandom(
             SETS.stream()
-                .filter(set -> set.dungeons().contains(dungeon))
+                .filter(set -> set.dungeons().contains(dungeon) && !BOSS_SETS.containsValue(set.name()))
                 .toList(),
             random
         ).name();
@@ -139,10 +175,21 @@ final class MobSets {
 
     static boolean has(
         String dungeon,
+        Identifier boss,
         String name
     ) {
-        return SETS.stream()
-            .anyMatch(set -> set.dungeons().contains(dungeon) && set.name().equals(name));
+        String own = BOSS_SETS.get(boss);
+
+        return own != null ? own.equals(name) : SETS.stream()
+            .anyMatch(set -> set.dungeons().contains(dungeon) && !BOSS_SETS.containsValue(name) && set.name().equals(name));
+    }
+
+    static boolean keepsArmor(Identifier id) {
+        return id.equals(RUBBLEMITE) || id.equals(MAGMA_CUBE);
+    }
+
+    static boolean installed(Identifier id) {
+        return BuiltInRegistries.ENTITY_TYPE.containsKey(id);
     }
 
     static Roster roster(ExpeditionData.Run run) {
@@ -178,7 +225,7 @@ final class MobSets {
         RandomSource random
     ) {
         return Util.toShuffledList(
-            tier.stream(),
+            tier.stream().filter(MobSets::installed),
             random
         )
             .stream()
@@ -275,25 +322,30 @@ final class MobSets {
 
         private static Band of(String difficulty) {
             return switch (difficulty) {
-                case Difficulties.EASY -> new Band(
-                    0.9,
-                    0.1,
-                    1
+                case Difficulties.NORMAL -> new Band(
+                    0.7,
+                    0.28,
+                    2
                 );
                 case Difficulties.HARD -> new Band(
+                    0.45,
+                    0.4,
+                    3
+                );
+                case Difficulties.EXTREME -> new Band(
                     0.3,
                     0.45,
                     3
                 );
-                case Difficulties.EXTREME -> new Band(
+                case Difficulties.INSANE -> new Band(
                     0.1,
                     0.45,
                     4
                 );
                 default -> new Band(
-                    0.6,
-                    0.35,
-                    2
+                    0.9,
+                    0.1,
+                    1
                 );
             };
         }

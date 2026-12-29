@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 public record ExpeditionMenuPayload(
     boolean open,
     Optional<Component> notice,
+    Component rank,
     boolean joinable,
     List<Difficulty> difficulties,
     List<Member> party,
@@ -44,6 +45,11 @@ public record ExpeditionMenuPayload(
             notice
         );
 
+        ComponentSerialization.TRUSTED_STREAM_CODEC.encode(
+            buffer,
+            rank
+        );
+
         buffer.writeBoolean(joinable);
 
         Difficulty.CODEC.apply(ByteBufCodecs.list()).encode(
@@ -71,6 +77,7 @@ public record ExpeditionMenuPayload(
         return new ExpeditionMenuPayload(
             buffer.readBoolean(),
             REASON.decode(buffer),
+            ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buffer),
             buffer.readBoolean(),
             Difficulty.CODEC.apply(ByteBufCodecs.list()).decode(buffer),
             Member.CODEC.apply(ByteBufCodecs.list()).decode(buffer),

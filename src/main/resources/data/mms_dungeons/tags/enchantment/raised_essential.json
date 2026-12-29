@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:sharpness",
+    {
+      "id": "basicweapons:might",
+      "required": false
+    },
+    "minecraft:protection",
+    "minecraft:fire_protection",
+    "minecraft:blast_protection",
+    "minecraft:projectile_protection",
+    {
+      "id": "spell_power:magic_protection",
+      "required": false
+    },
+    "minecraft:knockback"
+  ]
+}

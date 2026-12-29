@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.client.guild;
 
 import info.mudbourn.mmsdungeons.client.leaderboard.LeaderboardScreen;
+import info.mudbourn.mmsdungeons.expedition.RunResult;
 import info.mudbourn.mmsdungeons.guild.ExpeditionNames;
 import info.mudbourn.mmsdungeons.guild.GuildClear;
 import info.mudbourn.mmsdungeons.guild.GuildColor;
@@ -763,6 +764,9 @@ public final class GuildMenuScreen extends PanelScreen {
         MutableComponent detail = Component.empty().append(text(
             member.online() ? "member.online" : "member.offline",
             rankLabel(member.rank())
+        )).append(". ").append(text(
+            "member.tier",
+            RunResult.Tier.ofRank(member.tier()).label()
         ));
 
         if (member.quota() > 0L) {

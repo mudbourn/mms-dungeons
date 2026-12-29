@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.guild;
 
+import info.mudbourn.mmsdungeons.expedition.Difficulties;
 import net.minecraft.network.chat.Component;
 
 public final class ExpeditionNames {
@@ -12,6 +13,6 @@ public final class ExpeditionNames {
     }
 
     public static Component difficulty(String id) {
-        return Component.translatable("dungeonz.difficulty." + id);
+        return Difficulties.name(id);
     }
 }

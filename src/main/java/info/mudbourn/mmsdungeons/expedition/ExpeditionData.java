@@ -16,6 +16,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
@@ -377,6 +378,10 @@ final class ExpeditionData extends SavedData {
                 run.lastOnline
             )),
             Codec.LONG.listOf().fieldOf("chunks").forGetter(run -> run.chunks),
+            BoundingBox.CODEC.listOf().optionalFieldOf(
+                "rooms",
+                List.of()
+            ).forGetter(run -> run.rooms),
             Haunting.CODEC.fieldOf("haunting").forGetter(run -> run.haunting),
             RunTally.CODEC.fieldOf("tally").forGetter(run -> run.tally)
         ).apply(
@@ -397,6 +402,7 @@ final class ExpeditionData extends SavedData {
         final Set<UUID> inside = new HashSet<>();
         final Set<UUID> died = new HashSet<>();
         final List<Long> chunks = new ArrayList<>();
+        final List<BoundingBox> rooms = new ArrayList<>();
         boolean ready;
         boolean finished;
         long lastOnline;
@@ -438,6 +444,7 @@ final class ExpeditionData extends SavedData {
             List<UUID> died,
             Status status,
             List<Long> chunks,
+            List<BoundingBox> rooms,
             Haunting haunting,
             RunTally tally
         ) {
@@ -457,6 +464,7 @@ final class ExpeditionData extends SavedData {
             this.ready = status.ready();
             this.finished = status.finished();
             this.chunks.addAll(chunks);
+            this.rooms.addAll(rooms);
             this.lastOnline = status.lastOnline();
             this.haunting = haunting;
             this.tally = tally;

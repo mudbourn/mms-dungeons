@@ -37,7 +37,8 @@ final class RunTally {
             COUNTS
         ).fieldOf("carried").forGetter(tally -> tally.carried),
         Codec.STRING.listOf().fieldOf("names").forGetter(tally -> List.copyOf(tally.names)),
-        Codec.BOOL.fieldOf("ranked").forGetter(tally -> tally.ranked)
+        Codec.BOOL.fieldOf("ranked").forGetter(tally -> tally.ranked),
+        UUIDUtil.CODEC.listOf().fieldOf("credited").forGetter(tally -> List.copyOf(tally.credited))
     ).apply(
         instance,
         RunTally::new
@@ -49,6 +50,7 @@ final class RunTally {
     private final Map<String, Integer> taken = new HashMap<>();
     private final Map<UUID, Map<String, Integer>> carried = new HashMap<>();
     private final Set<String> names = new LinkedHashSet<>();
+    private final Set<UUID> credited = new LinkedHashSet<>();
     private final Set<UUID> down = new HashSet<>();
     private int downs;
     private int mobs;
@@ -74,7 +76,8 @@ final class RunTally {
         Map<String, Integer> taken,
         Map<UUID, Map<String, Integer>> carried,
         List<String> names,
-        boolean ranked
+        boolean ranked,
+        List<UUID> credited
     ) {
         this.started = started;
         this.downs = downs;
@@ -89,6 +92,7 @@ final class RunTally {
         this.carried.putAll(carried);
         this.names.addAll(names);
         this.ranked = ranked;
+        this.credited.addAll(credited);
     }
 
     // Dungeon //
@@ -115,6 +119,14 @@ final class RunTally {
     // END //
 
     // Progress //
+
+        void credit(Set<UUID> members) {
+            credited.addAll(members);
+        }
+
+        List<UUID> credited() {
+            return List.copyOf(credited);
+        }
 
         List<BlockPos> chestsLeft() {
             return List.copyOf(chestsLeft);

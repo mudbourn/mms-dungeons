@@ -265,6 +265,10 @@ final class RunBuild {
             assembly.join()
         );
 
+        run.rooms.clear();
+
+        assembly.join().forEach(piece -> run.rooms.add(piece.getBoundingBox()));
+
         ExpeditionEntry.record(
             level.getServer(),
             run,

@@ -42,7 +42,6 @@ public final class FangsNClawsSpawns {
     private static final int GROUP_LIMIT = 3;
     private static final double HORDE_RANGE = 12.0;
     private static final int HORDE_BASE = 3;
-    private static final int DUNGEON_BOTTOM = -128;
 
     private FangsNClawsSpawns() {
     }
@@ -131,7 +130,7 @@ public final class FangsNClawsSpawns {
         if (level.getEntitiesOfClass(Monster.class, around, entity -> entity.getType() == type).size() < HORDE_BASE) {
             return true;
         }
-        double depth = (double) (DungeonDimension.SANCTUARY_BOTTOM - pos.getY()) / (DungeonDimension.SANCTUARY_BOTTOM - DUNGEON_BOTTOM);
+        double depth = (double) (DungeonDimension.SANCTUARY_BOTTOM - pos.getY()) / (DungeonDimension.SANCTUARY_BOTTOM - DungeonDimension.BOTTOM);
         return random.nextDouble() < 0.5 + 0.45 * Math.clamp(depth, 0.0, 1.0);
     }
 

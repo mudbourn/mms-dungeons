@@ -13,8 +13,8 @@ import net.minecraft.world.level.levelgen.placement.PlacementFilter;
 public final class DepthThinPlacement implements PlacementFilter {
 
     public static final MapCodec<DepthThinPlacement> CODEC = MapCodec.unit(new DepthThinPlacement());
-    private static final int FLOOR = -128;
-    private static final int SPAN = 288;
+    private static final int FLOOR = DungeonDimension.BOTTOM;
+    private static final int SPAN = DungeonDimension.TOP - DungeonDimension.BOTTOM;
     private static final float ROOF_KEEP = 0.45f;
 
     public static void register() {

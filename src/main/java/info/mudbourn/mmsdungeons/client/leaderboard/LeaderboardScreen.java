@@ -135,7 +135,7 @@ public final class LeaderboardScreen extends PanelScreen {
         List<LeaderboardPayload.Row> rows = rows();
 
         content.add(new SettingRow(
-            Component.translatable("dungeonz.difficulty"),
+            Component.translatable("gui.mms_dungeons.tier.row"),
             null,
             null,
             new Dropdown<>(

@@ -9,10 +9,10 @@
   "start_height": {
     "type": "minecraft:uniform",
     "min_inclusive": {
-      "absolute": -100
+      "absolute": -195
     },
     "max_inclusive": {
-      "absolute": 60
+      "absolute": 51
     }
   },
   "biomes": "#orpiment:orpiment_catacombs_biomes",

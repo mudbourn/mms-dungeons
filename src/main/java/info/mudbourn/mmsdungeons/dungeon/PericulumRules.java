@@ -1,9 +1,5 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.core.Direction;
-import net.minecraft.core.BlockPos;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -111,15 +107,24 @@ public final class PericulumRules extends SavedData {
         return count;
     }
 
-    // Creates the band zone that keeps PvP on below Y 0 in the dungeon, with natural spawns left on.
+    // Creates the band zone that keeps PvP on in the Periculum Region, with natural spawns left on.
     private static void ensureZone() {
-        if (ZoneStore.byName(ZONE_NAME) != null) {
+        Zone current = ZoneStore.byName(ZONE_NAME);
+
+        if (current != null
+            && current.minY == DungeonDimension.BOTTOM
+            && current.maxY == DungeonDimension.PERICULUM_TOP) {
             return;
         }
+
+        if (current != null) {
+            ZoneStore.remove(ZONE_NAME);
+        }
+
         Zone zone = Zone.band(
             ZONE_NAME,
             DungeonDimension.LEVEL.identifier().toString(),
-            -128,
+            DungeonDimension.BOTTOM,
             DungeonDimension.PERICULUM_TOP
         );
         zone.suppressNaturalSpawns = false;
@@ -163,7 +168,7 @@ public final class PericulumRules extends SavedData {
         });
     }
 
-    // Moves banned players back up into the Deep Region if they cross below Y 0.
+    // Moves banned players back up into the Deep Region if they cross into the Periculum Region.
     private static void tick(MinecraftServer server) {
         evacuateJoined(server);
         long now = server.overworld().getGameTime();
@@ -177,52 +182,12 @@ public final class PericulumRules extends SavedData {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             boolean banned = rules.bans.containsKey(player.getUUID());
             if (banned && DungeonDimension.isPericulum(player.level(), player.blockPosition())) {
-                moveToDeep(player, "The Periculum Region is closed to you for now.");
+                RegionLift.lift(
+                    player,
+                    1
+                );
+                player.sendSystemMessage(Component.literal("The Periculum Region is closed to you for now."));
             }
         }
-    }
-
-    // Moves a player up to the nearest safe Deep Region spot, or the Sanctuary landing spot.
-    private static void moveToDeep(ServerPlayer player, String message) {
-        if (player.level() instanceof ServerLevel level && DungeonDimension.isDungeon(level)) {
-            Vec3 spot = deepSpotNear(level, player.blockPosition());
-            if (spot == null) {
-                DungeonPortals.sendToArrival(player, level, player.getBlockX(), player.getBlockZ(), () -> { });
-            } else {
-                player.teleportTo(spot.x, spot.y, spot.z);
-            }
-        }
-        player.sendSystemMessage(Component.literal(message));
-    }
-
-    // How far around the player to look for a Deep Region spot, in blocks.
-    private static final int DEEP_SEARCH_RADIUS = 16;
-
-    // The nearest column first, then the lowest safe standing spot in it above the Periculum Region.
-    private static Vec3 deepSpotNear(ServerLevel level, BlockPos origin) {
-        for (int ring = 0; ring <= DEEP_SEARCH_RADIUS; ring++) {
-            for (int dx = -ring; dx <= ring; dx++) {
-                for (int dz = -ring; dz <= ring; dz++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) {
-                        continue;
-                    }
-                    for (int y = DungeonDimension.PERICULUM_TOP + 1; y < DungeonDimension.SANCTUARY_BOTTOM - 1; y++) {
-                        BlockPos feet = new BlockPos(origin.getX() + dx, y, origin.getZ() + dz);
-                        if (standable(level, feet)) {
-                            return Vec3.atBottomCenterOf(feet);
-                        }
-                    }
-                }
-            }
-        }
-        return null;
-    }
-
-    private static boolean standable(ServerLevel level, BlockPos feet) {
-        BlockPos floor = feet.below();
-        return level.getBlockState(feet).isAir()
-            && level.getBlockState(feet.above()).isAir()
-            && level.getFluidState(floor).isEmpty()
-            && level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP);
     }
 }

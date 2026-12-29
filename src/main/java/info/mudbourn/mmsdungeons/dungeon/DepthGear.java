@@ -32,8 +32,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
-// Arms zombies, skeletons and kobolds that spawn in the dungeon with better gear the deeper they are,
-// and toughens kobolds to match, since their dens are what end-game players come down to raid.
 public final class DepthGear {
 
     private enum Material {
@@ -50,7 +48,6 @@ public final class DepthGear {
         }
     }
 
-    // One depth band: its main armor, how many pieces of it, what fills the other slots, and whether everything is enchanted.
     private record Tier(Material main, int mainPieces, Material filler, boolean fillerEnchanted, boolean enchanted) {
     }
 
@@ -72,11 +69,10 @@ public final class DepthGear {
         EquipmentSlot.FEET
     };
     private static final String GEARED_TAG = "mms_dungeons_geared";
-    private static final int TOP = 127;
-    private static final int SPAN = 256;
+    private static final int TOP = 119;
+    private static final int SPAN = TOP - DungeonDimension.BOTTOM;
     private static final float DROP_CHANCE = 0.02f;
     private static final int ENCHANT_LEVEL = 30;
-    // Per tier: kobold max health gains 20% of base (2.6x at the bottom), and attack damage 0.5.
     private static final double KOBOLD_HEALTH_PER_TIER = 0.2;
     private static final double KOBOLD_DAMAGE_PER_TIER = 0.5;
     private static final Identifier HEALTH_ID = MmsDungeons.id("depth_health");
@@ -104,17 +100,14 @@ public final class DepthGear {
         }
     }
 
-    // The depth band for a height, 0 at the top of the dungeon to TIERS.size() - 1 at the bottom.
     public static int tier(int y) {
         return Math.clamp((long) (TOP - y) * TIERS.size() / SPAN, 0, TIERS.size() - 1);
     }
 
-    private static boolean koboldKin(Mob mob) {
+    static boolean koboldKin(Mob mob) {
         return mob instanceof AbstractKobold || mob instanceof AbstractKoboldZombie || mob instanceof AbstractKoboldSkeleton;
     }
 
-    // Swaps a kobold's melee weapon for one of the same family in the band's material, picking among the modded
-    // variants too, and enchants whatever it holds in enchanted bands.
     private static void armKobold(Mob kobold, ServerLevel level, Tier tier) {
         ItemStack held = kobold.getMainHandItem();
         ItemStack weapon = held;

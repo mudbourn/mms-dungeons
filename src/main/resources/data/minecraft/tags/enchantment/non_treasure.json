@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "origins:water_protection",
+      "required": false
+    }
+  ]
+}

@@ -23,8 +23,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 
-// Gives every living dungeon entity in the c:bosses tag without a bar of its own one, shown once it turns on a player.
-// Outside the dungeon a Useless Reptile dragon has one too, for a player only after they struck it.
 public final class DungeonBosses {
 
     private static final TagKey<EntityType<?>> BOSSES = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath("c", "bosses"));
@@ -69,6 +67,12 @@ public final class DungeonBosses {
             ATTACKERS.clear();
             FOUGHT.clear();
         });
+    }
+
+    public static boolean isBoss(Entity entity) {
+        return entity.getType().builtInRegistryHolder().is(BOSSES)
+            || MutantBuffs.isMutant(entity)
+            || DragonDepth.isDragon(entity);
     }
 
     private static void onLoad(Entity entity, ServerLevel level) {

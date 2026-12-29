@@ -23,6 +23,12 @@
       "mms_dungeons:region/periculum_enter"
     ]
   },
+  "zersetzung_enter": {
+    "subtitle": "sound.mms_dungeons.zersetzung_enter",
+    "sounds": [
+      "mms_dungeons:region/zersetzung_enter"
+    ]
+  },
   "ifrit_enter": {
     "subtitle": "sound.mms_dungeons.ifrit_enter",
     "sounds": [

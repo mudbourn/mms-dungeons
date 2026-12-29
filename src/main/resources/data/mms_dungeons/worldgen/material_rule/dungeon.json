@@ -7,10 +7,10 @@
         "type": "minecraft:vertical_gradient",
         "random_name": "mms_dungeons:bedrock_floor",
         "true_at_and_below": {
-          "absolute": -128
+          "absolute": -249
         },
         "false_at_and_above": {
-          "absolute": -123
+          "absolute": -248
         }
       },
       "then_run": {
@@ -23,7 +23,7 @@
       "if_true": {
         "type": "minecraft:y_above",
         "anchor": {
-          "absolute": 157
+          "absolute": 152
         },
         "surface_depth_multiplier": 0,
         "add_stone_depth": false

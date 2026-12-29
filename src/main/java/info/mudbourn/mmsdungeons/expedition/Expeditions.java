@@ -71,6 +71,7 @@ public final class Expeditions {
         ExpeditionMenu.register();
         RunLoading.register();
         ExtremeChest.register();
+        RaisedBooks.register();
         RunScoring.register();
 
         Bestiary.register();
@@ -284,7 +285,7 @@ public final class Expeditions {
     }
 
     static Component difficultyName(String difficulty) {
-        return Component.translatable("dungeonz.difficulty." + difficulty);
+        return Difficulties.name(difficulty);
     }
 
     static DungeonPortalEntity entityOf(

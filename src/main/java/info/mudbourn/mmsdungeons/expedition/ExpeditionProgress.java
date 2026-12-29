@@ -161,6 +161,25 @@ public final class ExpeditionProgress extends SavedData {
         );
     }
 
+    int rank(UUID player) {
+        return read(player).rank;
+    }
+
+    int rankMarks(UUID player) {
+        return read(player).rankMarks;
+    }
+
+    void setRank(
+        UUID player,
+        int rank,
+        int marks
+    ) {
+        Record record = write(player);
+
+        record.rank = rank;
+        record.rankMarks = marks;
+    }
+
     public boolean aerialVisited(UUID player) {
         return read(player).aerialVisited;
     }
@@ -358,7 +377,15 @@ public final class ExpeditionProgress extends SavedData {
             Codec.BOOL.fieldOf("council_visitor").forGetter(record -> record.councilVisitor),
             Identifier.CODEC.optionalFieldOf("last_boss").forGetter(record -> record.lastBoss),
             Codec.LONG.fieldOf("wait_until").forGetter(record -> record.waitUntil),
-            Unfinished.CODEC.listOf().fieldOf("unfinished").forGetter(record -> record.unfinished)
+            Unfinished.CODEC.listOf().fieldOf("unfinished").forGetter(record -> record.unfinished),
+            Codec.INT.optionalFieldOf(
+                "rank",
+                0
+            ).forGetter(record -> record.rank),
+            Codec.INT.optionalFieldOf(
+                "rank_marks",
+                0
+            ).forGetter(record -> record.rankMarks)
         ).apply(
             instance,
             Record::new
@@ -374,6 +401,8 @@ public final class ExpeditionProgress extends SavedData {
         private boolean councilVisitor;
         private Optional<Identifier> lastBoss = Optional.empty();
         private long waitUntil;
+        private int rank;
+        private int rankMarks;
 
         private Record(UUID player) {
             this.player = player;
@@ -389,7 +418,9 @@ public final class ExpeditionProgress extends SavedData {
             boolean councilVisitor,
             Optional<Identifier> lastBoss,
             long waitUntil,
-            List<Unfinished> unfinished
+            List<Unfinished> unfinished,
+            int rank,
+            int rankMarks
         ) {
             this.player = player;
             this.mobs.putAll(mobs);
@@ -404,6 +435,8 @@ public final class ExpeditionProgress extends SavedData {
             this.lastBoss = lastBoss;
             this.waitUntil = waitUntil;
             this.unfinished.addAll(unfinished);
+            this.rank = rank;
+            this.rankMarks = rankMarks;
         }
     }
 }

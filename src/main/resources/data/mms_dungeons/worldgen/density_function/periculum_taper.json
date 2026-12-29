@@ -5,9 +5,9 @@
   "input": {
     "type": "minecraft:gradient",
     "axis": "y",
-    "from_coordinate": 0,
+    "from_coordinate": -8,
     "from_value": 0.0,
-    "to_coordinate": -32,
+    "to_coordinate": -40,
     "to_value": 1.0
   }
 }

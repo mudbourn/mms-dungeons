@@ -40,13 +40,13 @@ public final class DungeonPortals {
     private static final int ARRIVAL_SEARCH = 32;
     private static final int ARRIVAL_STEP = 4;
     private static final int MAX_PORTAL_BLOCKS = 256;
-    private static final int ROOF_Y = 157;
+    private static final int ROOF_Y = DungeonDimension.TOP + 1;
     private static final int ROOF_GAP = 2;
     private static final int MIN_HEADROOM = 5;
     private static final int SEARCH_TOP = ROOF_Y - ROOF_GAP - MIN_HEADROOM;
     private static final int SEARCH_BOTTOM = DungeonDimension.SANCTUARY_BOTTOM;
-    private static final int EXIT_BOTTOM = 130;
-    private static final int FALLBACK_Y = 140;
+    private static final int EXIT_BOTTOM = 122;
+    private static final int FALLBACK_Y = 132;
     private static final int OPENING = 3;
     private static final int SITE_RADIUS = 4096;
     private static final int SITE_ATTEMPTS = 24;

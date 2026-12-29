@@ -1,13 +1,15 @@
 package info.mudbourn.mmsdungeons.mobs.knightquest.entity.netherman;
 
+import info.mudbourn.mmsdungeons.expedition.RunSpawns;
 import info.mudbourn.mmsdungeons.ghost.Ghosts;
 import info.mudbourn.mmsdungeons.mobs.knightquest.entity.Netherman;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-// With no target, teleports next to the nearest player.
+import java.util.Comparator;
+
 public class NethermanReturnGoal extends Goal {
 
     private static final int PERIOD = 100;
@@ -60,18 +62,39 @@ public class NethermanReturnGoal extends Goal {
         if (!(this.netherman.level() instanceof ServerLevel level)) {
             return;
         }
-        Player nearest = null;
-        for (Player player : level.players()) {
-            if (!player.isCreative() && !player.isSpectator() && !Ghosts.isGhost(player) && player.distanceToSqr(this.netherman) <= RANGE * RANGE && (nearest == null || player.distanceToSqr(this.netherman) < nearest.distanceToSqr(this.netherman))) {
-                nearest = player;
-            }
-        }
-        if (nearest == null) {
-            return;
-        }
-        Vec3 spot = NethermanSpots.ringSpot(level, this.netherman, nearest, MIN_RANGE, MAX_RANGE);
+
+        level.players()
+            .stream()
+            .filter(this::reachable)
+            .min(Comparator.comparingDouble(this.netherman::distanceToSqr))
+            .ifPresent(this::teleportBeside);
+    }
+
+    private boolean reachable(ServerPlayer player) {
+        return !player.isCreative()
+            && !player.isSpectator()
+            && !Ghosts.isGhost(player)
+            && player.distanceToSqr(this.netherman) <= RANGE * RANGE
+            && RunSpawns.mayTeleport(
+                this.netherman,
+                player.blockPosition()
+            );
+    }
+
+    private void teleportBeside(ServerPlayer player) {
+        Vec3 spot = NethermanSpots.ringSpot(
+            this.netherman,
+            this.netherman,
+            player,
+            MIN_RANGE,
+            MAX_RANGE
+        );
+
         if (spot != null) {
-            NethermanSpots.teleport(this.netherman, spot);
+            NethermanSpots.teleport(
+                this.netherman,
+                spot
+            );
             this.netherman.getNavigation().stop();
         }
     }

@@ -1,5 +1,6 @@
 package info.mudbourn.mmsdungeons.client.expedition;
 
+import info.mudbourn.mmsdungeons.expedition.Difficulties;
 import info.mudbourn.mmsdungeons.net.RunLeavePayload;
 import info.mudbourn.mmsdungeons.net.RunLoadingPayload;
 import java.util.Locale;
@@ -51,7 +52,7 @@ public final class RunLoadingScreen extends LevelLoadingScreen {
         return text(
             "title",
             Component.translatable("dungeon." + state.dungeon()),
-            Component.translatable("dungeonz.difficulty." + state.difficulty())
+            Difficulties.name(state.difficulty())
         );
     }
 

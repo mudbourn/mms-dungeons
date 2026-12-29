@@ -229,21 +229,24 @@ public final class FactionGear {
 
     private static ItemStack bow(RandomSource random) {
         List<Item> bows = new ArrayList<>();
-        BuiltInRegistries.ITEM.getTagOrEmpty(GATE_BOWS).forEach(holder -> bows.add(holder.value()));
+        BuiltInRegistries.ITEM.getTagOrEmpty(GATE_BOWS).forEach(holder -> {
+            if (FactionRestrictions.allowed(holder.value())) {
+                bows.add(holder.value());
+            }
+        });
         if (bows.isEmpty()) {
             return new ItemStack(Items.BOW);
         }
         return new ItemStack(bows.get(random.nextInt(bows.size())));
     }
 
-    // The dagger an archer keeps put away for targets that close in, in the faction's material.
-    // The light blade an archer, mage or priest keeps put away: any dagger, sickle, shortsword or twin blade in the pack made of the faction's material, else a plain dagger.
     private static ItemStack lightBlade(Faction faction, RandomSource random) {
         String material = upperMaterial(faction);
         List<Item> blades = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
             String path = BuiltInRegistries.ITEM.getKey(item).getPath();
-            if (path.startsWith(material + "_") && LIGHT_BLADES.contains(path.substring(material.length() + 1))) {
+            if (path.startsWith(material + "_") && LIGHT_BLADES.contains(path.substring(material.length() + 1))
+                && FactionRestrictions.allowed(item)) {
                 blades.add(item);
             }
         }
@@ -253,7 +256,6 @@ public final class FactionGear {
         return stack("expanded_weaponry:" + material + "_dagger", "basicweapons:" + material + "_dagger");
     }
 
-    // The ranged weapon a fighter or healer keeps put away, any gate_bows entry of its kind: bandits a bow, guildsmen a crossbow, mercenaries either.
     private static ItemStack sidearm(Faction faction, RandomSource random) {
         boolean crossbow = switch (faction) {
             case BANDIT -> false;
@@ -262,7 +264,7 @@ public final class FactionGear {
         };
         List<Item> kind = new ArrayList<>();
         BuiltInRegistries.ITEM.getTagOrEmpty(GATE_BOWS).forEach(holder -> {
-            if (holder.value() instanceof CrossbowItem == crossbow) {
+            if (holder.value() instanceof CrossbowItem == crossbow && FactionRestrictions.allowed(holder.value())) {
                 kind.add(holder.value());
             }
         });
@@ -294,7 +296,7 @@ public final class FactionGear {
     // The item by id, else the fallback, else a stick so a missing mod never leaves the hand empty by accident.
     private static ItemStack stack(String id, String fallback) {
         Optional<Holder.Reference<Item>> item = BuiltInRegistries.ITEM.get(Identifier.parse(id));
-        if (item.isEmpty()) {
+        if (item.isEmpty() || !FactionRestrictions.allowed(item.get().value())) {
             item = BuiltInRegistries.ITEM.get(Identifier.parse(fallback));
         }
         return item.map(holder -> new ItemStack(holder.value())).orElseGet(() -> new ItemStack(Items.STICK));

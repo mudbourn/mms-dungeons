@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.client.expedition;
 
 import info.mudbourn.mmsdungeons.client.leaderboard.LeaderboardScreen;
+import info.mudbourn.mmsdungeons.expedition.Difficulties;
 import info.mudbourn.mmsdungeons.net.BestiaryGroup;
 import info.mudbourn.mmsdungeons.net.ExpeditionActionPayload;
 import info.mudbourn.mmsdungeons.net.ExpeditionMenuPayload;
@@ -78,7 +79,7 @@ public final class ExpeditionScreen extends PanelScreen {
     }
 
     private static Component difficultyName(String id) {
-        return Component.translatable("dungeonz.difficulty." + id);
+        return Difficulties.name(id);
     }
 
     private static SettingRow note(Component message) {
@@ -162,7 +163,7 @@ public final class ExpeditionScreen extends PanelScreen {
         }
 
         rows.add(new SettingRow(
-            Component.translatable("dungeonz.difficulty"),
+            Component.translatable("gui.mms_dungeons.tier.row"),
             null,
             null,
             difficultyDropdown()
@@ -175,6 +176,11 @@ public final class ExpeditionScreen extends PanelScreen {
                 chosen.maxSize()
             ),
             null
+        ));
+        rows.add(new SettingRow(
+            text("rank.own"),
+            state.rank(),
+            text("rank.help")
         ));
         chosen.locked()
             .or(chosen::startProblem)

@@ -44,7 +44,6 @@ public final class FactionWeapons {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> ARMS.clear());
     }
 
-    // Every melee weapon in the pack made of the material, such as diamond_glaive or diamond_katana, that Better Combat can swing.
     public static List<Item> meleeArms(String material) {
         if (!BETTER_COMBAT) {
             return List.of();
@@ -62,7 +61,8 @@ public final class FactionWeapons {
             ItemStack stack = new ItemStack(item);
             WeaponAttributes attributes = WeaponRegistry.getAttributes(stack);
             if (attributes != null && attributes.attacks() != null && attributes.attacks().length > 0
-                && !TOOL_CATEGORIES.contains(attributes.category()) && !stack.is(EXCLUDED)) {
+                && !TOOL_CATEGORIES.contains(attributes.category()) && !stack.is(EXCLUDED)
+                && FactionRestrictions.allowed(stack)) {
                 arms.add(item);
             }
         }

@@ -227,6 +227,7 @@ public final class ExpeditionMenu {
             new ExpeditionMenuPayload(
                 open,
                 status,
+                GuildsmanRanks.progress(player),
                 ExpeditionEntry.joinable(
                     player,
                     portal
@@ -302,6 +303,7 @@ public final class ExpeditionMenu {
         return new ExpeditionMenuPayload.Difficulty(
             difficulty,
             Optional.ofNullable(ExpeditionEntry.lockedReason(
+                player,
                 guild,
                 difficulty
             )),

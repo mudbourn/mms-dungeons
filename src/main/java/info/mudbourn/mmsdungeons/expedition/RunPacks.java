@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.expedition;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -18,11 +19,14 @@ final class RunPacks {
 
     private static final int PACK_SIZE = 4;
     private static final int FEWEST = 2;
+    private static final int MOST_SOLO = 10;
+    private static final int MOST_PAIR = 13;
     private static final int ODD_ONE_OUT = 3;
     private static final double SPACING_SQR = 4.0;
     private static final double SHALLOW = 0.75;
     private static final double DEEPENING = 0.5;
     private static final double BOSS_ROOM = 0.5;
+    private static final int SHULKERS_PER_ROOM = 2;
     private static final Set<EntityType<?>> ELITE = Set.of(
         EntityTypes.WITHER_SKELETON,
         EntityTypes.WITCH
@@ -33,6 +37,7 @@ final class RunPacks {
     private final BlockPos boss;
     private final RandomSource random;
     private final List<Spawn> spawns = new ArrayList<>();
+    private int shulkers;
 
     private RunPacks(
         ExpeditionData.Run run,
@@ -108,6 +113,8 @@ final class RunPacks {
         List<Marker> markers,
         double depth
     ) {
+        shulkers = 0;
+
         Map<Kind, List<Marker>> kinds = new EnumMap<>(Kind.class);
 
         for (Marker marker : markers) {
@@ -117,16 +124,45 @@ final class RunPacks {
             ).add(marker);
         }
 
-        kinds.forEach((kind, places) -> gather(
+        Map<Kind, Integer> counts = new EnumMap<>(Kind.class);
+
+        kinds.forEach((kind, places) -> counts.put(
             kind,
-            places,
             count(
                 places.size(),
                 depth,
                 boss != null && room.isInside(boss)
-            ),
+            )
+        ));
+        thin(counts);
+
+        kinds.forEach((kind, places) -> gather(
+            kind,
+            places,
+            counts.get(kind),
             depth
         ));
+    }
+
+    private void thin(Map<Kind, Integer> counts) {
+        int most = mostForGroup();
+        int total = counts.values()
+            .stream()
+            .mapToInt(Integer::intValue)
+            .sum();
+
+        for (; total > most; total--) {
+            Kind largest = Collections.max(
+                counts.entrySet(),
+                Map.Entry.comparingByValue()
+            ).getKey();
+
+            counts.merge(
+                largest,
+                -1,
+                Integer::sum
+            );
+        }
     }
 
     private int count(
@@ -148,6 +184,14 @@ final class RunPacks {
                 crowd.most()
             )
         );
+    }
+
+    private int mostForGroup() {
+        return switch (run.entered.size()) {
+            case 0, 1 -> MOST_SOLO;
+            case 2 -> MOST_PAIR;
+            default -> Integer.MAX_VALUE;
+        };
     }
 
     private void gather(
@@ -307,6 +351,10 @@ final class RunPacks {
             types.add(mains.get(lower));
         }
 
+        if (types.contains(EntityTypes.SHULKER) && ++shulkers > SHULKERS_PER_ROOM) {
+            types.remove(EntityTypes.SHULKER);
+        }
+
         return types;
     }
 
@@ -349,21 +397,25 @@ final class RunPacks {
 
         private static Crowd of(String difficulty) {
             return switch (difficulty) {
-                case Difficulties.EASY -> new Crowd(
-                    0.75,
-                    8
+                case Difficulties.NORMAL -> new Crowd(
+                    0.9,
+                    9
                 );
                 case Difficulties.HARD -> new Crowd(
+                    1.1,
+                    11
+                );
+                case Difficulties.EXTREME -> new Crowd(
                     1.3,
                     13
                 );
-                case Difficulties.EXTREME -> new Crowd(
+                case Difficulties.INSANE -> new Crowd(
                     1.6,
                     16
                 );
                 default -> new Crowd(
-                    1.0,
-                    10
+                    0.75,
+                    8
                 );
             };
         }

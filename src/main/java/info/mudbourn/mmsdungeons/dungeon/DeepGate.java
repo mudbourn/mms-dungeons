@@ -1,6 +1,8 @@
 package info.mudbourn.mmsdungeons.dungeon;
 
 import info.mudbourn.mmsdungeons.expedition.ExpeditionProgress;
+import info.mudbourn.mmsdungeons.expedition.GuildsmanRanks;
+import info.mudbourn.mmsdungeons.expedition.RunResult;
 import info.mudbourn.mmsdungeons.guild.Guilds;
 import java.util.HashMap;
 import java.util.Map;
@@ -42,10 +44,12 @@ public final class DeepGate {
 
             if (!unguilded && GateCheck.passesDeep(player)) {
                 PASSED_AT.put(player.getUUID(), now);
+                holdToRank(player);
                 continue;
             }
             Integer passedAt = PASSED_AT.get(player.getUUID());
             if (!unguilded && passedAt != null && now - passedAt < GRACE_TICKS) {
+                holdToRank(player);
                 continue;
             }
             DungeonPortals.sendToArrival(player, level, player.getBlockX(), player.getBlockZ(), () -> {
@@ -58,5 +62,29 @@ public final class DeepGate {
                 );
             });
         }
+    }
+
+    private static void holdToRank(ServerPlayer player) {
+        int region = DungeonDimension.region(player.getBlockY());
+        int rank = GuildsmanRanks.of(
+            player.level().getServer(),
+            player.getUUID()
+        ).rank();
+
+        if (region <= rank) {
+            return;
+        }
+
+        RegionLift.lift(
+            player,
+            rank
+        );
+        player.sendSystemMessage(
+            Component.translatable(
+                "gui.mms_dungeons.region.rank_needed",
+                RunResult.Tier.ofRank(region).label()
+            ),
+            true
+        );
     }
 }

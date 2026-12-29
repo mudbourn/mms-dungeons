@@ -57,7 +57,7 @@ public final class ChasmFlood {
 
         private static final int RIM_VERTICAL = 6;
 
-        private static final int FLOOR_MARGIN = 6;
+        private static final int FLOOR_MARGIN = 14;
 
         private static final double JITTER = 3.0;
 

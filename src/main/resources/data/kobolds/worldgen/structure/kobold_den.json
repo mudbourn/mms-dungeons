@@ -7,10 +7,10 @@
   "start_height": {
     "type": "minecraft:uniform",
     "min_inclusive": {
-      "absolute": -110
+      "absolute": -214
     },
     "max_inclusive": {
-      "absolute": 60
+      "absolute": 51
     }
   },
   "start_pool": "kobolds:kobold_den",

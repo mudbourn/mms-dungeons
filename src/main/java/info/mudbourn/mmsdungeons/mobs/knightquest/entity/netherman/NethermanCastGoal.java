@@ -164,7 +164,13 @@ public class NethermanCastGoal extends Goal {
             if (clone == null) {
                 continue;
             }
-            Vec3 spot = NethermanSpots.ringSpot(level, clone, this.netherman, 0.0, CLONE_RANGE);
+            Vec3 spot = NethermanSpots.ringSpot(
+                this.netherman,
+                clone,
+                this.netherman,
+                0.0,
+                CLONE_RANGE
+            );
             if (spot == null) {
                 clone.discard();
                 continue;

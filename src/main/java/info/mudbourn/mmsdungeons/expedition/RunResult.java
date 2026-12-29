@@ -227,6 +227,18 @@ public record RunResult(
             this.color = color;
         }
 
+        public static Tier ofRank(int rank) {
+            return values()[values().length - 1 - Math.clamp(
+                rank,
+                0,
+                values().length - 1
+            )];
+        }
+
+        public int rank() {
+            return values().length - 1 - ordinal();
+        }
+
         public Component label() {
             return Component.literal(name()).withStyle(
                 color,

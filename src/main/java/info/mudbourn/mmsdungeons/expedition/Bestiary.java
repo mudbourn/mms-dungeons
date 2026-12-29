@@ -36,6 +36,8 @@ final class Bestiary {
 
     private static final Identifier TAR_CUBE = Orpiment.id("tar_cube");
     private static final int LARGEST_TAR_CUBE_HEALTH = 18;
+    private static final int LARGEST_MAGMA_CUBE_HEALTH = 16;
+    private static final int LARGEST_MAGMA_CUBE_ARMOR = 12;
     private static final Map<String, List<Identifier>> MOBS = MobSets.bySet();
     private static final Map<Identifier, List<ItemStack>> DROPS = new HashMap<>();
 
@@ -143,6 +145,7 @@ final class Bestiary {
             MOBS.forEach((name, mobs) -> groups.add(new BestiaryGroup(
                 name,
                 mobs.stream()
+                    .filter(MobSets::installed)
                     .map(mob -> mob(
                         player,
                         mob
@@ -237,10 +240,18 @@ final class Bestiary {
                 return LARGEST_TAR_CUBE_HEALTH;
             }
 
+            if (id.equals(MobSets.MAGMA_CUBE)) {
+                return LARGEST_MAGMA_CUBE_HEALTH;
+            }
+
             return (int) Math.round(attributes(id).getBaseValue(Attributes.MAX_HEALTH));
         }
 
         private static int armor(Identifier id) {
+            if (id.equals(MobSets.MAGMA_CUBE)) {
+                return LARGEST_MAGMA_CUBE_ARMOR;
+            }
+
             return (int) Math.round(attributes(id).getBaseValue(Attributes.ARMOR));
         }
 
