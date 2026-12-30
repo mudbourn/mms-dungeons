@@ -235,7 +235,10 @@ public final class ChasmFlood {
         }
 
         private boolean carves(BlockPos pos) {
-            if (!inside(pos) || pos.getY() < level.getMinY() + FLOOR_MARGIN || ours.contains(pos.getX(), pos.getY(), pos.getZ())) {
+            if (!inside(pos)
+                || pos.getY() < level.getMinY() + FLOOR_MARGIN
+                || RegionFloor.blocksCarving(pos.getX(), pos.getY(), pos.getZ())
+                || ours.contains(pos.getX(), pos.getY(), pos.getZ())) {
                 return false;
             }
 

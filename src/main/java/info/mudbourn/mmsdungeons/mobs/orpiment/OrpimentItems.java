@@ -49,7 +49,7 @@ public final class OrpimentItems {
 
     public static void register() {
         registerSpawnEggs();
-        TAR_CLUMP = register("tar_clump", properties("tar_clump").stacksTo(16), TarClumpItem::new);
+        TAR_CLUMP = register("tar_clump", properties("tar_clump").stacksTo(99), TarClumpItem::new);
         TAR_BUCKET = register(
             "tar_bucket",
             properties("tar_bucket").craftRemainder(Items.BUCKET).stacksTo(1),

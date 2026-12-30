@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:bone",
+    "minecraft:coal",
+    "minecraft:soul_torch",
+    "minecraft:soul_lantern",
+    "minecraft:end_rod",
+    "minecraft:gunpowder",
+    "minecraft:obsidian",
+    "minecraft:crying_obsidian",
+    "minecraft:slime_ball"
+  ]
+}

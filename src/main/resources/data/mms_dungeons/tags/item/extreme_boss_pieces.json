@@ -101,11 +101,83 @@
       "required": false
     },
     {
+      "id": "mms_weapons:phoenix_aqua_robe_chest",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_aqua_robe_feet",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_aqua_robe_head",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_aqua_robe_legs",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_terra_robe_chest",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_terra_robe_feet",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_terra_robe_head",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_terra_robe_legs",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_wind_robe_chest",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_wind_robe_feet",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_wind_robe_head",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_wind_robe_legs",
+      "required": false
+    },
+    {
       "id": "mms_weapons:phoenix_frost_staff",
       "required": false
     },
     {
+      "id": "mms_weapons:phoenix_aqua_staff",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_terra_staff",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_wind_staff",
+      "required": false
+    },
+    {
       "id": "mms_weapons:phoenix_frost_wand",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_aqua_wand",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_terra_wand",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_wind_wand",
       "required": false
     },
     {

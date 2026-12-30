@@ -46,6 +46,7 @@ public final class DungeonDimension {
         CavernGrid.register();
         RegionFloor.register();
         RegionPasses.register();
+        NearOnly.register();
         NetherInfectionCore.register();
         GatekeeperSpawner.register();
         HostOres.register();

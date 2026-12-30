@@ -134,7 +134,31 @@
       "required": false
     },
     {
+      "id": "mms_weapons:phoenix_aqua_staff",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_terra_staff",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_wind_staff",
+      "required": false
+    },
+    {
       "id": "mms_weapons:phoenix_frost_wand",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_aqua_wand",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_terra_wand",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_wind_wand",
       "required": false
     },
     {
@@ -206,10 +230,6 @@
       "required": false
     },
     {
-      "id": "mms_weapons:azurite_rapier",
-      "required": false
-    },
-    {
       "id": "mms_weapons:azurite_sickle",
       "required": false
     },
@@ -243,10 +263,6 @@
     },
     {
       "id": "mms_weapons:lunatic_morningstar",
-      "required": false
-    },
-    {
-      "id": "mms_weapons:lunatic_rapier",
       "required": false
     },
     {
@@ -286,10 +302,6 @@
       "required": false
     },
     {
-      "id": "mms_weapons:magmatic_gel_rapier",
-      "required": false
-    },
-    {
       "id": "mms_weapons:magmatic_gel_sickle",
       "required": false
     },
@@ -323,10 +335,6 @@
     },
     {
       "id": "mms_weapons:obsidian_morningstar",
-      "required": false
-    },
-    {
-      "id": "mms_weapons:obsidian_rapier",
       "required": false
     },
     {
@@ -418,10 +426,6 @@
       "required": false
     },
     {
-      "id": "mms_weapons:shadow_rapier",
-      "required": false
-    },
-    {
       "id": "mms_weapons:shadow_sickle",
       "required": false
     },
@@ -459,10 +463,6 @@
     },
     {
       "id": "mms_weapons:volucite_morningstar",
-      "required": false
-    },
-    {
-      "id": "mms_weapons:volucite_rapier",
       "required": false
     },
     {

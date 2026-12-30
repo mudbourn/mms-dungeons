@@ -2,7 +2,9 @@ package info.mudbourn.mmsdungeons.mixin.dungeon;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import info.mudbourn.mmsdungeons.dungeon.Caverns;
 import info.mudbourn.mmsdungeons.dungeon.DeepEntities;
+import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -26,6 +28,7 @@ public abstract class DeepStructurePlaceMixin {
         Operation<Void> original
     ) {
         DeepEntities.generating(true);
+        Caverns.placing(DungeonDimension.isDungeon(level.getLevel()));
         try {
             original.call(
                 level,
@@ -37,6 +40,7 @@ public abstract class DeepStructurePlaceMixin {
             );
         } finally {
             DeepEntities.generating(false);
+            Caverns.placing(false);
         }
     }
 }

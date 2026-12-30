@@ -1,6 +1,7 @@
 package info.mudbourn.mmsdungeons.expedition;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.ghost.Haunting;
@@ -355,6 +356,26 @@ final class ExpeditionData extends SavedData {
         ));
     }
 
+    private record Layout(
+        List<BoundingBox> rooms,
+        List<BoundingBox> bossRooms
+    ) {
+
+        private static final MapCodec<Layout> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            BoundingBox.CODEC.listOf().optionalFieldOf(
+                "rooms",
+                List.of()
+            ).forGetter(Layout::rooms),
+            BoundingBox.CODEC.listOf().optionalFieldOf(
+                "boss_rooms",
+                List.of()
+            ).forGetter(Layout::bossRooms)
+        ).apply(
+            instance,
+            Layout::new
+        ));
+    }
+
     static final class Run {
 
         private static final Codec<Run> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -378,10 +399,10 @@ final class ExpeditionData extends SavedData {
                 run.lastOnline
             )),
             Codec.LONG.listOf().fieldOf("chunks").forGetter(run -> run.chunks),
-            BoundingBox.CODEC.listOf().optionalFieldOf(
-                "rooms",
-                List.of()
-            ).forGetter(run -> run.rooms),
+            Layout.CODEC.forGetter(run -> new Layout(
+                run.rooms,
+                run.bossRooms
+            )),
             Haunting.CODEC.fieldOf("haunting").forGetter(run -> run.haunting),
             RunTally.CODEC.fieldOf("tally").forGetter(run -> run.tally)
         ).apply(
@@ -403,6 +424,7 @@ final class ExpeditionData extends SavedData {
         final Set<UUID> died = new HashSet<>();
         final List<Long> chunks = new ArrayList<>();
         final List<BoundingBox> rooms = new ArrayList<>();
+        final List<BoundingBox> bossRooms = new ArrayList<>();
         boolean ready;
         boolean finished;
         long lastOnline;
@@ -444,7 +466,7 @@ final class ExpeditionData extends SavedData {
             List<UUID> died,
             Status status,
             List<Long> chunks,
-            List<BoundingBox> rooms,
+            Layout layout,
             Haunting haunting,
             RunTally tally
         ) {
@@ -464,7 +486,8 @@ final class ExpeditionData extends SavedData {
             this.ready = status.ready();
             this.finished = status.finished();
             this.chunks.addAll(chunks);
-            this.rooms.addAll(rooms);
+            this.rooms.addAll(layout.rooms());
+            this.bossRooms.addAll(layout.bossRooms());
             this.lastOnline = status.lastOnline();
             this.haunting = haunting;
             this.tally = tally;

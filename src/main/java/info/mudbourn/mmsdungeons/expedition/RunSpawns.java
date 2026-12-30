@@ -45,6 +45,7 @@ import org.slf4j.LoggerFactory;
 public final class RunSpawns {
 
     private static final Logger LOG = LoggerFactory.getLogger(MmsDungeons.MOD_ID);
+    private static final String RANDOM_SIZE_SKIP = "random_mob_sizes.checked";
     private static final double HEALTH_TOLERANCE = 0.1;
     private static final double FULL_BUFF_HEALTH = 30.0;
     private static final int DEEPEST = 2;
@@ -289,7 +290,11 @@ public final class RunSpawns {
     }
 
     public static boolean inDungeon(Entity entity) {
-        return entity.level() instanceof ServerLevel level && ExpeditionPlots.level(level.getServer()) == level;
+        return isDungeon(entity.level());
+    }
+
+    public static boolean isDungeon(Level level) {
+        return level instanceof ServerLevel world && ExpeditionPlots.level(world.getServer()) == world;
     }
 
     private static boolean settled(
@@ -499,6 +504,8 @@ public final class RunSpawns {
             return false;
         }
 
+        mob.addTag(RANDOM_SIZE_SKIP);
+
         scale(
             mob,
             Attributes.MAX_HEALTH,
@@ -583,9 +590,9 @@ public final class RunSpawns {
             landing.move(Direction.DOWN);
         }
 
-        return sameRoom(
+        return inReach(
             run,
-            mob.blockPosition(),
+            mob,
             landing
         ) && (roofed(
             level,
@@ -602,9 +609,9 @@ public final class RunSpawns {
     ) {
         ExpeditionData.Run run = mob.level() instanceof ServerLevel ? runFor(mob) : null;
 
-        return run == null || sameRoom(
+        return run == null || inReach(
             run,
-            mob.blockPosition(),
+            mob,
             pos
         ) && (roofed(
             mob.level(),
@@ -615,11 +622,23 @@ public final class RunSpawns {
         ));
     }
 
-    private static boolean sameRoom(
+    private static boolean inReach(
         ExpeditionData.Run run,
-        BlockPos from,
+        Mob mob,
         BlockPos to
     ) {
+        if (BossLeash.holds(
+            run,
+            mob
+        )) {
+            return BossLeash.inBossRoom(
+                run,
+                to
+            );
+        }
+
+        BlockPos from = mob.blockPosition();
+
         return run.rooms.stream().anyMatch(room -> room.isInside(from) && room.isInside(to));
     }
 

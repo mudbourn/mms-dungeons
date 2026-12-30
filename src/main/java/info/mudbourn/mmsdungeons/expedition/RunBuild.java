@@ -3,10 +3,12 @@ package info.mudbourn.mmsdungeons.expedition;
 import info.mudbourn.mmsdungeons.MmsDungeons;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -36,6 +38,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
 import net.minecraft.world.phys.AABB;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,6 +46,7 @@ import org.slf4j.LoggerFactory;
 final class RunBuild {
 
     private static final Logger LOG = LoggerFactory.getLogger(MmsDungeons.MOD_ID);
+    private static final String BOSS_PIECE = "boss";
     private static final long TICK_TARGET = TimeUnit.MILLISECONDS.toNanos(40);
     private static final long LEAST_BUDGET = TimeUnit.MILLISECONDS.toNanos(5);
     private static final long MOST_BUDGET = TimeUnit.MILLISECONDS.toNanos(30);
@@ -69,6 +73,7 @@ final class RunBuild {
     private final Map<BlockPos, Marker> markers = new LinkedHashMap<>();
     private final Map<BlockPos, Integer> spawners = new HashMap<>();
     private final List<BlockPos> chests = new ArrayList<>();
+    private final Set<BoundingBox> lootRooms = new LinkedHashSet<>();
     private final List<BlockPos> exits = new ArrayList<>();
     private final List<BlockPos> gates = new ArrayList<>();
     private final List<BlockPos> powered = new ArrayList<>();
@@ -266,8 +271,15 @@ final class RunBuild {
         );
 
         run.rooms.clear();
+        run.bossRooms.clear();
 
-        assembly.join().forEach(piece -> run.rooms.add(piece.getBoundingBox()));
+        for (PoolElementStructurePiece piece : assembly.join()) {
+            run.rooms.add(piece.getBoundingBox());
+
+            if (piece.getElement() instanceof SinglePoolElement element && element.getTemplateLocation().getPath().contains(BOSS_PIECE)) {
+                run.bossRooms.add(piece.getBoundingBox());
+            }
+        }
 
         ExpeditionEntry.record(
             level.getServer(),
@@ -443,10 +455,12 @@ final class RunBuild {
             entity.setBossBlockPos(pos);
         } else if (state.is(Blocks.CHEST) || state.is(Blocks.BARREL) || state.is(Blocks.TRAPPED_CHEST)) {
             chests.add(pos);
+            lootRooms.add(room);
         } else if (dungeon.getExitBlockId() == id) {
             exits.add(pos);
         } else if (dungeon.getBossLootBlockId() == id) {
             entity.setBossLootBlockPos(pos);
+            lootRooms.add(room);
         } else if (level.getBlockEntity(pos) instanceof DungeonSpawnerEntity spawner) {
             spawners.put(
                 pos,
@@ -682,10 +696,7 @@ final class RunBuild {
         )) {
             RunScoring.countRooms(
                 run,
-                assembly.join()
-                    .stream()
-                    .map(PoolElementStructurePiece::getBoundingBox)
-                    .toList()
+                lootRooms
             );
 
             queueMobs();
@@ -741,6 +752,7 @@ final class RunBuild {
 
     private List<RunPacks.Spawn> spawns() {
         List<RunPacks.Marker> places = new ArrayList<>();
+        List<BoundingBox> bossPieces = bossPieces();
 
         markers.forEach((pos, marker) -> {
             List<EntityType<?>> types = dungeon.getBlockIdEntityMap().getOrDefault(
@@ -760,7 +772,7 @@ final class RunBuild {
             if (!types.isEmpty() && chance > 0.0F && !sealed(pos)) {
                 places.add(new RunPacks.Marker(
                     pos,
-                    marker.room(),
+                    bossPieces.contains(marker.room()) ? bossPieces.getFirst() : marker.room(),
                     types.get(level.getRandom().nextInt(types.size()))
                 ));
             }
@@ -773,6 +785,14 @@ final class RunBuild {
             entity.getBossBlockPos(),
             level.getRandom()
         );
+    }
+
+    private List<BoundingBox> bossPieces() {
+        BlockPos boss = entity.getBossBlockPos();
+
+        return run.bossRooms.stream()
+            .sorted(Comparator.comparing(box -> !box.isInside(boss)))
+            .toList();
     }
 
     private boolean sealed(BlockPos marker) {

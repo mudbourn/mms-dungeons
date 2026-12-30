@@ -328,7 +328,7 @@ final class RunPacks {
         List<EntityType<?>> mains,
         boolean better
     ) {
-        if (roster == null || kind == Kind.WATER) {
+        if (roster == null) {
             return List.of(member.filed());
         }
 
@@ -378,14 +378,9 @@ final class RunPacks {
 
     private enum Kind {
         GROUND,
-        FLYING,
-        WATER;
+        FLYING;
 
         private static Kind of(EntityType<?> filed) {
-            if (filed == EntityTypes.DROWNED) {
-                return WATER;
-            }
-
             return filed == EntityTypes.PHANTOM || filed == EntityTypes.VEX ? FLYING : GROUND;
         }
     }

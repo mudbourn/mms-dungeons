@@ -62,6 +62,7 @@ public record RunResult(
 
     static RunResult grade(
         int ticks,
+        int size,
         int downs,
         Share survivors,
         Share rooms,
@@ -72,7 +73,7 @@ public record RunResult(
         List<String> members
     ) {
         double par = TICKS_PER_SECOND * (PAR_BASE_SECONDS
-            + PAR_ROOM_SECONDS * rooms.of()
+            + PAR_ROOM_SECONDS * size
             + PAR_MOB_SECONDS * mobs.of()
             + PAR_CHEST_SECONDS * chests.of());
         double speed = (SLOWEST_PAR - ticks / par) / (SLOWEST_PAR - 1.0);

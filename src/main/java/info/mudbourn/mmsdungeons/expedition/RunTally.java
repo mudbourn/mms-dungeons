@@ -3,6 +3,7 @@ package info.mudbourn.mmsdungeons.expedition;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -97,7 +98,7 @@ final class RunTally {
 
     // Dungeon //
 
-        void addRooms(List<BoundingBox> boxes) {
+        void addRooms(Collection<BoundingBox> boxes) {
             rooms += boxes.size();
             roomsLeft.addAll(boxes);
         }
@@ -230,6 +231,7 @@ final class RunTally {
 
     RunResult result(
         long ended,
+        int size,
         int party,
         int dead
     ) {
@@ -238,6 +240,7 @@ final class RunTally {
                 0,
                 ended - started
             ),
+            size,
             downs,
             new RunResult.Share(
                 party - dead,

@@ -22,7 +22,7 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 public record RegionPasses() implements DensityFunction {
 
     public static final MapCodec<RegionPasses> CODEC = MapCodec.unit(new RegionPasses());
-    private static final float FAR = 64.0F;
+    private static final float FAR = 16.0F;
     private static final int CELL = 208;
     private static final int JITTER = 32;
     private static final int UPPER_GALLERY = -1;
@@ -37,7 +37,7 @@ public record RegionPasses() implements DensityFunction {
     private static final double SQUASH = 1.4;
     private static final double GALLERY_ARC = 8.0;
     private static final double SWEEP = 90.0;
-    private static final double MARGIN = 24.0;
+    private static final double MARGIN = 32.0;
     private static final double TAU = Math.PI * 2.0;
     private static final Map<Key, Route> ROUTES = new ConcurrentHashMap<>();
 
@@ -122,13 +122,57 @@ public record RegionPasses() implements DensityFunction {
     ) {
     }
 
-    private record Route(
-        double[] x,
-        double[] y,
-        double[] z,
-        double[] radius,
-        Box box
+    private record Route(Leg[] legs, Box box) {
+    }
+
+    private record Leg(
+        double x,
+        double y,
+        double z,
+        double stepX,
+        double stepY,
+        double stepZ,
+        double length,
+        double radius,
+        double growth
     ) {
+
+        double distance(
+            int atX,
+            int atY,
+            int atZ
+        ) {
+            double fromX = atX - x;
+            double fromY = atY - y;
+            double fromZ = atZ - z;
+            double t = Math.clamp(
+                (fromX * stepX + fromY * stepY + fromZ * stepZ) / length,
+                0.0,
+                1.0
+            );
+            double offX = fromX - t * stepX;
+            double offY = (fromY - t * stepY) * SQUASH;
+            double offZ = fromZ - t * stepZ;
+            return Math.sqrt(offX * offX + offY * offY + offZ * offZ) - radius - t * growth;
+        }
+
+        double aside(int atX, int atZ) {
+            double fromX = atX - x;
+            double fromZ = atZ - z;
+            double run = stepX * stepX + stepZ * stepZ;
+            double t = run == 0.0 ? 0.0 : Math.clamp(
+                (fromX * stepX + fromZ * stepZ) / run,
+                0.0,
+                1.0
+            );
+            double offX = fromX - t * stepX;
+            double offZ = fromZ - t * stepZ;
+            return offX * offX + offZ * offZ;
+        }
+
+        double widest() {
+            return radius + Math.max(0.0, growth);
+        }
     }
 
     private static final class Path {
@@ -181,11 +225,26 @@ public record RegionPasses() implements DensityFunction {
         }
 
         private Route route() {
+            Leg[] legs = new Leg[x.length - 1];
+            for (int i = 0; i < legs.length; i++) {
+                double stepX = x[i + 1] - x[i];
+                double stepY = y[i + 1] - y[i];
+                double stepZ = z[i + 1] - z[i];
+                legs[i] = new Leg(
+                    x[i],
+                    y[i],
+                    z[i],
+                    stepX,
+                    stepY,
+                    stepZ,
+                    stepX * stepX + stepY * stepY + stepZ * stepZ,
+                    radius[i],
+                    radius[i + 1] - radius[i]
+                );
+            }
+
             return new Route(
-                x,
-                y,
-                z,
-                radius,
+                legs,
                 Box.around(
                     x,
                     y,
@@ -384,53 +443,41 @@ public record RegionPasses() implements DensityFunction {
 
     // Distance to a route //
 
-        private static float distance(
-            List<Route> routes,
-            int x,
-            int y,
-            int z
+        private static void carve(
+            Leg leg,
+            DensityBuffer buffer,
+            DensityVolume volume,
+            int ix,
+            int iz
         ) {
-            double best = FAR;
-            for (Route route : routes) {
-                if (y >= route.box.minY && y <= route.box.maxY) {
-                    best = Math.min(best, distance(
-                        route,
-                        x,
-                        y,
-                        z
-                    ));
+            int x = volume.blockX(ix);
+            int z = volume.blockZ(iz);
+            double reach = FAR + leg.widest();
+            double left = reach * reach - leg.aside(x, z);
+            if (left <= 0.0) {
+                return;
+            }
+
+            double tall = Math.sqrt(left) / SQUASH;
+            double low = Math.min(leg.y, leg.y + leg.stepY) - tall;
+            double high = Math.max(leg.y, leg.y + leg.stepY) + tall;
+            int first = Math.max(0, (int) Math.ceil((low - volume.minBlockY()) / volume.stepBlockY()));
+            int last = Math.min(volume.sizeY() - 1, (int) Math.floor((high - volume.minBlockY()) / volume.stepBlockY()));
+            for (int iy = first; iy <= last; iy++) {
+                int index = volume.indexUnchecked(
+                    ix,
+                    iy,
+                    iz
+                );
+                float distance = (float) leg.distance(
+                    x,
+                    volume.blockY(iy),
+                    z
+                );
+                if (distance < buffer.get(index)) {
+                    buffer.set(index, distance);
                 }
             }
-            return (float) best;
-        }
-
-        private static double distance(
-            Route route,
-            int x,
-            int y,
-            int z
-        ) {
-            double best = FAR;
-            for (int i = 1; i < route.x.length; i++) {
-                double stepX = route.x[i] - route.x[i - 1];
-                double stepY = route.y[i] - route.y[i - 1];
-                double stepZ = route.z[i] - route.z[i - 1];
-                double fromX = x - route.x[i - 1];
-                double fromY = y - route.y[i - 1];
-                double fromZ = z - route.z[i - 1];
-                double length = stepX * stepX + stepY * stepY + stepZ * stepZ;
-                double t = Math.clamp(
-                    (fromX * stepX + fromY * stepY + fromZ * stepZ) / length,
-                    0.0,
-                    1.0
-                );
-                double offX = fromX - t * stepX;
-                double offY = (fromY - t * stepY) * SQUASH;
-                double offZ = fromZ - t * stepZ;
-                double radius = route.radius[i - 1] + t * (route.radius[i] - route.radius[i - 1]);
-                best = Math.min(best, Math.sqrt(offX * offX + offY * offY + offZ * offZ) - radius);
-            }
-            return best;
         }
     // END Distance to a route //
 
@@ -450,21 +497,23 @@ public record RegionPasses() implements DensityFunction {
                 lastX,
                 lastZ
             );
-            int index = 0;
-            for (int iz = 0; iz < volume.sizeZ(); iz++) {
-                int z = volume.blockZ(iz);
-                for (int ix = 0; ix < volume.sizeX(); ix++) {
-                    int x = volume.blockX(ix);
-                    List<Route> column = routes.stream()
-                        .filter(route -> route.box.covers(x, z))
-                        .toList();
-                    for (int iy = 0; iy < volume.sizeY(); iy++) {
-                        buffer.set(index++, distance(
-                            column,
-                            x,
-                            volume.blockY(iy),
-                            z
-                        ));
+            buffer.fill(FAR);
+            for (Route route : routes) {
+                for (int iz = 0; iz < volume.sizeZ(); iz++) {
+                    for (int ix = 0; ix < volume.sizeX(); ix++) {
+                        if (!route.box.covers(volume.blockX(ix), volume.blockZ(iz))) {
+                            continue;
+                        }
+
+                        for (Leg leg : route.legs) {
+                            carve(
+                                leg,
+                                buffer,
+                                volume,
+                                ix,
+                                iz
+                            );
+                        }
                     }
                 }
             }
@@ -477,18 +526,22 @@ public record RegionPasses() implements DensityFunction {
             int y,
             int z
         ) {
-            List<Route> routes = near(
+            double best = FAR;
+            for (Route route : near(
                 x,
                 z,
                 x,
                 z
-            );
-            return distance(
-                routes,
-                x,
-                y,
-                z
-            );
+            )) {
+                for (Leg leg : route.legs) {
+                    best = Math.min(best, leg.distance(
+                        x,
+                        y,
+                        z
+                    ));
+                }
+            }
+            return (float) best;
         }
     }
 }

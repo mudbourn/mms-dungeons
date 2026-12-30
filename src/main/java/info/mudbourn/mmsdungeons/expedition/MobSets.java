@@ -36,8 +36,7 @@ final class MobSets {
 
     private static final List<Identifier> ROAMING = List.of(
         EVIL_BAT,
-        FangsNClaws.id("mimic"),
-        Identifier.withDefaultNamespace("drowned")
+        FangsNClaws.id("mimic")
     );
 
     private static final List<MobSet> SETS = List.of(

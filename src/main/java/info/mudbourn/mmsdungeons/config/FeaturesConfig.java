@@ -52,6 +52,7 @@ public final class FeaturesConfig {
     public double mimicShareA = 1.0 / 6.0;
     public double mimicShareS = 1.0 / 4.0;
     public int rankMarks = 4;
+    public double chestJunkShare = 0.45;
     public double raisedBookChanceB = 0.15;
     public double raisedBookChanceA = 0.35;
     public double raisedBookChanceS = 0.7;
@@ -173,6 +174,12 @@ public final class FeaturesConfig {
         rankMarks = Math.max(
             1,
             rankMarks
+        );
+
+        chestJunkShare = Math.clamp(
+            chestJunkShare,
+            0.0,
+            1.0
         );
 
         raisedBookChanceB = Math.clamp(

@@ -13,6 +13,18 @@
       "required": false
     },
     {
+      "id": "elemental_wizards_rpg:staff_netherite_aqua",
+      "required": false
+    },
+    {
+      "id": "elemental_wizards_rpg:staff_netherite_terra",
+      "required": false
+    },
+    {
+      "id": "elemental_wizards_rpg:staff_netherite_wind",
+      "required": false
+    },
+    {
       "id": "wizards:wand_netherite_arcane",
       "required": false
     },
@@ -22,6 +34,18 @@
     },
     {
       "id": "wizards:wand_netherite_frost",
+      "required": false
+    },
+    {
+      "id": "elemental_wizards_rpg:wand_netherite_aqua",
+      "required": false
+    },
+    {
+      "id": "elemental_wizards_rpg:wand_netherite_terra",
+      "required": false
+    },
+    {
+      "id": "elemental_wizards_rpg:wand_netherite_wind",
       "required": false
     },
     {
@@ -53,7 +77,31 @@
       "required": false
     },
     {
+      "id": "mms_weapons:phoenix_aqua_staff",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_terra_staff",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_wind_staff",
+      "required": false
+    },
+    {
       "id": "mms_weapons:phoenix_frost_wand",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_aqua_wand",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_terra_wand",
+      "required": false
+    },
+    {
+      "id": "mms_weapons:phoenix_wind_wand",
       "required": false
     },
     {
@@ -70,6 +118,22 @@
     },
     {
       "id": "mms_weapons:ruby_holy_wand",
+      "required": false
+    },
+    {
+      "id": "bards_rpg:netherite_lute",
+      "required": false
+    },
+    {
+      "id": "bards_rpg:netherite_lyre",
+      "required": false
+    },
+    {
+      "id": "bards_rpg:netherite_harp_crossbow",
+      "required": false
+    },
+    {
+      "id": "bards_rpg:netherite_rapier",
       "required": false
     }
   ]

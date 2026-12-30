@@ -15,6 +15,18 @@
       "required": false
     },
     {
+      "id": "elemental_wizards_rpg:staff_aqua",
+      "required": false
+    },
+    {
+      "id": "elemental_wizards_rpg:staff_terra",
+      "required": false
+    },
+    {
+      "id": "elemental_wizards_rpg:staff_wind",
+      "required": false
+    },
+    {
       "id": "wizards:wand_arcane",
       "required": false
     },
@@ -24,6 +36,18 @@
     },
     {
       "id": "wizards:wand_frost",
+      "required": false
+    },
+    {
+      "id": "elemental_wizards_rpg:wand_aqua",
+      "required": false
+    },
+    {
+      "id": "elemental_wizards_rpg:wand_terra",
+      "required": false
+    },
+    {
+      "id": "elemental_wizards_rpg:wand_wind",
       "required": false
     },
     {
@@ -40,6 +64,26 @@
     },
     {
       "id": "paladins:diamond_holy_wand",
+      "required": false
+    },
+    {
+      "id": "bards_rpg:golden_lyre",
+      "required": false
+    },
+    {
+      "id": "bards_rpg:diamond_lute",
+      "required": false
+    },
+    {
+      "id": "bards_rpg:diamond_lyre",
+      "required": false
+    },
+    {
+      "id": "bards_rpg:diamond_harp_crossbow",
+      "required": false
+    },
+    {
+      "id": "bards_rpg:diamond_rapier",
       "required": false
     }
   ]

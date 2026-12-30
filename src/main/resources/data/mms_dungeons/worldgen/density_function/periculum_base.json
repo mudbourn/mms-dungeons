@@ -121,8 +121,20 @@
         "type": "minecraft:min",
         "left": {
           "type": "minecraft:min",
-          "left": "mms_dungeons:cavern_terrain",
-          "right": "mms_dungeons:cavern_passages"
+          "left": {
+            "type": "mms_dungeons:near_only",
+            "distance": "mms_dungeons:cavern_chamber",
+            "reach": 16.0,
+            "near": "mms_dungeons:cavern_terrain",
+            "beyond": 16.0
+          },
+          "right": {
+            "type": "mms_dungeons:near_only",
+            "distance": "mms_dungeons:cavern_tunnels",
+            "reach": 16.0,
+            "near": "mms_dungeons:cavern_passages",
+            "beyond": 16.0
+          }
         },
         "right": "mms_dungeons:region_openings"
       }

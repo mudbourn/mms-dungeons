@@ -230,7 +230,7 @@ final class ExpeditionDraw {
             Difficulties.EASY,
             NETHERMAN,
             new Stats(
-                1.0F,
+                200.0F / 450.0F,
                 0.6F,
                 1.0F,
                 1.0F

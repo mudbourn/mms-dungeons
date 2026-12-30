@@ -4,6 +4,7 @@ import info.mudbourn.mmsdungeons.downed.Downed;
 import info.mudbourn.mmsdungeons.guild.Guild;
 import info.mudbourn.mmsdungeons.guild.Guilds;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -110,7 +111,7 @@ final class RunScoring {
 
         static void countRooms(
             ExpeditionData.Run run,
-            List<BoundingBox> boxes
+            Collection<BoundingBox> boxes
         ) {
             run.tally.addRooms(boxes);
 
@@ -324,6 +325,7 @@ final class RunScoring {
 
             RunResult result = run.tally.result(
                 run.lastOnline,
+                run.rooms.size(),
                 run.entered.size(),
                 run.died.size()
             );

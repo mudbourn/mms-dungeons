@@ -57,6 +57,8 @@ public final class Expeditions {
             PlotDeletion.clear();
             ChunkLoads.clear();
             RunBuild.clear();
+            RunBounds.clear();
+            BossLeash.clear();
             RunLoading.clear();
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> RunBuild.finishOpened());
@@ -71,8 +73,10 @@ public final class Expeditions {
         ExpeditionMenu.register();
         RunLoading.register();
         ExtremeChest.register();
+        ChestJunk.register();
         RaisedBooks.register();
         RunScoring.register();
+        BossLeash.register();
 
         Bestiary.register();
         Leaderboard.register();
@@ -750,6 +754,10 @@ public final class Expeditions {
         if (data == null || level == null) {
             return;
         }
+
+        RunBounds.tick(level);
+
+        BossLeash.tick();
 
         RunScoring.tick(
             server,
