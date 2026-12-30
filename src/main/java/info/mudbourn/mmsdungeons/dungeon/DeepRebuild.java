@@ -199,6 +199,7 @@ public final class DeepRebuild {
             wipe
         );
         CavernGrid.reset();
+        RegionPasses.reset();
         if (dungeon != null) {
             ((ClearableStructureCheck) ((ServerLevelStructureCheckAccessor) dungeon).mmsDungeons$structureCheck()).mmsDungeons$clear();
         }

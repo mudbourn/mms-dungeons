@@ -8,7 +8,6 @@ public final class NetherPatches {
 
     public static final int CELL = 32;
     public static final int MARGIN = 4;
-    public static final int SPACING = 128;
     private static final int WARP_GRID = 8;
     private static final float WARP = 3.0f;
     private static final int SHARE_STEPS = 1 << 20;
@@ -16,7 +15,12 @@ public final class NetherPatches {
     private NetherPatches() {
     }
 
-    public static OptionalLong cell(int quartX, int quartZ, int leaders) {
+    public static OptionalLong cell(
+        int quartX,
+        int quartZ,
+        int leaders,
+        int spacing
+    ) {
         float x = quartX + warp(quartX, quartZ, 0x5F3759DFL) * WARP;
         float z = quartZ + warp(quartX, quartZ, 0x1B873593L) * WARP;
         int cellX = Mth.floor(x / CELL);
@@ -27,19 +31,34 @@ public final class NetherPatches {
             return OptionalLong.empty();
         }
         long hash = hash(cellX, cellZ);
-        return !kept(hash) || yields(cellX, cellZ, hash, leaders) ? OptionalLong.empty() : OptionalLong.of(hash);
+        if (!kept(hash) || yields(
+            cellX,
+            cellZ,
+            hash,
+            leaders,
+            spacing
+        )) {
+            return OptionalLong.empty();
+        }
+        return OptionalLong.of(hash);
     }
 
     public static int leader(long hash, int leaders) {
         return (int) Math.floorMod(hash, (long) leaders);
     }
 
-    private static boolean yields(int cellX, int cellZ, long hash, int leaders) {
+    private static boolean yields(
+        int cellX,
+        int cellZ,
+        long hash,
+        int leaders,
+        int spacing
+    ) {
         int leader = leader(hash, leaders);
-        int reach = Mth.ceil((float) SPACING / CELL);
+        int reach = Mth.ceil((float) spacing / CELL);
         for (int dx = -reach; dx <= reach; dx++) {
             for (int dz = -reach; dz <= reach; dz++) {
-                if (dx == 0 && dz == 0 || (dx * dx + dz * dz) * CELL * CELL >= SPACING * SPACING) {
+                if (dx == 0 && dz == 0 || (dx * dx + dz * dz) * CELL * CELL >= spacing * spacing) {
                     continue;
                 }
                 long other = hash(cellX + dx, cellZ + dz);

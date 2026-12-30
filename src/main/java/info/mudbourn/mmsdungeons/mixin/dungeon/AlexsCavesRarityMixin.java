@@ -2,6 +2,7 @@ package info.mudbourn.mmsdungeons.mixin.dungeon;
 
 import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRarity;
 import com.github.alexmodguy.alexscaves.server.misc.VoronoiGenerator.VoronoiInfo;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import info.mudbourn.mmsdungeons.dungeon.AlexsCavesSpacing;
 import info.mudbourn.mmsdungeons.dungeon.DungeonGeneration;
 import info.mudbourn.mmsdungeons.dungeon.PericulumBiomes;
@@ -19,10 +20,27 @@ public abstract class AlexsCavesRarityMixin {
         return PericulumBiomes.inDungeon() ? DungeonGeneration.layoutSeed(worldSeed) : worldSeed;
     }
 
+    @ModifyExpressionValue(
+        method = "getRareBiomeInfoForQuad",
+        at = @At(
+            value = "FIELD",
+            target = "Lcom/github/alexmodguy/alexscaves/server/level/biome/ACBiomeRarity;biomeSize:D"
+        ),
+        remap = false
+    )
+    private static double mmsDungeons$widenWithDepth(double size) {
+        return size * PericulumBiomes.growth().alexsCavesWidth();
+    }
+
     @Inject(method = "getRareBiomeInfoForQuad", at = @At("RETURN"), cancellable = true, remap = false)
     private static void mmsDungeons$spaceCopies(long worldSeed, int x, int z, CallbackInfoReturnable<VoronoiInfo> cir) {
         VoronoiInfo info = cir.getReturnValue();
-        if (info != null && AlexsCavesSpacing.yields(worldSeed, info, PericulumBiomes.sampling())) {
+        if (info != null && AlexsCavesSpacing.yields(
+            worldSeed,
+            info,
+            PericulumBiomes.sampling(),
+            PericulumBiomes.growth().fillsBelowDeepBiomes()
+        )) {
             cir.setReturnValue(null);
         }
     }

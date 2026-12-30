@@ -2,6 +2,7 @@ package info.mudbourn.mmsdungeons.mixin.dungeon;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import info.mudbourn.mmsdungeons.dungeon.AlexsCavesMobs;
 import info.mudbourn.mmsdungeons.dungeon.DeepMobMix;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.random.WeightedList;
@@ -25,12 +26,16 @@ public abstract class DeepMobMixMixin {
         @Local(argsOnly = true) MobCategory category,
         @Local(argsOnly = true) BlockPos pos
     ) {
-        return category == MobCategory.MONSTER
-            ? DeepMobMix.monsters(
-                level,
-                pos,
-                biomeMobs
-            )
-            : biomeMobs;
+        return AlexsCavesMobs.favorOwn(
+            level,
+            pos,
+            category == MobCategory.MONSTER
+                ? DeepMobMix.monsters(
+                    level,
+                    pos,
+                    biomeMobs
+                )
+                : biomeMobs
+        );
     }
 }

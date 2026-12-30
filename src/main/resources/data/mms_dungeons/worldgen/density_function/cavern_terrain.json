@@ -47,12 +47,8 @@
     "type": "minecraft:add",
     "left": {
       "type": "minecraft:mul",
-      "left": {
-        "type": "minecraft:add",
-        "left": "minecraft:overworld/caves/pillars",
-        "right": -0.1
-      },
-      "right": 4.0
+      "left": "mms_dungeons:cave_columns",
+      "right": 1.6
     },
     "right": {
       "type": "minecraft:add",

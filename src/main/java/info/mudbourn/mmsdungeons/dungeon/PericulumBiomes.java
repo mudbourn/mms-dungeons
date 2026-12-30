@@ -2,37 +2,37 @@ package info.mudbourn.mmsdungeons.dungeon;
 
 import com.github.alexmodguy.alexscaves.server.config.BiomeGenerationConfig;
 
-// Gives the Periculum its own Alex's Caves layout, with a different biome per cell and tighter spacing.
 public final class PericulumBiomes {
 
-    // Periculum spawn distances and same-biome spacing, as a share of the Deep Region's.
     public static final double LENIENCY = 0.5;
 
-    private static final ThreadLocal<Boolean> SAMPLING = ThreadLocal.withInitial(() -> false);
-    private static final ThreadLocal<Boolean> IN_DUNGEON = ThreadLocal.withInitial(() -> false);
+    private static final int OUTSIDE = -1;
+    private static final int PERICULUM = 2;
+    private static final ThreadLocal<Integer> REGION = ThreadLocal.withInitial(() -> OUTSIDE);
 
     private PericulumBiomes() {
     }
 
-    // Set while the dungeon's biome source samples an Alex's Caves cell at a Periculum height.
-    public static void sampling(boolean periculum) {
-        SAMPLING.set(periculum);
+    public static void enter(int region) {
+        REGION.set(region);
+    }
+
+    public static void leave() {
+        REGION.set(OUTSIDE);
     }
 
     public static boolean sampling() {
-        return SAMPLING.get();
-    }
-
-    // Set while the dungeon's biome source samples an Alex's Caves cell at any Deep Region height.
-    public static void inDungeon(boolean dungeon) {
-        IN_DUNGEON.set(dungeon);
+        return REGION.get() >= PERICULUM;
     }
 
     public static boolean inDungeon() {
-        return IN_DUNGEON.get();
+        return REGION.get() != OUTSIDE;
     }
 
-    // The Periculum biome for a cell: the Deep Region's biome shifted by 1 to count - 1 places, so never the same one.
+    public static MythicalGrowth growth() {
+        return MythicalGrowth.at(REGION.get());
+    }
+
     public static int shift(int biome, int cellX, int cellZ) {
         int count = BiomeGenerationConfig.getBiomeCount();
         if (count < 2) {

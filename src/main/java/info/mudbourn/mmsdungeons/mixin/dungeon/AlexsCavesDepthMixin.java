@@ -16,8 +16,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// Tells the Alex's Caves lookup when the dungeon is sampling a Periculum height. ac_rareBiomeAt is added
-// by Alex's Caves' own mixin, so this one runs at a later priority.
 @Mixin(value = MultiNoiseBiomeSource.class, priority = 1500)
 public abstract class AlexsCavesDepthMixin {
 
@@ -29,14 +27,14 @@ public abstract class AlexsCavesDepthMixin {
 
     @Inject(method = "ac_rareBiomeAt", at = @At("HEAD"), remap = false)
     private void mmsDungeons$markDepth(int x, int y, int z, Climate.Sampler sampler, CallbackInfoReturnable<Holder<Biome>> cir) {
-        PericulumBiomes.sampling(mmsDungeons$isDungeon() && QuartPos.toBlock(y) <= DungeonDimension.PERICULUM_TOP);
-        PericulumBiomes.inDungeon(mmsDungeons$isDungeon());
+        if (mmsDungeons$isDungeon()) {
+            PericulumBiomes.enter(DungeonDimension.region(QuartPos.toBlock(y)));
+        }
     }
 
     @Inject(method = "ac_rareBiomeAt", at = @At("RETURN"), remap = false)
     private void mmsDungeons$clearDepth(int x, int y, int z, Climate.Sampler sampler, CallbackInfoReturnable<Holder<Biome>> cir) {
-        PericulumBiomes.sampling(false);
-        PericulumBiomes.inDungeon(false);
+        PericulumBiomes.leave();
     }
 
     @Unique

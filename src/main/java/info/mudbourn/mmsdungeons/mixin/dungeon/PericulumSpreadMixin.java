@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import info.mudbourn.mmsdungeons.MmsDungeons;
 import info.mudbourn.mmsdungeons.dungeon.DungeonDimension;
 import info.mudbourn.mmsdungeons.dungeon.DungeonGeneration;
+import info.mudbourn.mmsdungeons.dungeon.MythicalGrowth;
 import info.mudbourn.mmsdungeons.dungeon.NetherPatches;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -20,29 +21,25 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
-// Gives the ordinary cave biomes even shares, breaks up large single-biome patches in the Periculum, and caps Nether Infection patches in the Deep and Periculum Regions.
 @Mixin(value = MultiNoiseBiomeSource.class, priority = 1600)
 public abstract class PericulumSpreadMixin {
 
-    // Quarts to each side that must share the biome before it is swapped.
     @Unique
     private static final int REACH = 16;
 
-    // Quart offset of the replacement climate sample.
     @Unique
     private static final int FAR = 2500;
 
-    // Quart offset of the Deep Region's even-share climate sample.
     @Unique
     private static final int DEEP_SHIFT = 7919;
 
-    // Quart offset of the Periculum Region's even-share climate sample.
     @Unique
     private static final int PERICULUM_SHIFT = -12553;
 
@@ -53,17 +50,17 @@ public abstract class PericulumSpreadMixin {
     private static final ResourceKey<Biome> DUNGEON_CAVES = ResourceKey.create(Registries.BIOME, MmsDungeons.id("dungeon_caves"));
 
     @Unique
+    private static final ResourceKey<Biome> AMBER_CAVES = ResourceKey.create(Registries.BIOME, MmsDungeons.id("amber_caves"));
+
+    @Unique
     private static final TagKey<Biome> NETHER = TagKey.create(Registries.BIOME, MmsDungeons.id("nether_infestation"));
 
-    // Erosion that stands in for a removed Nether Infection biome.
     @Unique
     private static final long STAND_IN_EROSION = Climate.quantizeCoord(0.1f);
 
-    // Continentalness above which a cell's second Nether Infection biome is used.
     @Unique
     private static final long PAIR_SPLIT = Climate.quantizeCoord(0.2725f);
 
-    // The even-share biomes, coldest row first and driest first within a row.
     @Unique
     private static final List<ResourceKey<Biome>> EVEN = Stream.of(
         "undergroundworlds:underground_tundra", "minecraft:dripstone_caves", "undergroundworlds:mushroom_cave",
@@ -71,11 +68,9 @@ public abstract class PericulumSpreadMixin {
         "undergroundworlds:underground_desert", "minecraft:lush_caves", "undergroundworlds:underground_jungle"
     ).map(id -> ResourceKey.create(Registries.BIOME, Identifier.parse(id))).toList();
 
-    // Climate samples taken to find where the noise splits into thirds.
     @Unique
     private static final int SPLIT_SAMPLES = 4096;
 
-    // Block spread of the split samples.
     @Unique
     private static final int SPLIT_SPREAD = 200_000;
 
@@ -90,6 +85,9 @@ public abstract class PericulumSpreadMixin {
 
     @Unique
     private List<Holder<Biome>> mmsDungeons$netherBiomes;
+
+    @Unique
+    private Holder<Biome> mmsDungeons$deepDark;
 
     @Shadow
     public abstract Holder<Biome> getNoiseBiome(Climate.TargetPoint target);
@@ -111,7 +109,90 @@ public abstract class PericulumSpreadMixin {
         }
         return (x, y, z) -> QuartPos.toBlock(y) >= DungeonDimension.SANCTUARY_BOTTOM
             ? mmsDungeons$evenAt(x, y, z, sampler)
-            : mmsDungeons$even(mmsDungeons$spread(resolver.getNoiseBiome(x, y, z), x, y, z, sampler), x, y, z, sampler);
+            : mmsDungeons$even(
+                mmsDungeons$grow(
+                    mmsDungeons$spread(resolver.getNoiseBiome(x, y, z), x, y, z, sampler),
+                    x,
+                    y,
+                    z,
+                    sampler
+                ),
+                x,
+                y,
+                z,
+                sampler
+            );
+    }
+
+    @Unique
+    private Holder<Biome> mmsDungeons$grow(
+        Holder<Biome> biome,
+        int x,
+        int y,
+        int z,
+        Climate.Sampler sampler
+    ) {
+        if (QuartPos.toBlock(y) > DungeonDimension.PERICULUM_TOP || !mmsDungeons$givesWay(biome)) {
+            return biome;
+        }
+        MythicalGrowth growth = mmsDungeons$growth(y);
+        Climate.TargetPoint target = sampler.sample(
+            x,
+            y,
+            z
+        );
+        if (target.erosion() < growth.deepDarkErosion()) {
+            return mmsDungeons$deepDark(biome);
+        }
+        if (target.erosion() >= growth.netherErosion()) {
+            return biome;
+        }
+        Holder<Biome> patch = mmsDungeons$patch(
+            x,
+            y,
+            z,
+            target
+        );
+        return patch == null ? biome : patch;
+    }
+
+    @Unique
+    private boolean mmsDungeons$givesWay(Holder<Biome> biome) {
+        return biome.is(AMBER_CAVES) || mmsDungeons$evenBiomes().contains(biome);
+    }
+
+    @Unique
+    private Holder<Biome> mmsDungeons$deepDark(Holder<Biome> fallback) {
+        if (mmsDungeons$deepDark == null) {
+            mmsDungeons$deepDark = ((MultiNoiseBiomeSource) (Object) this).possibleBiomes().stream()
+                .filter(h -> h.is(Biomes.DEEP_DARK))
+                .findFirst()
+                .orElse(fallback);
+        }
+        return mmsDungeons$deepDark;
+    }
+
+    @Unique
+    private static MythicalGrowth mmsDungeons$growth(int y) {
+        return MythicalGrowth.at(DungeonDimension.region(QuartPos.toBlock(y)));
+    }
+
+    @Unique
+    private Holder<Biome> mmsDungeons$patch(
+        int x,
+        int y,
+        int z,
+        Climate.TargetPoint target
+    ) {
+        OptionalLong cell = NetherPatches.cell(
+            x,
+            z,
+            mmsDungeons$poolCount(),
+            mmsDungeons$growth(y).netherSpacing()
+        );
+        return cell.isPresent()
+            ? mmsDungeons$pair(cell.getAsLong(), target.continentalness() >= PAIR_SPLIT)
+            : null;
     }
 
     @Unique
@@ -152,7 +233,6 @@ public abstract class PericulumSpreadMixin {
             + mmsDungeons$third(target.humidity(), splits[2], splits[3]));
     }
 
-    // Each region's own even-share layout, so no biome runs on across a region border.
     @Unique
     private static int mmsDungeons$regionShift(int y) {
         int block = QuartPos.toBlock(y);
@@ -168,7 +248,6 @@ public abstract class PericulumSpreadMixin {
         return value < low ? 0 : value < high ? 1 : 2;
     }
 
-    // Temperature and humidity thirds, measured once from a fixed scatter of points.
     @Unique
     private long[] mmsDungeons$splits(Climate.Sampler sampler) {
         long[] splits = mmsDungeons$splits;
@@ -207,7 +286,6 @@ public abstract class PericulumSpreadMixin {
         return mmsDungeons$even;
     }
 
-    // The swap sample's offset, moved by every Deep Region rebuild.
     @Unique
     private static int mmsDungeons$far() {
         return FAR + DungeonGeneration.current() * 977;
@@ -219,12 +297,14 @@ public abstract class PericulumSpreadMixin {
             return biome;
         }
         Climate.TargetPoint target = sampler.sample(x, y, z);
-        OptionalLong cell = NetherPatches.cell(x, z, mmsDungeons$poolCount());
-        if (cell.isPresent()) {
-            Holder<Biome> paired = mmsDungeons$pair(cell.getAsLong(), target.continentalness() >= PAIR_SPLIT);
-            if (paired != null) {
-                return paired;
-            }
+        Holder<Biome> patch = mmsDungeons$patch(
+            x,
+            y,
+            z,
+            target
+        );
+        if (patch != null) {
+            return patch;
         }
         Holder<Biome> standIn = getNoiseBiome(new Climate.TargetPoint(
             target.temperature(),
@@ -250,7 +330,6 @@ public abstract class PericulumSpreadMixin {
         return pool.get((first + 1 + (int) Math.floorMod(other, (long) pool.size() - 1)) % pool.size());
     }
 
-    // Nether Descent biomes when it is installed, otherwise the vanilla nether biomes.
     @Unique
     private List<Holder<Biome>> mmsDungeons$pool() {
         List<Holder<Biome>> descent = mmsDungeons$netherBiomes().stream().filter(h -> !mmsDungeons$isVanilla(h)).toList();

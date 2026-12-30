@@ -464,6 +464,21 @@ public final class DeepMobMix {
         );
     }
 
+    static void addShare(
+        List<Weighted<SpawnerData>> all,
+        List<Weighted<SpawnerData>> mobs,
+        double share
+    ) {
+        int total = mobs.stream()
+            .mapToInt(Weighted::weight)
+            .sum();
+
+        mobs.forEach(mob -> all.add(new Weighted<>(
+            mob.value(),
+            (int) Math.ceil(SCALE * share * mob.weight() / total)
+        )));
+    }
+
     private record Entry(
         Identifier id,
         int weight,
@@ -520,21 +535,6 @@ public final class DeepMobMix {
             );
 
             return WeightedList.of(all);
-        }
-
-        private static void addShare(
-            List<Weighted<SpawnerData>> all,
-            List<Weighted<SpawnerData>> mobs,
-            double share
-        ) {
-            int total = mobs.stream()
-                .mapToInt(Weighted::weight)
-                .sum();
-
-            mobs.forEach(mob -> all.add(new Weighted<>(
-                mob.value(),
-                (int) Math.ceil(SCALE * share * mob.weight() / total)
-            )));
         }
 
         private static List<Weighted<SpawnerData>> present(List<Entry> entries) {
